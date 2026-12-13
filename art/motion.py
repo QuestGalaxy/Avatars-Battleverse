@@ -152,6 +152,29 @@ for id,name in enumerate(['volt','fury','aero','ion','blaze']):
      pose('ThighL',38*drive,0,-17*drive)
      pose('BootL',-29*drive,0,24*drive,0,.18*drive,-.1*drive)
     if branch==2:pose('Hip',0,0,0,.17*drive,-.21*drive-.1*coil,0)
+   # Plant, release and settle. The hand/boot solve below preserves the strike centre.
+   heavy=label in ('finish','smash','quake','burst','crush','airEnd','meteor','linkFloor')
+   weight=[.82,1.28,.72,.63,1.16][id]*(1.24 if heavy else 1)
+   lead=-1 if cross else 1
+   rear='L' if tip[-1]=='R' else 'R'
+   push=sin(pi*(i-wind+1)/(hold+1)) if wind<=i<wind+hold else 0
+   settle=weight*(drag+.42*push)
+   hip=bones['Hip']
+   hip.location.x+=weight*(.075*push-.064*coil)+(.08 if id==0 else .026)*drag
+   hip.location.z+=weight*(.062*push-.049*coil-.045*drag)
+   hip.rotation_euler.z+=rad(lead*(coil*11-drive*7+settle*4))
+   chest=bones['Chest']
+   chest.rotation_euler.z+=rad(lead*([11,19,16,6,15][id]*coil-9*settle))
+   chest.rotation_euler.y+=rad([6,13,-7,3,11][id]*settle)
+   bones['Head'].rotation_euler.y-=rad(8*settle+weight*5*coil)
+   bones['Head'].rotation_euler.z-=rad(lead*(7*coil-5*settle))
+   bones['Arm'+rear].rotation_euler.x+=rad([28,-34,46,16,-22][id]*drive-15*settle)
+   bones['Hand'+rear].rotation_euler.y+=rad(lead*(21*coil-18*settle))
+   if not kick:
+    # Counter the hip translation at the rear foot as the torso follows through.
+    bones['BootL'].location.x-=hip.location.x*.74
+    bones['ThighR'].rotation_euler.x+=rad(weight*(13*coil-7*push))
+    bones['BootR'].rotation_euler.x-=rad(weight*(13*coil-7*push))
    # Counterbalance and head drag keep the leading limb readable.
    rear='L' if tip[-1]=='R' else 'R'
    p=bones['Elbow'+rear];p.rotation_euler.x+=rad([17,-22,32,-14,28][id]*drive-16*coil)
@@ -193,6 +216,7 @@ for id,name in enumerate(['volt','fury','aero','ion','blaze']):
    if id==2:lift+=0 if phase else 11
    if id==3 and phase==0:yaw*=.6
    if id==4 and phase==0:roll-=7
+   if label=='reelHeavy' and phase==0:w=.62;lag=.15
    if label=='shock':w*=1 if phase<.4 or phase>.6 else -.72
    if label.startswith('reel') or label=='hurt':lag+=.19*sin(phase*pi*3)
    if label=='run':lag=.85*sin(2*pi*(phase-.13))+.62*lag
@@ -204,6 +228,13 @@ for id,name in enumerate(['volt','fury','aero','ion','blaze']):
     pose('Elbow'+k,-knee*lag*.63,0,s*lift*lag*.31)
     pose('Thigh'+k,knee*w*s,0,s*knee*w*.42)
     pose('Boot'+k,-knee*w*s,0,-s*knee*w*.42)
+   if label.startswith('reel') or label in ('hurt','shock','brake','takeoff','land'):
+    hit=[.9,1.18,.84,.7,1.12][id]
+    pose('Hip',0,8*w,-6*w,-.088*w*hit,-.095*abs(w)*hit,0)
+    bones['Head'].rotation_euler.y+=rad(13*hit*(lag-w))
+    for side,sign in [('R',1),('L',-1)]:
+     bones['Hand'+side].rotation_euler.x+=rad(22*lag*sign)
+     bones['Elbow'+side].rotation_euler.y+=rad(14*(lag-w)*sign)
    key(round(phase*end))
   bake(label,end)
  # Layered secondary performances. Left/right leads mirror in runtime.
@@ -237,6 +268,12 @@ for id,name in enumerate(['volt','fury','aero','ion','blaze']):
     pose('Hand'+k,knee*lag,0,s*15*w,0,0,0,1+.13*w)
     pose('Thigh'+k,s*knee*w,0,s*knee*w*.48)
     pose('Boot'+k,-s*knee*w*.7,0,-s*knee*w*.48)
+   if label in ('chin','rib','ankle','braceHit'):
+    weight=[1,.83,1.16,.76,.87][id]
+    down={'chin':-.06,'rib':.115,'ankle':.18,'braceHit':.085}[label]
+    pose('Hip',0,-yaw*.31*w,roll*.31*w,-.13*w*weight,-down*w,0)
+    bones['Head'].rotation_euler.x+=rad((delay-w)*(19 if label=='chin' else -11))
+    bones['BootL'].location.x+=.12*w*weight
    key(round(t*length))
   bake(label,length)
  # Directed performances. Each tuple specifies spine, shoulder line, leading
@@ -264,6 +301,12 @@ for id,name in enumerate(['volt','fury','aero','ion','blaze']):
     pose('Hand'+k,14*lag,0,s*19*w,0,0,0,1+.09*w)
     pose('Thigh'+k,s*knee*w,0,s*knee*w*.44)
     pose('Boot'+k,-s*knee*w,0,-s*knee*w*.44)
+   if label in ('chin','rib','ankle','braceHit'):
+    weight=[1,.83,1.16,.76,.87][id]
+    down={'chin':-.06,'rib':.115,'ankle':.18,'braceHit':.085}[label]
+    pose('Hip',0,-yaw*.31*w,roll*.31*w,-.13*w*weight,-down*w,0)
+    bones['Head'].rotation_euler.x+=rad((delay-w)*(19 if label=='chin' else -11))
+    bones['BootL'].location.x+=.12*w*weight
    key(round(t*length))
   bake(label,length)
  # Acting passes. Rotation tuples are chest pitch, turn, bank, front and rear lift, head pitch.
@@ -291,6 +334,9 @@ for id,name in enumerate(['volt','fury','aero','ion','blaze']):
   start(label);pitch,yaw,roll,front,back,look=profiles[id]
   win=label=='podium';rival=label.startswith('rival');show=win or label=='duelCall' or rival
   beats=[(0,0,0),(.12,-.25,.1),(.29,1,.45),(.43,.83,1),(.6,.56,.57),(.79,1,.89),(1,.89 if win else 0,.8 if win else 0)] if show else [(0,0,0),(.14,1,.45),(.31,.87,1),(.66,.24,.44),(.86,-.11,.03),(1,0,0)]
+  if label in ('chin','rib','ankle','braceHit'):
+   # The first sample is held through hit-stop. Lead with compression, then whip the head.
+   beats=[(0,.64,.13),(.14,1,.55),(.32,.72,1),(.55,.34,.61),(.79,-.12,.08),(1,0,0)]
   if label=='arrival':beats=[(0,.58,.19),(.18,.92,.67),(.38,.68,1),(.6,1,.72),(.74,1.07,1),(.88,-.11,.25),(1,0,0)]
   if rival:
    foe=int(label[-1])
@@ -307,6 +353,12 @@ for id,name in enumerate(['volt','fury','aero','ion','blaze']):
     bend=(33 if label=='ankle' and k=='R' else 12 if label=='plant' else 6)*w
     pose('Thigh'+k,sign*bend,0,sign*bend*.39)
     pose('Boot'+k,-sign*bend,0,-sign*bend*.39)
+   if label in ('chin','rib','ankle','braceHit'):
+    weight=[1,.83,1.16,.76,.87][id]
+    down={'chin':-.06,'rib':.115,'ankle':.18,'braceHit':.085}[label]
+    pose('Hip',0,-yaw*.31*w,roll*.31*w,-.13*w*weight,-down*w,0)
+    bones['Head'].rotation_euler.x+=rad((delay-w)*(19 if label=='chin' else -11))
+    bones['BootL'].location.x+=.12*w*weight
    key(round(t*length))
   bake(label,length)
  # Cyclic weight shifts. Counter-rotate the neck and delay the trailing wrist.

@@ -1,3 +1,17 @@
+import {
+  routes,
+  preview as mapPreview,
+  controls,
+  recap,
+  sizes,
+} from "./tactics";
+import "./seven.css";
+import { radar } from "./radar";
+import { relicMotion } from "./relicMotion";
+import { Network } from "./network";
+const network = new Network();
+import { career, collection, reward } from "./mastery";
+import { relics, traits } from "./mayhem";
 import { Brawl, rules, lineup, type Settings } from "./brawl";
 import { Lab } from "./lab";
 
@@ -130,6 +144,10 @@ avatar.onkeydown = (e) => {
 function pause() {
   if (inspect || !$("#outcome").hidden || (duel && duel.winner !== null))
     return;
+  if (network.battle) {
+    for (const button of ["guard", "strike", "jump", "special"])
+      network.input(0, 0, "-" + button);
+  }
   clear();
   dialog.classList.toggle("withMoves", !!duel);
   $("#moves").hidden = !duel;
@@ -205,6 +223,7 @@ let world = 0,
   run = saves[choice],
   intro = 0;
 let floor = arena;
+let battleIslands: (typeof hero)[] = [];
 let liftNodes: ReturnType<typeof floor.findByName>[] = [];
 const floors: Promise<typeof arena>[] = [];
 const tour = $<HTMLDialogElement>("#tour");
@@ -475,7 +494,7 @@ let level = 1,
   enemy = -1;
 const guard = $<HTMLButtonElement>("#guard");
 const enemySelect = $<HTMLSelectElement>("#enemy");
-const levels = ["Easy", "Normal", "Hard"];
+const levels = ["Easy", "Normal", "Hard", "Expert", "Legendary"];
 function setLevel(i: number) {
   level = i;
   $(".profile small").textContent = "Duel · " + levels[i];
@@ -487,7 +506,7 @@ function setLevel(i: number) {
   } catch {}
 }
 try {
-  level = clamp(Number(localStorage.getItem("difficulty") ?? 1) || 0, 0, 2);
+  level = clamp(Number(localStorage.getItem("difficulty") ?? 1) || 0, 0, 4);
 } catch {}
 setLevel(level);
 document
@@ -718,7 +737,31 @@ function result() {
   audio.play(duel.winner === 1 ? "victory" : "heavy");
 }
 $("#again").onclick = () => {
-  if (duel instanceof Brawl) return startBrawl(duel.settings);
+  if (duel instanceof Brawl) {
+    if (duel.settings.humans) {
+      $("#outcome").hidden = true;
+      return home();
+    }
+    if (duel.cup) {
+      const q = duel;
+      const round = q.nextRound ? (q.settings.round ?? 0) + 1 : 0;
+      const next = {
+        ...q.settings,
+        round,
+        draw: q.nextRound ? q.advanceDraw() : undefined,
+      };
+      const id = lineup(next)[1];
+      void getHero(id).then((model) => {
+        if (duel === q) {
+          partner.model.enabled = false;
+          partner = squad[1] = model;
+          startBrawl(next);
+        }
+      });
+      return;
+    }
+    return startBrawl(duel.settings);
+  }
   if (duel) {
     clear();
     if (arcade && duel.winner === 1) {
@@ -748,7 +791,15 @@ function home() {
 $("#enter").onclick = () => {
   void full(true);
   audio.play("jump");
-  home();
+  const invite = new URLSearchParams(location.search).get("room");
+  if (invite && /^[A-F0-9]{8}$/.test(invite)) {
+    void choose(selected, "home").then(() => {
+      $("#brawl").click();
+      toggleWire(true);
+      $<HTMLInputElement>("#invite").value = invite;
+      history.replaceState(null, "", location.pathname);
+    });
+  } else home();
 };
 const match = $<HTMLDialogElement>("#match");
 const form = $<HTMLFormElement>("#matchForm");
@@ -783,9 +834,33 @@ form
   .forEach((e, i) => e.style.setProperty("--art", `url(/${worlds[i]}.webp)`));
 const selectedOption = (name: string) =>
   Number($<HTMLInputElement>(`#match input[name="${name}"]:checked`).value);
+$("#collection").onclick = () =>
+  collection($<HTMLDialogElement>("#career"), names);
+let relicModel: typeof hero | undefined;
+const equipped = new Map<number, { node: typeof hero; kind: number }>();
+function dropGear() {
+  for (const e of equipped.values()) e.node.destroy();
+  equipped.clear();
+}
+let relicBank: (typeof hero)[] = [];
 function showRules() {
   const mode = selectedOption("rules");
   let n = selectedOption("count");
+  for (const id of ["items", "matchLive"]) {
+    const toggle = $<HTMLInputElement>("#" + id);
+    toggle.disabled = mode === 3;
+    if (mode === 3) {
+      if (!toggle.dataset.saved) toggle.dataset.saved = String(toggle.checked);
+      toggle.checked = true;
+    } else if (toggle.dataset.saved) {
+      toggle.checked = toggle.dataset.saved === "true";
+      delete toggle.dataset.saved;
+    }
+  }
+  if (mode === 8) {
+    n = 2;
+    $<HTMLInputElement>('[name=count][value="2"]').checked = true;
+  }
   if (mode === 1 && (n < 4 || n % 2)) {
     n = Math.max(4, n + 1);
     $<HTMLInputElement>(`#match input[name=count][value="${n}"]`).checked =
@@ -794,7 +869,9 @@ function showRules() {
   form
     .querySelectorAll<HTMLInputElement>("[name=count]")
     .forEach(
-      (e) => (e.disabled = mode === 1 && (+e.value < 4 || +e.value % 2 === 1)),
+      (e) =>
+        (e.disabled =
+          mode === 8 || (mode === 1 && (+e.value < 4 || +e.value % 2 === 1))),
     );
   $("#matchSize").textContent =
     "YOU + " + (n - 1) + (n === 2 ? " BOT" : " BOTS");
@@ -805,8 +882,24 @@ function showRules() {
       n / 2 +
       " · You’re on blue. Knock out the red team. Two lives each.",
     "60 seconds · Most KOs wins. Unlimited lives. Self-destructs cost one point.",
+    "Catch falling relics. Every arena changes after a warning.",
+    "Everyone grows. Heavy hits launch opponents farther.",
+    "Hold the golden beacon alone. Most seconds in 60s wins.",
+    "One life. Start at 300%. Make the first hit count.",
+    "Team up against the giant P2. Take every boss stock.",
+    "Eight entrants. Win three consecutive duels for the cup.",
+    "Survive endless waves for two minutes. Two lives.",
   ][mode];
 }
+const sizeIndex = () => $<HTMLSelectElement>("#arenaSize").selectedIndex;
+$("#previewMap").onclick = () =>
+  mapPreview(
+    selectedOption("arena"),
+    selectedOption("count"),
+    sizeIndex(),
+    $<HTMLInputElement>("#matchLive").checked,
+  );
+controls();
 form.onchange = showRules;
 $("#brawl").onclick = () => {
   for (const [name, id] of [
@@ -821,6 +914,118 @@ $("#brawl").onclick = () => {
   match.showModal();
 };
 $("#matchBack").onclick = () => match.close();
+const onlinePanel = $("#multiplayer");
+function toggleWire(open: boolean) {
+  network.cancel();
+  onlinePanel.hidden = !open;
+  form.hidden = open;
+  $("#wire").textContent = open ? "Local" : "Online";
+  if (!open) return;
+  $("#networkStatus").textContent = "Connecting…";
+  fetch("/ladder")
+    .then((r) => r.json())
+    .then((rows) => {
+      $("#ladder").textContent =
+        rows
+          .map(
+            (p: { name: string; rating: number }) => p.name + " · " + p.rating,
+          )
+          .join("   /   ") || "No ranked results yet";
+      $("#networkStatus").textContent = "Server ready";
+    })
+    .catch(
+      () =>
+        ($("#networkStatus").textContent =
+          "Online requires the Battle server. Local modes remain available."),
+    );
+}
+$("#wire").onclick = () => toggleWire(!!onlinePanel.hidden);
+match.addEventListener("close", () => {
+  if (!network.battle) toggleWire(false);
+});
+for (const [id, type] of [
+  ["hostRoom", "create"],
+  ["ranked", "rank"],
+  ["joinRoom", "join"],
+]) {
+  $("#" + id).onclick = () => {
+    const status = (mes: string) => {
+      $("#networkStatus").textContent = mes;
+      if (network.battle) notify(mes);
+    };
+    status("Connecting…");
+    network.open(
+      {
+        type,
+        count: selectedOption("count"),
+        size: sizeIndex(),
+        hero: selectedOption("hero"),
+        arena: selectedOption("arena"),
+        teams: selectedOption("rules") === 1,
+        code: $<HTMLInputElement>("#invite").value.trim().toUpperCase(),
+      },
+      status,
+      () => form.requestSubmit(),
+      () => {
+        home();
+        notify("Player disconnected");
+      },
+    );
+  };
+}
+function netInput(action: string) {
+  if (!network.battle) return;
+  aim();
+  network.input(
+    network.battle.player.stick,
+    network.battle.player.vertical,
+    action,
+  );
+}
+for (const key of ["strike", "jump", "guard", "special"]) {
+  const el = $("#" + key);
+  el.addEventListener(
+    "pointerdown",
+    (e) => {
+      if (!network.battle) return;
+      e.stopImmediatePropagation();
+      el.setPointerCapture(e.pointerId);
+      netInput(key);
+    },
+    true,
+  );
+  for (const name of ["pointerup", "pointercancel", "lostpointercapture"])
+    el.addEventListener(
+      name,
+      (e) => {
+        if (!network.battle) return;
+        e.stopImmediatePropagation();
+        if (name !== "lostpointercapture") netInput("-" + key);
+      },
+      true,
+    );
+}
+for (const name of ["keydown", "keyup"] as const)
+  window.addEventListener(
+    name,
+    (e) => {
+      if (!network.battle || dialog.open) return;
+      const key = (
+        {
+          KeyJ: "strike",
+          Space: "jump",
+          KeyL: "guard",
+          KeyK: "special",
+        } as Record<string, string>
+      )[e.code];
+      if (key) {
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        if (!e.repeat) netInput((name === "keyup" ? "-" : "") + key);
+      }
+    },
+    true,
+  );
 const extra = new Map<number, ReturnType<typeof getHero>>();
 let squad: Awaited<ReturnType<typeof getHero>>[] = [];
 const shade = [...shadows];
@@ -840,11 +1045,13 @@ let inks: string[] = [],
   focusH = 9;
 form.onsubmit = async (e) => {
   e.preventDefault();
-  const s: Settings = {
+  const s: Settings = network.pending ?? {
     hero: selectedOption("hero"),
     arena: selectedOption("arena"),
     mode: selectedOption("rules"),
+    items: $<HTMLInputElement>("#items").checked,
     count: selectedOption("count"),
+    size: sizeIndex(),
     live: $<HTMLInputElement>("#matchLive").checked,
     level: $<HTMLSelectElement>("#botSkill").selectedIndex,
   };
@@ -873,8 +1080,19 @@ form.onsubmit = async (e) => {
         }),
       ),
       getFloor(s.arena),
+      (s.items || s.mode === 3) && !relicModel
+        ? load("mayhem").then((m) => {
+            relicModel = m;
+            m.enabled = false;
+            relicBank = Array.from(
+              { length: 11 },
+              (_, i) => m.findByName("Relic" + i) as typeof hero,
+            );
+          })
+        : null,
     ]);
-    if (!match.open || mine !== ticket) return;
+    if (!match.open || mine !== ticket || (s.humans && network.pending !== s))
+      return;
     match.close();
     current.model.enabled = partner.model.enabled = false;
     squad = group;
@@ -906,7 +1124,21 @@ function startBrawl(s: Settings) {
   clear();
   skip();
   lag = 0;
+  replay?.close();
+  replay = undefined;
+  dropGear();
   const q = new Brawl(s);
+  if (s.humans) {
+    q.local = network.slot;
+    q.player = q.fighters[q.local];
+    choice = q.player.hero;
+    run = saves[choice];
+    network.battle = q;
+    network.send({ type: "ready" });
+  }
+  $("#restart").hidden = !!s.humans;
+  $("#restart").style.display = s.humans ? "none" : "";
+  if (relicModel) relicModel.enabled = !!q.mayhem;
   duel = q;
   g = q.player;
   $("#outcome").hidden = true;
@@ -914,6 +1146,16 @@ function startBrawl(s: Settings) {
   arena.enabled = false;
   floor.enabled = true;
   floor.setLocalScale(q.width, 1, 1);
+  for (const island of battleIslands) island.destroy();
+  battleIslands = q.stage!.lifts.map((l) => {
+    const source = liftNodes[l.source] as typeof hero;
+    const island = source.clone();
+    island.name = "Island";
+    source.parent!.addChild(island);
+    island.setLocalScale(l.scale, 1, 1);
+    source.enabled = false;
+    return island;
+  });
   skyLight(active);
   $("#sky").style.backgroundImage = "url(/" + worlds[active] + ".webp)";
   hud.classList.add("duel", "brawl");
@@ -935,59 +1177,154 @@ function startBrawl(s: Settings) {
     .map(
       (f, i) =>
         (i === Math.ceil(s.count / 2) ? "<i></i>" : "") +
-        `<div style="--ink:${inks[i]}"><small>${i ? "P" + (i + 1) : "YOU"}</small><b></b></div>`,
+        `<div style="--ink:${inks[i]}"><small>${i !== q.local ? "P" + (i + 1) : "YOU"}</small><b></b></div>`,
     )
     .join("");
   for (const [i, f] of q.fighters.entries()) {
     const model = squad[i].model;
     model.enabled = true;
     model.setLocalScale(1, 1, 1);
-    costume(model, i >= 5 ? 2 : i === 0 ? Number(run.skin) : 0);
+    costume(
+      model,
+      i >= 5 ? 2 : i === q.local ? career.skin || Number(run.skin) : 0,
+    );
     f.sound = (event) => {
       if (event === "fight" || event === "win" || event === "lose")
         audio.announce(event);
-      else if (i === 0) handleSound(f.hero, event);
+      else if (i === q.local) handleSound(f.hero, event);
       else if (["hit", "block", "heavy", "ko", "thunder"].includes(event))
         audio.voice(f.hero, event);
     };
   }
+  if (!s.humans && !matchMedia("(prefers-reduced-motion: reduce)").matches)
+    replay = new Replay(
+      q,
+      squad.map((m) => m.model),
+      battleIslands,
+    );
+  $("#versus").innerHTML =
+    "<small>" +
+    stages[active].toUpperCase() +
+    " · " +
+    sizes[s.size ?? 2].toUpperCase() +
+    "</small><div>" +
+    q.fighters
+      .map(
+        (f, i) =>
+          (i === Math.ceil(s.count / 2) ? "<b>VS</b>" : "") +
+          '<span style="--ink:' +
+          inks[i] +
+          '"><img src="/' +
+          names[f.hero] +
+          '-face.webp" alt="">' +
+          (i === q.local ? "YOU" : names[f.hero].toUpperCase()) +
+          "</span>",
+      )
+      .join("") +
+    "</div>";
   drawBrawl(q, 0);
 }
 function clearBrawl() {
+  $("#versus").hidden = true;
+  $("#recap").textContent = "";
   if (!(duel instanceof Brawl)) return;
-  for (const m of squad) m.model.enabled = false;
+  dropGear();
+  network.cancel();
+  $("#restart").hidden = false;
+  $("#restart").style.display = "";
+  toggleWire(false);
+  if (relicModel) relicModel.enabled = false;
+  for (const m of squad) {
+    m.model.enabled = false;
+    m.model.setLocalScale(1, 1, 1);
+  }
   for (const e of shade) e.enabled = false;
+  for (const island of battleIslands) island.destroy();
+  battleIslands = [];
+  liftNodes.forEach((n) => {
+    if (n) n.enabled = true;
+  });
   floor.setLocalScale(1, 1, 1);
   hud.classList.remove("brawl", "out", "waiting");
   board.hidden = signal.hidden = true;
   squad = [];
 }
 function drawBrawl(q: Brawl, dt: number) {
+  if (q.winner !== null && replay && !replay.done) {
+    if (!replay.started) {
+      dropGear();
+      replay.capture(0);
+    }
+    if (replay.show(dt)) {
+      hud.hidden = true;
+      for (const e of shade) e.enabled = false;
+      if (relicModel) relicModel.enabled = false;
+      return;
+    }
+  }
   const alive = q.visibleFighters,
     ratio = innerWidth / innerHeight;
-  const xs = alive.map((f) => f.x);
-  const left = Math.min(-3, ...xs),
-    right = Math.max(3, ...xs),
-    top = Math.max(8.5, ...alive.map((f) => f.y + 5.5));
-  const high = Math.min(19, top);
-  const blend = 1 - Math.exp(-dt * 6);
-  const h = Math.max(8, (high + 4) / 1.62, (right - left + 6.7) / (2 * ratio));
-  focusX += ((left + right) / 2 - focusX) * blend;
-  focusY += ((high - 4) / 2 - focusY) * blend;
-  focusH += (h - focusH) * blend;
-  const pitch = 0.105;
+  const hero = q.player;
+  const follow = hero.lives && !q.countdown;
+  const anchor = follow ? hero : (alive[0] ?? hero);
+  const rival = anchor.rival;
+  const ratioSafe = Math.max(1.3, ratio);
+  const spread = Math.abs(anchor.x - rival.x);
+  const power = alive.find((f) => f.storm > 0 && f.storm < 1.1);
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const pulse =
+    power && !reduced && alive.length <= 2
+      ? Math.sin((Math.PI * power.storm) / 1.1)
+      : 0;
+  const h = q.countdown
+    ? Math.max(10, (8 * q.width) / ratioSafe)
+    : Math.min(
+        11.6,
+        8.65 - pulse * 2.3 + spread * 0.1 + Math.abs(anchor.y - rival.y) * 0.09,
+      );
+  const mid = (anchor.x + rival.x) * 0.5;
+  const center = q.countdown
+    ? -0.54 * q.width
+    : clamp(
+        mid,
+        anchor.x - 0.31 * h * ratioSafe,
+        anchor.x + 0.31 * h * ratioSafe,
+      );
+  const targetY = q.countdown
+    ? 5.8
+    : Math.max(
+        3.85,
+        anchor.y + 2.45 + clamp((rival.y - anchor.y) * 0.32, -2.1, 2.1),
+      );
+  const blend = 1 - Math.exp(-dt * 7.7);
+  focusX += (center - focusX) * blend;
+  focusY += (targetY - focusY) * blend;
+  focusH += (h - focusH) * (1 - Math.exp(-dt * 4.8));
+  const pitch = 0.105 + pulse * 0.065;
   cam.camera!.orthoHeight = focusH;
   cam.setEulerAngles((-pitch * 180) / Math.PI, 0, 0);
   cam.setPosition(focusX, focusY + 40 * Math.sin(pitch), 40 * Math.cos(pitch));
-  light(1.13);
+  light(alive.length === 2 && q.fighters.length > 2 ? 1.34 : 1.13);
+  if (q.mayhem && relicModel) {
+    const p = q.mayhem.drop;
+    const kind = p && (p.age < 1.36 ? 10 : p.kind);
+    relicBank.forEach((m, i) => (m.enabled = i === kind));
+    if (p) {
+      relicModel.setPosition(p.x, p.y + 0.13 * Math.sin(5 * q.elapsed), 1);
+      relicModel.setEulerAngles(0, 36 * Math.sin(q.elapsed * 4), 0);
+    }
+  }
   q.stage!.lifts.forEach((l, i) => {
-    const node = liftNodes[i]!;
+    const node = battleIslands[i];
     node.enabled = !l.hidden;
     node.setLocalPosition(l.x / q.width, l.y, 0);
   });
   const actor =
     alive.find((f) => f.flash >= 0 && f.flash < 0.16) ?? alive[0] ?? q.player;
-  flashLight(actor.hero, 0);
+  flashLight(
+    power?.hero ?? actor.hero,
+    reduced ? 0 : power?.storm ? Math.sin((Math.PI * power.storm) / 1.1) : 0,
+  );
   effects(actor, focusX, focusY, focusH, quality, false, q, active);
   const ctx = front;
   ctx.save();
@@ -996,57 +1333,282 @@ function drawBrawl(q: Brawl, dt: number) {
   ctx.globalAlpha = 1;
   const unit = ctx.canvas.height / (2 * focusH);
   const tags = board.querySelectorAll("div");
+  const sx = (x: number) => ctx.canvas.width / 2 + (x - focusX) * unit;
+  const sy = (y: number) => ctx.canvas.height / 2 - (y - focusY) * unit;
+  routes(ctx, q.stage!, sx, sy, unit);
+  const beacon = (x: number, y: number, r: number, col: string) => {
+    ctx.save();
+    ctx.translate(sx(x), sy(y));
+    ctx.scale(unit, unit);
+    const gradient = ctx.createLinearGradient(0, 0, 0, -5);
+    gradient.addColorStop(0, col + "77");
+    gradient.addColorStop(1, col + "00");
+    ctx.fillStyle = gradient;
+    ctx.fillRect(-r, -5, 2 * r, 5);
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 0.08;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, r, 0.35, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  };
+  if (q.king) beacon(q.hill, 0, 3.3, "#ffda44");
+  const drop = q.mayhem?.drop,
+    well = q.mayhem?.well;
+  if (drop) {
+    beacon(drop.x, drop.floor, 1.45, "#6effef");
+    if (drop.age > 1.36) {
+      ctx.save();
+      ctx.font =
+        "italic 900 " + ctx.canvas.height * 0.027 + "px Montserrat,Arial";
+      ctx.textAlign = "center";
+      ctx.strokeStyle = "#141339";
+      ctx.lineWidth = 4;
+      ctx.fillStyle = "#fff7b9";
+      const name = relics[drop.kind].toUpperCase();
+      ctx.strokeText(name, sx(drop.x), sy(drop.y + 1.45));
+      ctx.fillText(name, sx(drop.x), sy(drop.y + 1.45));
+      ctx.restore();
+    }
+  }
+  if (well) beacon(well.x, well.y, 3, "#bd59ff");
+  if (!reduced && q.stage!.eventTime > 2) {
+    const t = q.stage!.eventTime - 2;
+    ctx.save();
+    ctx.globalAlpha = 0.52 * Math.min(1, t, 5 - t);
+    const col = ["#40ebff", "#f6bb2e", "#fb481a", "#e0ffff", "#b282ff"][active];
+    const gradient = ctx.createLinearGradient(0, 0, 0, ctx.canvas.height);
+    gradient.addColorStop(0, col + "cc");
+    gradient.addColorStop(0.36, col + "00");
+    gradient.addColorStop(1, col + "55");
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+    ctx.fillStyle = col;
+    for (let j = 0; j < 50; j++) {
+      const px =
+        ctx.canvas.width * ((j * 0.618 + t * (active === 3 ? 0.68 : 0.07)) % 1);
+      const py =
+        ctx.canvas.height * ((j * 0.274 + t * (0.32 + (j % 6) * 0.04)) % 1);
+      ctx.fillRect(
+        px,
+        active === 2 ? ctx.canvas.height - py : py,
+        active === 3 ? unit * 0.55 : unit * 0.08,
+        active === 3 ? unit * 0.07 : unit * 0.36,
+      );
+    }
+    ctx.restore();
+  }
+  if (power && !reduced) {
+    const t = power.storm / 1.1;
+    ctx.save();
+    ctx.translate(sx(power.x), sy(power.y + 2));
+    ctx.rotate(t * 2);
+    ctx.strokeStyle = styles[power.hero].color;
+    ctx.globalAlpha = Math.sin(t * Math.PI) * 0.68;
+    ctx.lineWidth = 0.1 * unit;
+    for (let i = 0; i < 9; i++) {
+      ctx.rotate((2 * Math.PI) / 9);
+      ctx.beginPath();
+      ctx.arc(0, 0, (1.85 + 1.1 * t) * unit, 0, 0.46);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  if (q.ko > 0) {
+    const k = 1 - q.ko / 0.65;
+    ctx.save();
+    ctx.translate(
+      clamp(sx(q.koX), 0, ctx.canvas.width),
+      clamp(sy(q.koY), 0, ctx.canvas.height),
+    );
+    ctx.globalAlpha = 1 - k;
+    ctx.fillStyle = ["#ffd651", "#55eeff", "#ff55c7"][career.finish];
+    for (let j = 0; j < 16; j++) {
+      ctx.rotate(Math.PI / 8);
+      ctx.fillRect(k * unit * 7, -unit * 0.09, (1 - k) * unit * 4, 0.18 * unit);
+    }
+    if (!reduced) {
+      ctx.rotate(-k * 6);
+      ctx.translate(0, -k * unit * 5);
+      ctx.beginPath();
+      for (let j = 0; j < 10; j++) {
+        ctx.rotate(Math.PI / 5);
+        ctx.lineTo(0, unit * (j % 2 ? 0.39 : 1.04) * (1 - k));
+      }
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+  const placed: [number, number][] = [];
+  const W = ctx.canvas.width,
+    H = ctx.canvas.height;
   for (const [i, f] of q.fighters.entries()) {
     const m = squad[i],
       shadow = shade[i];
     const tag = tags[i],
       score = tag.querySelector("b")!;
-    const next = f.lives
-      ? Math.round(f.percent) +
-        "% " +
-        (q.timed ? "· " + q.kos[i] : "♥" + f.lives)
-      : "OUT";
+    const next = q.king
+      ? q.control[i].toFixed(1) + "s"
+      : f.lives
+        ? Math.round(f.percent) +
+          "% " +
+          (q.timed ? "· " + q.kos[i] : "♥" + f.lives)
+        : "OUT";
     if (score.textContent !== next) score.textContent = next;
     tag.classList.toggle("gone", !f.lives);
     m.model.enabled = !!f.lives;
     if (!f.lives) {
+      equipped.get(i)?.node.destroy();
+      equipped.delete(i);
       shadow.enabled = false;
       continue;
     }
+    if (f === q.player && q.winner === 1 && career.pose) {
+      f.preview = career.pose === 1 ? "salute" : "podium";
+      f.phase = clamp(q.finish / 1.12);
+    }
+    m.model.setLocalScale(f.size, f.size, f.size);
     m.animate(f);
+    if (q.mayhem) {
+      let gear = equipped.get(i);
+      if (gear && gear.kind !== f.relic) {
+        gear.node.destroy();
+        equipped.delete(i);
+        gear = undefined;
+      }
+      if (f.relic >= 0) {
+        if (!gear) {
+          const node = relicBank[f.relic].clone();
+          node.enabled = true;
+          app.root.addChild(node);
+          gear = { kind: f.relic, node };
+          equipped.set(i, gear);
+          audio.pickup(f.relic);
+        }
+        const clip = bank[f.hero][f.action] ?? bank[f.hero].jab;
+        const t = f.punch < 0 ? 0 : f.punch * 60;
+        const frame = Math.round(
+          Math.min(
+            24,
+            t <= clip[0]
+              ? (9 * t) / Math.max(1, clip[0])
+              : 9 +
+                  (15 * (t - clip[0])) / Math.max(1, clip[2].length - clip[0]),
+          ),
+        );
+        const [x, y, roll] = relicMotion[f.relic][frame];
+        const scale = f.relic <= 1 ? 1.13 : 0.72;
+        gear.node.setLocalScale(scale, scale, scale);
+        gear.node.setPosition(
+          f.x + x * f.dir,
+          f.y + y + 0.08 * Math.sin(q.elapsed * 6),
+          1.24,
+        );
+        gear.node.setEulerAngles(0, f.dir < 0 ? 180 : 0, -roll);
+      }
+    }
+    if (f.relic >= 0) beacon(f.x, f.y, 1.45, "#7afffa");
+    tag.classList.toggle("mine", i === q.local);
+    if (i === q.local)
+      tag.style.setProperty("--fill", Math.round(100 * clamp(f.gauge)) + "%");
     const ground = f.surfaces.find(
       ([l, r, y]) => f.x >= l && f.x <= r && f.y >= y - 0.05,
     );
     shadow.enabled = !!ground;
     if (ground) {
-      shadow.setPosition(f.x, ground[2] + 0.06, 0.15);
-      shadow.setLocalScale(3.6, 1, 2.8);
+      const altitude = clamp((f.y - ground[2]) / 8),
+        spread = f.size * (1 - 0.48 * altitude);
+      shadow.setPosition(f.x - 0.65 * altitude, ground[2] + 0.06, 0.15);
+      shadow.setLocalScale(3.85 * spread, 1, 2.65 * spread);
     }
-    const x = ctx.canvas.width / 2 + (f.x - focusX) * unit,
-      y = Math.max(
-        ctx.canvas.height * 0.16,
-        ctx.canvas.height / 2 - (f.y + 4.83 - focusY) * unit,
+    const size = H * (i !== q.local ? 0.028 : 0.031);
+    const px = W / 2 + (f.x - focusX) * unit;
+    const py = H / 2 - (f.y + 4.83 * f.size - focusY) * unit;
+    const x = clamp(px, 2.25 * size, W - 2.25 * size);
+    let y = clamp(py, H * 0.165, H * 0.93);
+    const arrow =
+      px < 0
+        ? "◀"
+        : px > W
+          ? "▶"
+          : py + 2.7 * unit < 0
+            ? "▲"
+            : py > H
+              ? "▼"
+              : "";
+    // Keep off-screen markers above thumb targets and the overview map.
+    const bottom =
+      H *
+      (x < W * 0.21
+        ? 0.55
+        : x > W * 0.73
+          ? 0.42
+          : q.settings.count >= 4 && Math.abs(x - W / 2) < W * 0.155
+            ? 0.78
+            : 0.92);
+    const preferred = Math.min(y, bottom);
+    y = preferred;
+    for (let n = 1; n <= 18; n++) {
+      if (
+        !placed.some(
+          ([u, v]) =>
+            Math.abs(x - u) < 3.2 * size && Math.abs(y - v) < 1.5 * size,
+        )
+      )
+        break;
+      const offset = Math.ceil(n / 2) * (n % 2 ? -1 : 1) * 1.55 * size;
+      y = clamp(preferred + offset, H * 0.165, bottom);
+    }
+    placed.push([x, y]);
+    if (i !== q.local && f.hitPause && f !== actor && f.flash === 0) {
+      ctx.save();
+      ctx.translate(
+        W / 2 + (f.ix - focusX) * unit,
+        H / 2 - (f.iy - focusY) * unit,
       );
-    const size = ctx.canvas.height * 0.028;
+      ctx.scale(unit, unit);
+      for (let ray = 0; ray < 10; ray++) {
+        ctx.rotate(Math.PI / 5);
+        ctx.fillStyle = ray % 2 ? styles[f.hero].color : "#fff7c3";
+        ctx.beginPath();
+        ctx.moveTo(0.1, -0.085);
+        ctx.lineTo((ray % 2 ? 1.1 : 0.68) * f.impact, 0);
+        ctx.lineTo(0.1, 0.085);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+    if (i === q.local) {
+      ctx.fillStyle = inks[q.local];
+      ctx.beginPath();
+      ctx.moveTo(x - size * 0.45, y + size * 0.54);
+      ctx.lineTo(x + size * 0.45, y + size * 0.54);
+      ctx.lineTo(x, y + size);
+      ctx.fill();
+    }
     ctx.fillStyle = inks[i];
     ctx.strokeStyle = "#0a0d29";
     ctx.lineWidth = size * 0.26;
     ctx.font = "italic 900 " + size + "px Montserrat,Arial";
     ctx.textAlign = "center";
-    const label = i ? "P" + (i + 1) : "YOU";
-    if (!i) {
+    const label = i !== q.local ? arrow + "P" + (i + 1) : "YOU";
+    if (i === q.local) {
       ctx.fillStyle = "#043054";
       ctx.beginPath();
       ctx.rect(x - size * 1.73, y - size * 1.06, size * 3.46, size * 1.42);
       ctx.fill();
-      ctx.strokeStyle = inks[0];
+      ctx.strokeStyle = inks[q.local];
       ctx.lineWidth = 0.1 * size;
       ctx.stroke();
       ctx.fillStyle = "white";
     } else ctx.strokeText(label, x, y);
     ctx.fillText(label, x, y);
   }
+  if (q.settings.count >= 4 && !q.countdown && q.winner === null)
+    radar(q, ctx, inks);
   ctx.restore();
+  if (q.winner === null && !q.countdown) replay?.capture(dt);
   const seconds = Math.ceil(q.time);
   $("#pause span").textContent =
     Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
@@ -1059,18 +1621,32 @@ function drawBrawl(q: Brawl, dt: number) {
   guard.style.setProperty("--guard", q.player.stamina * 100 + "%");
   hud.classList.toggle("out", !q.player.lives);
   hud.classList.toggle("waiting", q.countdown > 0);
+  $("#versus").hidden = q.countdown < 0.84;
   const msg = q.countdown
     ? rules[q.settings.mode] + " · " + Math.ceil(q.countdown)
-    : q.banner > 0
-      ? q.event
-      : !q.player.lives
-        ? "SPECTATING"
-        : q.timed
-          ? "KO RUSH · " + q.kos[0] + " PTS"
-          : "";
+    : q.stage!.eventTime > 0 && q.stage!.eventTime < 2
+      ? q.stage!.phenomenon + " · " + Math.ceil(2 - q.stage!.eventTime)
+      : q.banner > 0
+        ? q.event
+        : !q.player.lives
+          ? "SPECTATING"
+          : q.timed
+            ? q.king
+              ? q.objective
+              : "KO RUSH · " + q.kos[q.local] + " PTS"
+            : q.player.relic >= 0
+              ? traits[q.player.relic] +
+                " · " +
+                Math.ceil(q.player.relicTime) +
+                "s"
+              : q.objective;
   signal.hidden = !msg;
-  signal.textContent = msg;
-  if (q.winner !== null && q.finish > 0.45 && $("#outcome").hidden) {
+  if (signal.textContent !== msg) signal.textContent = msg;
+  if (
+    q.winner !== null &&
+    q.finish > (q.winner === 1 && career.pose ? 1.25 : 0.45) &&
+    $("#outcome").hidden
+  ) {
     clear();
     hud.hidden = true;
     $("#outcome").hidden = false;
@@ -1083,10 +1659,10 @@ function drawBrawl(q: Brawl, dt: number) {
           ? "Shared first place"
           : "Rivals tied for first"
         : q.teams
-          ? q.top
+          ? q.top === 1
             ? "Red team wins"
             : "Blue team wins"
-          : q.top
+          : q.top !== q.local
             ? "P" +
               (q.top + 1) +
               " · " +
@@ -1098,9 +1674,37 @@ function drawBrawl(q: Brawl, dt: number) {
         "Top score " +
         Math.max(...q.kos) +
         "  •  Your score " +
-        q.kos[0]
-      : winner + "  •  Your KOs " + q.kos[0];
-    $("#again").textContent = "REMATCH";
+        q.kos[q.local]
+      : winner + "  •  Your KOs " + q.kos[q.local];
+    if (q.king)
+      $("#numbers").textContent =
+        "Control · " +
+        q.control[0].toFixed(1) +
+        "s / Best " +
+        Math.max(...q.control).toFixed(1) +
+        "s";
+    if (q.nextRound)
+      $("#numbers").textContent =
+        "Next · " +
+        names[q.advanceDraw()[1]].toUpperCase() +
+        " · " +
+        (4 >> (q.settings.round ?? 0)) +
+        " left";
+    if (q.raid || q.survival)
+      $("#numbers").textContent =
+        (q.raid ? "Boss Raid" : "Wave " + q.wave) +
+        " · " +
+        q.kos[q.local] +
+        " KOs";
+    recap(q, names);
+    $("#ending").textContent = rules[q.settings.mode] + " · " + reward(q);
+    if (q.cup && q.winner === 1 && !q.nextRound)
+      $("#score").textContent = "CHAMPION";
+    $("#again").textContent = q.settings.humans
+      ? "HOME"
+      : q.nextRound
+        ? "NEXT ROUND"
+        : "REMATCH";
   }
 }
 
@@ -1160,6 +1764,27 @@ document.querySelectorAll<HTMLButtonElement>(".powers button").forEach(
       audio.play(["swing", "charge", "jump"][i]);
     }),
 );
+let orbitAngle = 0;
+let orbitPointer = -1,
+  lastOrbit = 0;
+addEventListener("pointerdown", (e) => {
+  if (
+    page === "selectHero" &&
+    e.clientX < innerWidth * 0.47 &&
+    !(e.target as Element).closest("button,dialog")
+  ) {
+    orbitPointer = e.pointerId;
+    lastOrbit = e.clientX;
+  }
+});
+addEventListener("pointermove", (e) => {
+  if (e.pointerId === orbitPointer) {
+    orbitAngle += (e.clientX - lastOrbit) * 0.76;
+    lastOrbit = e.clientX;
+  }
+});
+for (const event of ["pointerup", "pointercancel"])
+  addEventListener(event, () => (orbitPointer = -1));
 function showcase(dt: number) {
   const motion = !matchMedia("(prefers-reduced-motion: reduce)").matches;
   clock += motion ? dt : 0;
@@ -1174,7 +1799,7 @@ function showcase(dt: number) {
       : 3.04;
   const x =
     2 * h * aspect * ((opening ? 0.725 : homePage ? 0.543 : 0.284) - 0.5);
-  const pitch = opening ? 0 : 8;
+  const pitch = opening ? 0 : 8 + 0.65 * Math.sin(clock * 0.64);
   cam.camera!.orthoHeight = h;
   cam.setEulerAngles(-pitch, 0, 0);
   cam.setPosition(
@@ -1192,7 +1817,11 @@ function showcase(dt: number) {
   idle.storm = opening ? 0.721 : -1;
   idle.dir = idle.face = opening ? -1 : 1;
   const turn = motion
-    ? Math.sin(clock * 1.4) * 4 - 24 * Math.exp(-since * 8)
+    ? Math.sin(clock * 1.4) * 4 -
+      24 * Math.exp(-since * 8) +
+      (page === "selectHero"
+        ? 360 * smooth(clamp((since - 2.2) / 3.1)) + orbitAngle
+        : 0)
     : 0;
   current.animate(idle, true, (opening ? -26 : homePage ? 19 : 21) + turn);
   current.model.setPosition(
@@ -1322,7 +1951,7 @@ for (const action of ["jump", "strike", "special"] as const) {
 }
 $("#pause").onclick = $("#resume").onclick = pause;
 $("#restart").onclick = () => {
-  if (duel instanceof Brawl) startBrawl(duel.settings);
+  if (duel instanceof Brawl && !duel.settings.humans) startBrawl(duel.settings);
   else startRound(duel?.cpu.hero);
   pause();
 };
@@ -1982,9 +2611,13 @@ function draw(dt = 0) {
 }
 let samples: number[] = [],
   last = performance.now(),
+  fast = 0,
   slow = 0;
 app.on("update", (dt: number) => {
-  if (match.open) return;
+  if (match.open) {
+    last = performance.now();
+    return;
+  }
   if (story.update(dt)) {
     last = performance.now();
     return;
@@ -1999,7 +2632,10 @@ app.on("update", (dt: number) => {
     if (duel && duel.winner === null)
       audio.music(
         active,
-        duel.time < 23 || Math.min(duel.cpu.lives, duel.player.lives) === 1,
+        duel.time < 23 ||
+          (duel instanceof Brawl
+            ? duel.visibleFighters.length === 2
+            : Math.min(duel.cpu.lives, duel.player.lives) === 1),
       );
     if (sequence.running) sequence.advanceMovie(dt);
     else if (intro) opening(dt);
@@ -2017,7 +2653,9 @@ app.on("update", (dt: number) => {
         if (duel) {
           const before = duel.cpu.percent;
           if (school.active) school.before(duel);
-          duel.tick(school.demo ? 0 : axis || key);
+          if (network.battle) {
+            if (!network.battle.countdown) netInput("");
+          } else duel.tick(school.demo ? 0 : axis || key);
           if (school.active && school.after(duel, before)) break;
           if (duel.ultimate) {
             const f = duel.ultimate;
@@ -2042,6 +2680,12 @@ app.on("update", (dt: number) => {
       stats.textContent =
         Math.round(fps) + " FPS · p95 " + p95.toFixed(1) + " ms";
       slow = fps < 50 ? slow + 1 : 0;
+      fast = fps > 58 && p95 < 20 ? fast + 1 : 0;
+      if (fast >= 8 && quality > 0) {
+        quality--;
+        size();
+        fast = 0;
+      }
       if (slow >= 2 && quality < 2) {
         quality++;
         size();

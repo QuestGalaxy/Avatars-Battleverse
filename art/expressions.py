@@ -24,6 +24,9 @@ for i,name in enumerate(['volt','fury','aero','ion','blaze']):
  'Exhausted':[(.17,-3,.16,0,-2),(.52,-4,.24,.004,-4),(.27,-3,.19,0,-3),(.17,-3,.16,0,-2)],
  'Resolve':[(0,2,.08,0,0),(.14,9,.2,.008,3),(.05,5,.09,0,5),(.08,3,.08,0,4)],
  'Dazed':[(.38,-8,.14,.012,-4),(.13,-7,.46,-.015,-2),(.43,-9,.28,.007,-6),(.24,-4,.19,0,-3)]})
+ # Breath, quick scan and impact compression. The last sample closes the scan loop.
+ library['Scout']=[(0,1,.02,0,0),(.02,3,.12,.033,2),(.03,5,.08,.032,1),(0,2,.03,-.019,0),(0,1,.02,0,0)]
+ library['Bruised']=[(.39,-9,.33,-.017,-5),(.24,-6,.18,.011,-4),(.15,2,.32,.014,-2),(.14,4,.13,0,-2)]
  tracks.append([])
  for label,keys in library.items():
   a=b.data.actions.new('Face.'+name+'.'+label);a.use_fake_user=True;anim.action=a

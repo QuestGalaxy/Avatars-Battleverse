@@ -87,7 +87,7 @@
       <div>
         <small id="ending"></small>
         <h2 id="score" role="status"></h2>
-        <p id="numbers"></p>
+        <p id="numbers"></p><p id="recap"></p>
         <button id="again">REMATCH</button><button id="leave">Main menu</button>
       </div>
     </section>
@@ -127,7 +127,7 @@
         <p><b>After the first hit</b> Chain into a jump or direction + ⚡</p>
         <p><b>On your second air hit</b> Move sideways + shield near the end (52%).</p>
         <p id="trait"></p>
-        <button id="sensitivity" type="button">Sensitivity · Normal</button>
+        <p>Battle · Hold ↑ at the wall to run. Jump to kick off. After a light hit, forward + shield cancels into a dash. Jump after a vertical throw to chase.</p><button id="arrange">Move controls</button><button id="sensitivity" type="button">Sensitivity · Normal</button>
       </section>
       <button id="resume">Resume</button
       ><button id="restart">Restart</button
@@ -215,16 +215,26 @@
       <p id="prize"></p>
       <button id="advance"></button><button id="exitCup">Back</button>
     </dialog>
+    <div id="versus" hidden></div>
+<dialog id="layout" aria-label="Move controls"><div id="placements"></div><header>DRAG CONTROLS<button id="layoutReset">Default</button><button id="layoutClose">Cancel</button><button id="layoutSave">Save</button></header></dialog>
+<dialog id="scout" aria-labelledby="scoutTitle"><header><strong id="scoutTitle"></strong><button id="scoutClose">Done</button></header><canvas width="1000" height="400" id="routeView"></canvas><p id="scoutHint"></p></dialog>
+<dialog id="career"></dialog>
     <dialog id="match" aria-labelledby="matchTitle">
-      <header><button id="matchBack" aria-label="Back">‹</button><h2 id="matchTitle">BATTLE</h2><span id="matchSize"></span></header>
-      <form id="matchForm">
+      <header><button id="matchBack" aria-label="Back">‹</button><h2 id="matchTitle">BATTLE</h2><button id="wire" type="button">Online</button><button id="collection" type="button">★ Mastery</button><span id="matchSize"></span></header>
+      <section id="multiplayer" hidden>
+  <h3>ONLINE BATTLE</h3><p>Create a private room with your selected roster size and arena. Even team sizes support Team Battle. Ranked duels use standard rules.</p>
+  <button id="hostRoom">Create room</button><button id="ranked">Ranked 1v1</button>
+  <p><input id="invite" placeholder="ROOM CODE" maxlength="8" aria-label="Room code"><button id="joinRoom">Join</button></p>
+  <strong role="status" id="networkStatus"></strong><button id="shareRoom" hidden>Copy invite</button><p id="pilot"></p><h3>LEADERBOARD</h3><p id="ladder"></p><details><summary>Ranked profile</summary><p>Your private key restores your rank on another device. Keep it secret. Local progress stays on this device.</p><button id="backup">Save private key</button><button id="restore">Restore key</button><input type="file" id="keyFile" hidden accept=".txt"></details>
+  </section>
+  <form id="matchForm">
         <fieldset id="rules"><legend>Mode</legend></fieldset>
         <p id="ruleText" role="status"></p>
         <div class="matchRow"><fieldset id="rosterSize"><legend>Fighters</legend></fieldset>
-        <label>Bot skill<select id="botSkill"><option>Easy</option><option>Normal</option><option>Hard</option></select></label></div>
+        <label>Size<select id="arenaSize"><option>Small</option><option>Medium</option><option selected>Large</option><option>Massive</option></select></label><label>Bot skill<select id="botSkill"><option>Easy</option><option>Normal</option><option>Hard</option><option>Expert</option><option>Legendary</option></select></label></div>
         <fieldset id="pickHero"><legend>Your hero</legend></fieldset>
         <fieldset id="pickArena"><legend>Arena</legend></fieldset>
-        <footer><label><input type="checkbox" id="matchLive"> Arena events</label><button type="submit" id="launch">FIGHT ›</button></footer>
+        <footer><label><input type="checkbox" id="matchLive"> Arena events</label><label><input type="checkbox" id="items"> Relics</label><button type="button" id="previewMap">Scout arena</button><button type="submit" id="launch">FIGHT ›</button></footer>
       </form>
     </dialog>
     <dialog id="arenaInfo" aria-labelledby="stageName">
@@ -232,7 +242,7 @@
       <button id="stageClose" aria-label="Close">×</button>
       <div id="worlds" role="group" aria-label="Arena"></div>
       <div id="difficulty" aria-label="Difficulty" role="group">
-        <button>Easy</button><button>Normal</button><button>Hard</button>
+        <button>Easy</button><button>Normal</button><button>Hard</button><button>Expert</button><button>Legendary</button>
       </div>
       <label
         >Opponent

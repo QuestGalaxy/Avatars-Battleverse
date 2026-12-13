@@ -56,7 +56,9 @@ void main(){
  if(silk>.1){
  float weave=sin((P.y+P.x)*326.)*sin((P.y-P.x)*313.);
  float detail=1.-smoothstep(.003,.017,length(fwidth(P)));
- c+=detail*.026*weave+grain*.042;
+ float thread=sin(172.*P.x+14.*sin(P.y*21.)+P.z*72.);
+ c+=detail*(.029*weave+.019*thread)+grain*.042;
+ c+=skyLight*rim*(.12+.09*thread)*silk;
  c+=vec3(.15,.19,.31)*pow(1.-abs(n.z),2.)*ao;
  }
  if(metal>.5){
@@ -123,6 +125,10 @@ c=mix(c,tint*1.14,glow);
  if(tint.r>.65&&tint.g<.4&&tint.b>.18&&glow==0.)c+=vec3(.12,.025,.011)*max(0.,-l);
  float facing=clamp(n.z,0.,1.);
  float fres=pow(1.-facing,3.);
+ // A cool edge on the shaded side and warm overhead bounce separate overlapping rigs.
+ c+=fres*mix(vec3(.022,.089,.135),vec3(.14,.06,.027),smoothstep(-.6,.7,n.x))*(.53+.47*ao);
+ c+=max(n.y,0.)*vec3(.036,.023,.012)*(.35+silk);
+ c+=skyLight*(.06*ao+.14*fres);
  c+=stageFlash*(.075+.67*fres+.17*max(-n.y,0.));
  if(silk>.23)c+=vec3(.17,.19,.26)*fres*(.43+grain)*max(n.y+.35,0.);
  if(silk>.11&&silk<.2)c+=vec3(.06,.07,.09)*fres*(.7+.3*sin((P.y+P.x)*125.));

@@ -1,3 +1,4 @@
+import type { Brawl } from "./brawl";
 import * as pc from "playcanvas";
 import { cam } from "./render";
 import { clamp, smooth } from "./sim";
@@ -16,8 +17,8 @@ const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 export class Replay {
   nodes: pc.GraphNode[];
   data: Float32Array;
-  times = new Float64Array(cap);
-  events = new Float32Array(cap * 4);
+  times: Float64Array = new Float64Array(cap);
+  events: Float32Array = new Float32Array(cap * 4);
   count = 0;
   now = 0;
   first = 0;
@@ -27,6 +28,22 @@ export class Replay {
   done = false;
   struck = false;
   split = 0;
+  private roots: number[] = [];
+  private best?: {
+    score: number;
+    first: number;
+    second: number;
+    hero: number;
+    count: number;
+    now: number;
+    data: Float32Array;
+    events: Float32Array;
+    times: Float64Array;
+  };
+  private focus = 0;
+  private serial = 0;
+  private group?: Brawl;
+  private banked = false;
   constructor(
     public duel: Duel,
     models: pc.Entity[],
@@ -37,6 +54,10 @@ export class Replay {
       ...lifts,
     ];
     this.split = this.nodes.indexOf(models[1]);
+    if ("fighters" in duel) {
+      this.group = duel as Brawl;
+      this.roots = models.map((m) => this.nodes.indexOf(m));
+    }
     this.data = new Float32Array(cap * this.nodes.length * 11);
     skip.onclick = () => this.close();
   }
@@ -50,11 +71,36 @@ export class Replay {
   capture(dt: number) {
     if (
       reduce.matches ||
-      Math.min(this.duel.player.lives, this.duel.cpu.lives) > 1
+      (!this.group && Math.min(this.duel.player.lives, this.duel.cpu.lives) > 1)
     )
       return;
+    const match = this.group;
+    if (match && this.serial !== match.serial) {
+      this.serial = match.serial;
+      if (
+        match.killer >= 0 &&
+        this.count >= 9 &&
+        match.highlight > (this.best?.score ?? 0)
+      ) {
+        this.best = {
+          score: match.highlight,
+          first: this.roots[match.killer],
+          second: this.roots[match.knockout],
+          hero: match.fighters[match.killer].hero,
+          count: this.count,
+          now: this.now,
+          data: this.data.slice(),
+          events: this.events.slice(),
+          times: this.times.slice(),
+        };
+      }
+    }
     this.now += dt;
-    if (this.count && this.now - this.times[(this.count - 1) % cap] < 0.014)
+    if (
+      this.count &&
+      this.now - this.times[(this.count - 1) % cap] <
+        (this.group ? 0.028 : 0.014)
+    )
       return;
     const i = this.count++ % cap;
     this.times[i] = this.now;
@@ -76,6 +122,17 @@ export class Replay {
       d[j++] = s.z;
       d[j++] = Number(node.enabled);
     }
+    if (match) {
+      const actors = match.fighters;
+      const striker = actors.findIndex(
+        (f) => f.lives && f.flash >= 0 && f.flash < 0.04,
+      );
+      if (striker >= 0) {
+        const f = actors[striker];
+        this.events.set([f.flash, f.ix, f.iy, this.roots[striker]], i * 4);
+      } else this.events[i * 4] = -1;
+      return;
+    }
     const a = this.duel.player,
       b = this.duel.cpu,
       f = a.flash >= 0 && (b.flash < 0 || a.flash <= b.flash) ? a : b;
@@ -86,10 +143,22 @@ export class Replay {
   }
   show(dt: number) {
     const d = this.duel;
+    if (this.group && !this.banked) {
+      if (!this.best) return false;
+      this.banked = true;
+      const b = this.best;
+      this.focus = b.first;
+      this.split = b.second;
+      this.data = b.data;
+      this.events = b.events;
+      this.times = b.times;
+      this.count = b.count;
+      this.now = b.now;
+    }
     if (
       this.done ||
       !d.winner ||
-      d.time <= 0 ||
+      (!this.group && d.time <= 0) ||
       this.count < 9 ||
       reduce.matches
     ) {
@@ -108,8 +177,8 @@ export class Replay {
         const o = (j % cap) * 4;
         if (
           this.events[o] >= 0 &&
-          this.events[o] < 0.025 &&
-          this.events[o + 3] === d.winner
+          this.events[o] < (this.group ? 0.04 : 0.025) &&
+          this.events[o + 3] === (this.group ? this.focus : d.winner)
         ) {
           this.peak = j;
           break;
@@ -118,8 +187,11 @@ export class Replay {
       if (this.peak >= 0)
         while (this.first < this.peak && at(this.peak) - at(this.first) > 0.36)
           this.first++;
-      skip.querySelector("strong")!.textContent =
-        this.peak >= 0 ? "FINAL HIT" : "K.O.";
+      skip.querySelector("strong")!.textContent = this.group
+        ? "TOP K.O."
+        : this.peak >= 0
+          ? "FINAL HIT"
+          : "K.O.";
     }
     this.elapsed += dt;
     const t = this.elapsed;
@@ -142,17 +214,25 @@ export class Replay {
       m = this.data;
     const lerp = (j: number) => m[a + j] + (m[b + j] - m[a + j]) * mix;
     let j = 0;
+    let index = 0;
     for (const node of this.nodes) {
+      if (this.group && this.roots.includes(index))
+        node.enabled = index === this.focus || index === this.split;
+      index++;
       node.setLocalPosition(lerp(j), lerp(j + 1), lerp(j + 2));
       q.set(m[a + j + 3], m[a + j + 4], m[a + j + 5], m[a + j + 6]);
       end.set(m[b + j + 3], m[b + j + 4], m[b + j + 5], m[b + j + 6]);
       node.setLocalRotation(q.slerp(q, end, mix));
       node.setLocalScale(lerp(j + 7), lerp(j + 8), lerp(j + 9));
-      if (node.name.startsWith("Lift") || node.name === "ContactShadow")
+      if (
+        node.name === "Island" ||
+        node.name.startsWith("Lift") ||
+        node.name === "ContactShadow"
+      )
         node.enabled = !!m[a + j + 10];
       j += 11;
     }
-    const p = this.nodes[0].getPosition(),
+    const p = this.nodes[this.focus].getPosition(),
       r = this.nodes[this.split].getPosition();
     const ratio = innerWidth / innerHeight,
       progress = smooth(t / 2),
@@ -185,7 +265,8 @@ export class Replay {
     c.globalAlpha = 1;
     c.globalCompositeOperation = "source-over";
     c.clearRect(0, 0, W, H);
-    const hero = d.winner === 1 ? d.player.hero : d.cpu.hero,
+    const hero =
+        this.best?.hero ?? (d.winner === 1 ? d.player.hero : d.cpu.hero),
       color = styles[hero].color;
     if (t > 0.63 && !this.struck) {
       voice(hero, "heavy");

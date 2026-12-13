@@ -13,3 +13,6 @@ coverage/
 __pycache__/
 *.pyc
 .codex-attachments/
+
+.ratings.json*
+.wrangler/

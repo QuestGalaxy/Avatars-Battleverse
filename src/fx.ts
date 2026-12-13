@@ -145,20 +145,21 @@ export function effects(
         heat.addColorStop(0.16, "#ff601fdc");
         heat.addColorStop(1, "#930e2aef");
         c.beginPath();
-        c.moveTo(-22, -12);
-        for (let j = -110; j <= 110; j++)
+        const span = Math.ceil(Math.max(22, stage.width * 11));
+        c.moveTo(-span, -12);
+        for (let j = -5 * span; j <= 5 * span; j++)
           c.lineTo(
             j * 0.2,
             lava +
               0.055 * sin(j * 0.84 + time * 7) +
               0.043 * cos(j * 0.24 - time * 4),
           );
-        c.lineTo(22, -12);
+        c.lineTo(span, -12);
         c.fillStyle = heat;
         c.fill();
         for (let i = 0; i < 44; i++)
           flare(
-            14 * sin(i * 7),
+            10 * stage.width * sin(i * 7),
             lava + 0.16 * cos(i + time * 3),
             0.35 + (i % 6) * 0.13,
             2,
@@ -167,12 +168,12 @@ export function effects(
       }
       if (warning || strike) {
         const strength = warning || 1;
-        const grad = c.createLinearGradient(0, 0, 0, fire ? 3 : 10);
+        const grad = c.createLinearGradient(0, 0, 0, fire ? 3 : stage.ceiling);
         grad.addColorStop(0, "rgba(" + hue + ",.44)");
         grad.addColorStop(1, "rgba(" + hue + ",0)");
         c.fillStyle = grad;
         c.globalAlpha = strength;
-        c.fillRect(zone - 1.33, 0, 2.66, 10);
+        c.fillRect(zone - 1.33, 0, 2.66, stage.ceiling);
         c.strokeStyle = fire ? "#ffde66" : "#b8faff";
         c.lineWidth = 0.057;
         c.beginPath();
@@ -204,7 +205,7 @@ export function effects(
           }
         } else {
           arc(
-            (v) => [zone + 0.48 * sin(v * 22 + seed) * v, 11 * v],
+            (v) => [zone + 0.48 * sin(v * 22 + seed) * v, stage.ceiling * v],
             41,
             0.076,
             seed,

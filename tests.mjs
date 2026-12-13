@@ -1033,11 +1033,12 @@ test("BLAZE mine respects invulnerability then triggers once", () => {
   assert(f.burstTime);
   assert.equal(f.mine, 0);
 });
-test("Blender additive facial curves include nine distinct clips per hero", async () => {
+test("Blender additive facial curves include eleven distinct clips per hero", async () => {
   const { expressions, channels } = await import("./src/expressions.ts");
   assert.equal(expressions.length, 5);
   for (const set of expressions) {
-    assert.equal(set.length, 9);
+    assert.equal(set.length, 11);
+    assert.equal(new Set(set.map(x=>JSON.stringify(x))).size,11)
     for (const frames of set) {
       assert(frames.length >= 10);
       assert(

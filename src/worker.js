@@ -7,7 +7,11 @@ self.addEventListener("install", (event) =>
         Array.from({ length: 4 }, async () => {
           while (pending.length) {
             const url = pending.pop();
-            const response = await fetch(url, { cache: "reload" });
+            // The static host redirects /index.html to /. Offline navigations
+            // need a direct response, so cache the canonical page under the index key.
+            const response = await fetch(url === "/index.html" ? "/" : url, {
+              cache: "reload",
+            });
             if (!response.ok) throw Error(url);
             await cache.put(url, response);
           }

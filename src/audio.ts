@@ -494,3 +494,8 @@ export function guardian(id: number, phase: number) {
   phraseStep++;
   refrainAt = ac.currentTime + step;
 }
+export function pickup(kind: number) {
+  const hz = [165, 493, 261, 587, 330, 196, 440, 130, 659, 392][kind];
+  note(hz * 0.65, hz, 0.13, 0.048, "triangle");
+  note(hz * 1.5, hz * 2, 0.31, 0.027, "sine", 0.085);
+}

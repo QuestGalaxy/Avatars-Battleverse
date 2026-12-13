@@ -1,0 +1,173 @@
+#match #arenaSize,
+#match #previewMap,
+#scout button,
+#layout header button {
+  color: white;
+  background: #111b48;
+  border: 1px solid #75d9ff91;
+  border-radius: 1.8dvh;
+  font: inherit;
+  padding: 1dvh 1.2vw;
+  width: auto;
+  margin: 0;
+}
+#match #arenaSize {
+  display: block;
+  margin-top: 0.65dvh;
+  height: 8.5dvh;
+}
+#match #previewMap {
+  font-size: 2.8dvh;
+  padding: 2dvh 1vw;
+}
+#match #launch {
+  width: 32%;
+}
+#match #botSkill,
+#match #arenaSize {
+  font-size: 2.7dvh;
+  max-width: 14vw;
+}
+#difficulty button {
+  font-size: min(2.6dvh, 1.45vw);
+  width: auto;
+  padding: 1.5dvh 0.8vw;
+}
+#scout,
+#layout {
+  padding: 0;
+  margin: auto;
+  border: 1px solid #87ddff;
+  border-radius: 4dvh;
+  background: #081331ee;
+  color: white;
+  width: min(88vw, 166dvh);
+  font-size: 3.1dvh;
+}
+#scout header,
+#layout header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 2dvh 3dvh;
+  gap: 2dvh;
+}
+#routeView {
+  width: 100%;
+  display: block;
+  background-size: cover;
+  background-position: center;
+}
+#scout p {
+  text-align: center;
+  font: 600 3dvh Arial;
+}
+#layout {
+  width: 100vw;
+  height: 100dvh;
+  max-width: 100vw;
+  max-height: 100dvh;
+  border: 0;
+  border-radius: 0;
+  background: #0b1537ed;
+}
+#layout header {
+  position: relative;
+}
+#placements {
+  position: absolute;
+  inset: 0;
+}
+#placements button {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle at 40% 15%, #509eed, #203476);
+  color: white;
+  aspect-ratio: 1;
+  border: 2px solid #b5f8ff;
+  border-radius: 50%;
+  font-size: 2.7dvh;
+  padding: 0;
+  margin: 0;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+#layout #layoutSave {
+  background: #ffcc38;
+  color: #141b45;
+}
+#versus:not([hidden]) {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 3dvh;
+  color: white;
+  background: linear-gradient(
+    0deg,
+    transparent,
+    #060a2ae8 45%,
+    #0c195fbd 65%,
+    transparent
+  );
+  pointer-events: none;
+  z-index: 11;
+}
+#versus div {
+  display: flex;
+  align-items: center;
+  gap: 1.15vw;
+}
+#versus small {
+  color: #bbf8ff;
+  font-size: 3.5dvh;
+  letter-spacing: 0.28em;
+}
+#versus span {
+  display: grid;
+  justify-items: center;
+  gap: 1.5dvh;
+  font-size: 3dvh;
+  color: var(--ink);
+}
+#versus img {
+  width: min(9.5vw, 21dvh);
+  border-radius: 25%;
+  box-shadow: 0 0 2dvh var(--ink);
+  border: 2px solid var(--ink);
+  background: #10173c;
+}
+#versus b {
+  color: #ffdc50;
+  text-shadow: 0 1dvh #aa400c;
+  font-size: min(12dvh, 6vw);
+}
+@media (prefers-reduced-motion: no-preference) {
+  #versus div {
+    animation: cardEntry 0.36s ease-out both;
+  }
+  @keyframes cardEntry {
+    from {
+      transform: scale(0.72) translateY(14%);
+      opacity: 0;
+    }
+  }
+}
+#outcome #recap {
+  font-size: 3dvh;
+  color: #8afaff;
+}
+#recap:empty,
+#shareRoom[hidden] {
+  display: none;
+}
+#scout #routeView {
+  position: static;
+  inset: auto;
+  width: 100%;
+  height: auto;
+  transform: none;
+  pointer-events: none;
+}

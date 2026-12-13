@@ -604,36 +604,50 @@ export function rig(hero: pc.Entity) {
         v.z * (1 - a * 1.3),
       );
     }
-    const expression = won
-      ? 4
-      : lost
-        ? 5
-        : pain
-          ? g.launched || g.stagger
-            ? 8
-            : 1
-          : guard ||
-              charge ||
-              (g.beat && ["arrival", "braceHit"].includes(g.performance))
-            ? 7
-            : q >= 0 || jab > 0.52
-              ? 2
-              : (g.beat > 0 &&
-                    (g.performance.startsWith("taunt") ||
-                      g.performance === "duelCall" ||
-                      g.performance.startsWith("rival"))) ||
-                  g.preview === "taunt"
-                ? 3
-                : tired > 0.3
-                  ? 6
-                  : 0;
+    const expression =
+      pain && (g as import("./duel").Fighter).percent > 90
+        ? 10
+        : !pain &&
+            !won &&
+            !lost &&
+            !guard &&
+            !charge &&
+            q < 0 &&
+            !jab &&
+            !g.beat &&
+            !g.preview &&
+            Math.abs(g.tx - g.x) > 8
+          ? 9
+          : won
+            ? 4
+            : lost
+              ? 5
+              : pain
+                ? g.launched || g.stagger
+                  ? 8
+                  : 1
+                : guard ||
+                    charge ||
+                    (g.beat && ["arrival", "braceHit"].includes(g.performance))
+                  ? 7
+                  : q >= 0 || jab > 0.52
+                    ? 2
+                    : (g.beat > 0 &&
+                          (g.performance.startsWith("taunt") ||
+                            g.performance === "duelCall" ||
+                            g.performance.startsWith("rival"))) ||
+                        g.preview === "taunt"
+                      ? 3
+                      : tired > 0.3
+                        ? 6
+                        : 0;
     if (expression !== lastFace || previous !== g || t < start) {
       lastFace = expression;
       start = t;
     }
     const frames = expressions[id][expression],
       key =
-        expression === 6
+        expression === 6 || expression === 9
           ? ((t - start) * 60) % (frames.length - 1)
           : Math.min(frames.length - 1, (t - start) * 60),
       a = frames[Math.floor(key)],

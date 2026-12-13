@@ -272,7 +272,138 @@ main.brawl #pause b {
 main.brawl.waiting :is(.action, #pad) {
   pointer-events: none;
 }
-#board > div:first-child {
-  background: linear-gradient(#035d7c, #14163d);
+#board > div.mine {
   outline: 1px solid #55faff;
+  background:
+    linear-gradient(90deg, var(--ink) var(--fill, 0%), #394363 0) center
+      bottom / 82% 0.65dvh no-repeat,
+    #07102af5;
+  padding-bottom: 1.05dvh;
+}
+#match #rules {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.7dvh;
+}
+#match #rules span {
+  height: 6.4dvh;
+  font-size: min(2.64dvh, 1.48vw);
+}
+#match #rules legend {
+  position: absolute;
+  clip-path: inset(100%);
+}
+#match form {
+  gap: 1dvh;
+}
+#match #items {
+  width: 4.5dvh;
+  height: 4.5dvh;
+  accent-color: #34eeff;
+}
+#collection,
+#career button,
+#career select,
+#wire {
+  background: #10204d;
+  color: #83faff;
+  border: 1px solid #659ace;
+  border-radius: 2dvh;
+  font: inherit;
+  font-size: 2.9dvh;
+  padding: 1.3dvh 2dvh;
+}
+#career {
+  width: min(80vw, 128dvh);
+  margin: auto;
+  border: 1px solid #77deff;
+  border-radius: 5dvh;
+  padding: 4dvh;
+  background: linear-gradient(135deg, #121e49, #251747);
+  color: white;
+  text-align: center;
+  font-size: 3dvh;
+}
+#career::backdrop {
+  background: #06091bc9;
+}
+#career button {
+  float: right;
+}
+#career progress {
+  width: 58%;
+  accent-color: #ffcf48;
+}
+#career strong,
+#career label {
+  display: inline-grid;
+  margin: 0 1vw;
+  color: #ffdf66;
+  gap: 1dvh;
+}
+#career img {
+  width: 13dvh;
+  border-radius: 25%;
+}
+#match #matchForm[hidden] {
+  display: none;
+}
+#match header button {
+  width: auto;
+  white-space: nowrap;
+}
+#match #matchBack {
+  width: 8dvh;
+}
+#matchSize {
+  white-space: nowrap;
+}
+#multiplayer {
+  text-align: center;
+  font-size: 3.2dvh;
+}
+#multiplayer p {
+  font: 600 3dvh/1.45 Arial;
+}
+#multiplayer button,
+#invite {
+  width: auto;
+  padding: 1.8dvh 2.5dvh;
+  margin: 0.8dvh;
+  font: inherit;
+  border-radius: 2dvh;
+}
+#networkStatus {
+  color: #ffe36c;
+  font-size: 4.7dvh;
+  user-select: text;
+}
+#invite {
+  width: 32dvh;
+  letter-spacing: 0.1em;
+}
+#career button {
+  position: absolute;
+  right: 3dvh;
+  top: 3dvh;
+  width: 8dvh;
+  height: 8dvh;
+  font-size: 5dvh;
+  line-height: 1;
+  padding: 0;
+}
+#career h2 {
+  margin: 0 0 3dvh;
+}
+#career strong {
+  font-size: 3.4dvh;
+}
+#match #rules span {
+  white-space: normal;
+  text-align: center;
+  line-height: 1;
+}
+#multiplayer {
+  max-height: 74dvh;
+  overflow: auto;
 }

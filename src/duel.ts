@@ -58,6 +58,12 @@ export const styles = [
 ];
 export class Fighter extends Sim {
   arenaWidth = 1;
+  gateLock = 0;
+  wallSprint = 0;
+  airTurn = false;
+  throwLink = 0;
+  wallNormal = 0;
+
   terrain = platforms;
   environmentLock = 0;
   field?: Field;
@@ -68,6 +74,8 @@ export class Fighter extends Sim {
   orbit = 0;
   shard = 0;
   chargeHeld = false;
+  hitPause = 0;
+  runCharge = 0;
   plasma = 0;
   mine = 0;
   mineX = 0;
@@ -326,8 +334,14 @@ export class Fighter extends Sim {
   grabLock = 0;
   throwAxis = 0;
   airLift = false;
+  relic = -1;
+  relicTime = 0;
+  baseSize = 1;
+  get size() {
+    return this.baseSize * (this.relic === 5 ? 1.32 : 1);
+  }
   get mass() {
-    return [1, 1.16, 0.88, 1.06, 0.97][this.hero];
+    return Math.sqrt(this.size) * [1, 1.16, 0.88, 1.06, 0.97][this.hero];
   }
   perform(label: string, duration: number) {
     this.performance = label;
@@ -447,7 +461,7 @@ export class Fighter extends Sim {
       return;
     }
     if (!this.free) {
-      if (this.lock < 0.11 && this.roll < 0.11) this.buffered = 0.12;
+      if (this.lock < 0.135 && this.roll < 0.135) this.buffered = 0.15;
       return;
     }
     if (this.guard && !this.counter) {
@@ -591,10 +605,39 @@ export class Fighter extends Sim {
       this.ice <= 0
     );
   }
+  adjustLaunch(axis: number) {
+    const x = this.vx,
+      y = this.vy,
+      turn =
+        clamp((-axis * y) / 24 + (this.vertical * x) / 19, -1, 1) * 0.235 -
+        this.deflect;
+    this.vx = x * Math.cos(turn) - y * Math.sin(turn);
+    this.vy = x * Math.sin(turn) + y * Math.cos(turn);
+  }
   faceTarget() {
     this.dir = this.rival.x >= this.x ? 1 : -1;
   }
   override jump() {
+    if (this.wallSprint && this.free) {
+      this.wallSprint = 0;
+      this.vx = this.wallNormal * 10;
+      this.vy = 15.3;
+      this.gripLock = 0.32;
+      this.perform("takeoff", 0.18);
+      this.sound("jump");
+      return;
+    }
+    if (this.throwLink && this.free && this.stamina >= 0.22) {
+      this.throwLink = 0;
+      this.stamina -= 0.22;
+      this.vy = [15, 13, 17, 14, 14][this.hero];
+      this.vx = clamp((this.rival.x - this.x) * 2, -10, 10);
+      this.ground = false;
+      this.jumps = Math.max(1, this.jumps);
+      this.perform("follow", 0.22);
+      this.sound("jump");
+      return;
+    }
     if (
       this.free &&
       this.confirmedLight &&
@@ -611,11 +654,11 @@ export class Fighter extends Sim {
       this.chaseSpent = true;
       this.jumps = 2;
       this.stamina -= 0.21;
-      this.vy = clamp(this.rival.vy + 3.6, 6.2, 12.8);
+      this.vy = clamp(this.rival.vy + 3.6 + this.vertical * 1.9, 6.2, 12.8);
       this.vx =
         this.dir *
         clamp(
-          Math.abs(this.x - this.rival.x) * 2.6,
+          Math.abs(this.x - this.rival.x) * 2.6 + this.stick * this.dir * 2.1,
           4,
           [11, 7, 12, 8, 9][this.hero],
         );
@@ -651,8 +694,8 @@ export class Fighter extends Sim {
       this.sound("jump");
       return;
     }
-    if (!this.free && this.lock > 0 && this.lock < 0.107) {
-      this.jumpQueue = 0.116;
+    if (!this.free && this.lock > 0 && this.lock < 0.13) {
+      this.jumpQueue = 0.15;
       return;
     }
     if (
@@ -838,6 +881,25 @@ export class Fighter extends Sim {
       else this.cutBack();
       return;
     }
+    if (
+      this.arenaWidth > 1 &&
+      this.free &&
+      this.confirmedLight &&
+      this.punch >= this.cancelFrame &&
+      axis * this.dir > 0.58 &&
+      this.stamina >= 0.38 &&
+      !this.chaseSpent
+    ) {
+      this.cancel();
+      this.chaseSpent = true;
+      this.stamina -= 0.38;
+      this.vx = this.dir * [16, 10, 13, 9, 12][this.hero];
+      this.dash = 0.105;
+      this.safe = 0.054;
+      this.chain = 0.28;
+      this.perform("dash", 0.16);
+      return;
+    }
     if (this.hang) {
       this.climb();
       this.roll = 0.32;
@@ -962,6 +1024,9 @@ export class Fighter extends Sim {
       "scar",
       "riposte",
       "ledgeFatigue",
+      "gateLock",
+      "wallSprint",
+      "throwLink",
       "brakeQueue",
       "dropCounter",
       "markTime",
@@ -1159,7 +1224,8 @@ export class Fighter extends Sim {
       if (holding) {
         this.plasma = clamp(this.plasma + d / 0.59);
         this.vx *= Math.exp(-18 * d);
-      } else this.punch += d * (this.overheat ? 0.78 : 1);
+      } else
+        this.punch += d * (this.overheat ? 0.78 : this.relic === 1 ? 1.42 : 1);
       const slot = slots.indexOf(this.action);
       if (
         slot >= 0 &&
@@ -1199,7 +1265,49 @@ export class Fighter extends Sim {
       this.vy += this.vertical * d * 7;
     }
     const input = axis;
+    if (this.ground) {
+      this.airTurn = false;
+      this.wallSprint = 0;
+    }
+    if (this.arenaWidth > 1 && !this.ground && this.free && this.punch < 0) {
+      if (
+        !this.wallUsed &&
+        this.outside &&
+        this.y < 0 &&
+        this.y > -2.94 &&
+        Math.abs(this.edge - this.x) < 1.22 &&
+        this.vertical > 0.56 &&
+        this.stamina > 0.22
+      ) {
+        this.wallUsed = true;
+        this.wallSprint = 0.36;
+        this.wallNormal = -Math.sign(this.x);
+        this.stamina -= 0.22;
+        this.perform("wallRun", 0.36);
+        this.sound("jump");
+      }
+      if (this.wallSprint) {
+        this.vx = this.wallNormal * (this.y > 0 ? 8 : 1.2);
+        this.vy = 11;
+        this.gripLock = 0.2;
+      } else if (
+        !this.airTurn &&
+        input * this.vx < -4.6 &&
+        this.stamina > 0.16 &&
+        !this.dash
+      ) {
+        this.airTurn = true;
+        this.stamina -= 0.16;
+        this.vx = input * [9, 6, 11, 7, 8][this.hero];
+        this.perform("pivotStop", 0.16);
+      }
+    }
     if (this.roll && this.airRoll) {
+      if (this.roll > 0.225 && Math.abs(input) > 0.45) {
+        const len = Math.hypot(input, this.vertical) || 1;
+        this.rollDir = input / len;
+        this.rollY = this.vertical / len;
+      }
       this.vy = this.rollY * 11 * (this.roll > 0.15 ? 1 : 0.55);
     }
     if (this.recovery) {
@@ -1261,6 +1369,21 @@ export class Fighter extends Sim {
       this.jumps = Math.max(1, this.jumps);
       this.coyote = 0;
     }
+    // A committed run charges one cell per 7.5 units. No credit for sliding or knockback.
+    if (
+      this.hero === 0 &&
+      this.element < 3 &&
+      this.ground &&
+      this.free &&
+      axis * this.vx > 5
+    ) {
+      this.runCharge += Math.abs(this.vx) * d;
+      if (this.runCharge >= 7.5) {
+        this.runCharge -= 7.5;
+        this.element = Math.min(3, this.element + 1);
+      }
+    }
+    if (this.gliding && axis * this.vx < 0) this.vx += axis * 36 * d;
     this.move(
       axis,
       d,
@@ -1337,7 +1460,12 @@ export class Fighter extends Sim {
       this.vy < 0 &&
       this.y < 0.04 &&
       this.y > -1.91 &&
-      Math.abs(this.x - this.edge) < 1.12 &&
+      Math.abs(this.x - this.edge) <
+        (this.ledgeFatigue
+          ? 0.93
+          : axis * Math.sign(this.x) < -0.55
+            ? 1.32
+            : 1.12) &&
       this.vertical > -0.6 &&
       axis * Math.sign(this.x) < 0.4
     ) {
@@ -1411,7 +1539,28 @@ export class Duel {
       gap = a.x - b.x,
       dir = Math.sign(gap),
       dist = Math.abs(gap),
-      l = this.level;
+      l = Math.min(this.level, 2);
+    if (
+      this.level >= 3 &&
+      b.free &&
+      !b.guard &&
+      b.punch < 0 &&
+      !b.outside &&
+      !b.grapple &&
+      this.feintLock <= 0 &&
+      dist < 3.9 &&
+      this.pattern >= 2 &&
+      a.punch >= 0 &&
+      a.punch > 0.028 &&
+      !a.connected
+    ) {
+      this.feintLock = this.level === 4 ? 0.64 : 1.14;
+      if (this.random() < (this.level === 4 ? 0.8 : 0.58)) {
+        b.defend(0);
+        this.guardDelay = 0.17;
+        return;
+      }
+    }
     if (this.observed !== a.hitsStarted) {
       this.observed = a.hitsStarted;
       this.pattern =
@@ -1461,7 +1610,7 @@ export class Duel {
       return;
     }
     this.decision -= d;
-    this.attack -= d;
+    this.attack -= d * (1 + 0.14 * Math.max(0, this.level - 2));
     this.guardDelay -= d;
     this.powerDelay -= d;
     if (this.guardDelay <= 0) b.release();
@@ -1478,7 +1627,9 @@ export class Duel {
       b.defend(dir);
     if (!b.free || this.decision > 0) return;
     const r = this.random();
-    this.decision = [0.39, 0.235, 0.155][l] * (0.86 + this.random() * 0.31);
+    this.decision =
+      [0.39, 0.235, 0.155, 0.119, 0.089][this.level] *
+      (0.86 + this.random() * 0.31);
     this.axis = 0;
     b.vertical = 0;
     if (b.x > 8.25 * b.arenaWidth || b.x < -9.3 * b.arenaWidth || b.y < -0.22) {
@@ -1807,7 +1958,13 @@ export class Duel {
     } else if (r < 0.25 && Math.abs(b.x) < 5) this.axis = -dir * 0.7;
   }
   radius(a: Fighter) {
-    return timing(a.action)[0] + (a.hero === 1 ? 0.06 : 0) + 0.19 * a.smash;
+    return (
+      (a.size - 1) * 1.6 +
+      (a.relic === 1 ? 0.64 : 0) +
+      timing(a.action)[0] +
+      (a.hero === 1 ? 0.06 : 0) +
+      0.19 * a.smash
+    );
   }
   volumes(b: Fighter) {
     const gap = b.x - b.rival.x;
@@ -1825,8 +1982,12 @@ export class Duel {
         ? 0.28
         : 0;
     return [
-      [b.dir * (b.guard ? 0.29 : 0.06) + lean, 2.54 - low - crouch, 1.31],
-      [lean * 0.48, 1.17 - low - crouch * 0.52, 0.94],
+      [
+        b.dir * (b.guard ? 0.29 : 0.06) + lean,
+        2.54 * b.size - low - crouch,
+        1.31 * b.size,
+      ],
+      [lean * 0.48, 1.17 * b.size - low - crouch * 0.52, 0.94 * b.size],
       [-Math.sign(gap) * 0.47, 0.44, 0.52],
     ];
   }
@@ -1863,10 +2024,8 @@ export class Duel {
     }
     return null;
   }
-  resolve() {
-    const a = this.player,
-      b = this.cpu,
-      p = this.target(a),
+  resolve(a = this.player, b = this.cpu) {
+    const p = this.target(a),
       q = this.target(b);
     if (p && q) {
       const power = (f: Fighter) =>
@@ -1955,6 +2114,11 @@ export class Duel {
       b.counter = 0.41;
       if (b.guardTime <= 0.084) {
         b.riposte = 0.235;
+        if (b.hero === 3) {
+          b.element = Math.max(0, b.element - 2.5);
+          b.stamina = Math.min(1.19, b.stamina + 0.29);
+          b.riposte = 0.32;
+        }
         b.perform("braceHit", 0.21);
         b.sound("perfect");
       }
@@ -2316,6 +2480,27 @@ export class Duel {
     if (a.hero === 3 && finisher) {
       b.vx *= 1.06;
     }
+    if (
+      !big &&
+      a.hero === 4 &&
+      finisher &&
+      a.element >= 0.7 &&
+      !a.overheat &&
+      b.y < 0.3
+    ) {
+      a.lavaX = b.x;
+      a.lavaY = b.y;
+      a.lava = 1.45;
+      a.element -= 0.36;
+    }
+    if (enraged && finisher && !big) {
+      b.vx *= 1.07;
+      a.armor = Math.max(a.armor, 0.105);
+    }
+    if (!big && !finisher && a.airborne && a.hero === 2 && b.juggle <= 2) {
+      a.pursuit = Math.max(a.pursuit, 0.3);
+      a.element = Math.max(0, a.element - 0.14);
+    }
     if (big && a.hero === 3) b.ice = 0.72;
     if (!big && b.juggle >= 4) {
       b.lock = Math.min(b.lock, 0.14);
@@ -2326,9 +2511,9 @@ export class Duel {
     if (big && a.hero === 1) a.rage = 3.9;
     if (big && a.hero === 2) a.safe = 2;
     this.freeze = clamp(
-      (0.021 +
-        dmg * 0.0026 +
-        (finisher ? 0.024 : 0) +
+      (0.018 +
+        dmg * 0.0028 +
+        (finisher ? 0.034 : 0) +
         (a.hero === 1 ? 0.009 : 0)) *
         (big ? 1 : stop) *
         (a.sweet ? 1.24 : 1),
@@ -2394,11 +2579,14 @@ export class Duel {
   }
   ringOut(a: Fighter) {
     a.mine = a.burstTime = a.shard = a.breakIce = 0;
+    a.wallSprint = a.throwLink = a.gateLock = 0;
+    a.airTurn = false;
     a.ledgeFatigue = 0;
     a.vaultUsed = a.chaseSpent = false;
     a.third = false;
     a.ward = a.lava = a.blink = a.overheat = 0;
     a.gliding = a.jumpHeld = false;
+    a.hitPause = a.runCharge = 0;
     a.element = 0;
     a.dodged = a.wallUsed = a.recovered = a.launched = false;
     a.lives--;
@@ -2475,6 +2663,10 @@ export class Duel {
     v.percent += (down ? 12 : up ? 8 : 10) + (f.hero === 1 ? 4 : 0);
     v.vx = (f.dir * (up ? 2 : down ? 3 : 10 + v.percent * 0.082)) / v.mass;
     v.vy = (down ? -21 : up ? 16 : 7) / Math.sqrt(v.mass);
+    if (f.arenaWidth > 1 && (up || down)) {
+      f.throwLink = 0.38;
+      v.vx += clamp(input, -1, 1) * [4.3, 2.8, 4.9, 3.6, 3.2][f.hero];
+    }
     if (down && f.hero === 1) {
       f.dust = 0.4;
       f.dustX = v.x;
@@ -2607,13 +2799,7 @@ export class Duel {
         !v.grapple &&
         v.rival.flash === 0
       ) {
-        const x = v.vx,
-          y = v.vy,
-          turn =
-            clamp((-axis * y) / 24 + (v.vertical * x) / 19, -1, 1) * 0.235 -
-            v.deflect;
-        v.vx = x * Math.cos(turn) - y * Math.sin(turn);
-        v.vy = x * Math.sin(turn) + y * Math.cos(turn);
+        v.adjustLaunch(axis);
       }
       return;
     }

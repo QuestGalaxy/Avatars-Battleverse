@@ -1,0 +1,55 @@
+import type { Brawl } from "./brawl";
+export function radar(q: Brawl, c: CanvasRenderingContext2D, inks: string[]) {
+  const h = c.canvas.height,
+    w = c.canvas.width;
+  const center = w * 0.5,
+    base = h * 0.956,
+    s = Math.min((w * 0.24) / (18.42 * q.width + 4), h * 0.0075);
+  const px = (x: number) => center + (x + 0.54 * q.width) * s;
+  c.save();
+  c.fillStyle = "#061132ba";
+  c.strokeStyle = "#99cfff80";
+  c.lineWidth = h * 0.002;
+  c.beginPath();
+  const panel =
+    typeof c.roundRect === "function" ? c.roundRect.bind(c) : c.rect.bind(c);
+  panel(center - w * 0.133, base - h * 0.134, w * 0.266, h * 0.164, h * 0.026);
+  c.fill();
+  c.stroke();
+  c.fillStyle = "#c7e7ffae";
+  for (const [a, b, y] of q.stage!.surfaces)
+    c.fillRect(px(a), base - y * s, (b - a) * s, h * 0.004);
+  if (q.king) {
+    c.fillStyle = "#ffd928";
+    c.fillRect(px(q.hill - 3.3), base - h * 0.012, 6.6 * s, h * 0.016);
+  }
+  const p = q.mayhem?.drop;
+  if (p) {
+    c.fillStyle = "#ffdc51";
+    c.fillRect(
+      px(p.x) - h * 0.009,
+      base - p.y * s - h * 0.009,
+      h * 0.018,
+      h * 0.018,
+    );
+  }
+  for (let k = 1; k <= q.fighters.length; k++) {
+    const i = (q.local + k) % q.fighters.length,
+      f = q.fighters[i];
+    if (!f.lives) continue;
+    c.beginPath();
+    c.arc(
+      px(f.x),
+      base - Math.min(16, f.y + 1.5) * s,
+      i === q.local ? h * 0.013 : h * 0.008,
+      0,
+      Math.PI * 2,
+    );
+    c.fillStyle = inks[i];
+    c.fill();
+    c.strokeStyle = i === q.local ? "white" : "#000";
+    c.lineWidth = h * 0.003;
+    c.stroke();
+  }
+  c.restore();
+}
