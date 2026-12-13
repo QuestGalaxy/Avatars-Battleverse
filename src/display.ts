@@ -52,7 +52,9 @@ fullBtn.onclick = () => {
 };
 document.querySelector<HTMLButtonElement>("#rotate")!.onclick = () =>
   void full(true);
-if (import.meta.env.PROD && "serviceWorker" in navigator && isSecureContext)
-  void navigator.serviceWorker
-    .register("/sw.js", { updateViaCache: "none" })
-    .catch(() => notify("Offline mode unavailable."));
+export function prepareOffline() {
+  if (import.meta.env.PROD && "serviceWorker" in navigator && isSecureContext)
+    void navigator.serviceWorker
+      .register("/sw.js", { updateViaCache: "none" })
+      .catch(() => notify("Offline mode unavailable."));
+}

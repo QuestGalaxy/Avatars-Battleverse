@@ -4,13 +4,14 @@ self.addEventListener("install", (event) =>
       const cache = await caches.open(version);
       const pending = files.slice();
       await Promise.all(
-        Array.from({ length: 4 }, async () => {
+        Array.from({ length: 2 }, async () => {
           while (pending.length) {
             const url = pending.pop();
             // The static host redirects /index.html to /. Offline navigations
             // need a direct response, so cache the canonical page under the index key.
             const response = await fetch(url === "/index.html" ? "/" : url, {
               cache: "reload",
+              priority: "low",
             });
             if (!response.ok) throw Error(url);
             await cache.put(url, response);

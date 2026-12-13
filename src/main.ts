@@ -39,7 +39,7 @@ import { drawTraits } from "./traits";
 import { finisher } from "./finisher";
 import { highlight, costume, skyLight, flashLight } from "./render";
 import { progress, bracket, worlds, stages, route } from "./arcade";
-import { full, isFull, notify } from "./display";
+import { prepareOffline, full, isFull, notify } from "./display";
 import { app, cam, load, resize, light, canvas, shadow } from "./render";
 import { rig } from "./pose";
 import { Sim, clamp, step, platforms, smooth } from "./sim";
@@ -2959,5 +2959,6 @@ else showcase(0);
 app.once("frameend", () => {
   $("#loading").remove();
   performance.mark("ready");
+  requestAnimationFrame(() => prepareOffline());
 });
 app.start();
