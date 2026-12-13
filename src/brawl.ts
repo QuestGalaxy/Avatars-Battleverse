@@ -26,13 +26,28 @@ export type Settings = {
   items?: boolean;
   round?: number;
   humans?: number;
+  picks?: number[];
   draw?: number[];
 };
 export function scaleArena(n: number, size = 2) {
   const base = 1.65 + (n - 2) * 0.255;
-  return Math.max(1.17, base * ([0.68, 0.84, 1, 1.29][size] ?? 1));
+  return Math.max(1.42, base * ([0.87, 1.11, 1.39, 1.79][size] ?? 1.39));
 }
-export function lineup({ count, hero, mode, round = 0, draw }: Settings) {
+export function lineup({
+  count,
+  hero,
+  mode,
+  round = 0,
+  draw,
+  picks,
+  humans,
+}: Settings) {
+  if (
+    humans &&
+    picks?.length === count &&
+    picks.every((v) => Number.isInteger(v) && v >= 0 && v < 5)
+  )
+    return picks.slice();
   if (mode === 8 && draw) return draw.slice(0, 2);
   return Array.from(
     { length: count },
@@ -165,11 +180,9 @@ export class Brawl extends Duel {
             : 2;
       if (s.mode === 6) f.percent = 300;
       f.baseSize = this.raid && i === 1 ? 1.65 : s.mode === 4 ? 1.35 : 1;
-      const slot = i % 2 === 0 ? i / 2 : s.count - 1 - (i - 1) / 2;
-      f.x =
-        (slot / (s.count - 1) - 0.5) *
-          Math.min(13 * this.width, 7.1 * (s.count - 1)) -
-        0.54 * this.width;
+      const start = this.stage!.spawn(i, s.count);
+      f.x = start.x;
+      f.y = start.y;
       f.dir = f.face = f.x < 0 ? 1 : -1;
       f.terrain = f.surfaces = this.stage!.surfaces;
       return brain;
@@ -222,6 +235,8 @@ export class Brawl extends Duel {
       );
       a.hitPause = Math.max(a.hitPause, duration);
       b.hitPause = Math.max(b.hitPause, duration);
+      a.stopLength = a.hitPause;
+      b.stopLength = b.hitPause;
       this.freeze = 0;
     }
   }
@@ -313,6 +328,7 @@ export class Brawl extends Duel {
       0.84,
     );
   }
+  cinematic = false;
   override tick(axis: number, d = step) {
     if (this.winner !== null) {
       this.finish += d;
@@ -361,13 +377,14 @@ export class Brawl extends Duel {
           f.stick = i ? this.brains[i].axis : axis;
           if (
             !f.hitPause &&
-            f.launched &&
+            (f.launched || f.launchPending) &&
             f.hurt &&
             !f.grapple &&
             this.lastHit.has(f)
           )
             f.adjustLaunch(f.stick);
         }
+        if (!f.hitPause) f.launchPending = false;
         continue;
       }
       const held = alive.find((a) => a.grapple && a.rival === f);
@@ -441,9 +458,45 @@ export class Brawl extends Duel {
           const targetY = this.king ? 0 : seek ? p.floor : f.rival.y;
           if ((this.king && Math.abs(f.x - goal) > 2.25) || seek)
             brain.axis = Math.sign(goal - f.x);
-          if (targetY > f.y + 2.8 && f.ground) {
+          const stage = this.stage!,
+            offset = f.x - stage.center;
+          const atGate =
+            stage.live &&
+            f.ground &&
+            f.y < 0.1 &&
+            !f.gateLock &&
+            Math.abs(Math.abs(offset) - stage.gate) < 1.2;
+          const shortcut = stage.center - Math.sign(offset) * stage.gate;
+          if (
+            atGate &&
+            Math.abs(shortcut - goal) + 6 < Math.abs(goal - f.x) &&
+            f.free &&
+            f.punch < 0
+          ) {
+            f.vertical = -1;
+            brain.axis = 0;
+          } else if (
+            stage.live &&
+            targetY - f.y > 5 &&
+            f.y < 13 &&
+            Math.abs(Math.abs(offset) - stage.pad) < 1.26 &&
+            f.free
+          ) {
+            f.vertical = 1;
+            brain.axis = 0;
+          } else if (
+            targetY > f.y + 1.1 &&
+            !f.ground &&
+            f.vy < 0.5 &&
+            f.vy > -4 &&
+            f.jumps === 1 &&
+            f.free &&
+            f.punch < 0
+          ) {
+            f.jump();
+          } else if (targetY > f.y + 2.8 && f.ground) {
             const route = this.stage!.lifts.filter(
-              (l) => !l.hidden && l.y > f.y + 0.45 && l.y < f.y + 4.4,
+              (l) => !l.hidden && l.y > f.y + 0.45 && l.y < f.y + 5.25,
             ).sort(
               (a, b) =>
                 Math.abs(a.x - f.x) +
@@ -653,7 +706,8 @@ export class Brawl extends Duel {
       }
     }
     // Group attacks resolve in real time so other fighters keep control.
-    this.ultimate = undefined;
+    if (!this.cinematic || this.settings.humans || this.settings.count !== 2)
+      this.ultimate = undefined;
     this.slow = 0;
     this.freeze = 0;
   }

@@ -1,6 +1,8 @@
+import { division } from "./league";
 import { Brawl, type Settings } from "./brawl";
 export class Network {
   token = "";
+  standings = "";
   constructor() {
     let token =
       crypto.randomUUID?.() ??
@@ -127,9 +129,28 @@ export class Network {
       socket.onmessage = (e) => {
         if (this.socket !== socket) return;
         const msg = JSON.parse(e.data);
-        if (msg.type === "identity")
+        if (msg.type === "identity") {
+          const rank = division(msg.rating);
+          this.standings =
+            msg.change === undefined
+              ? ""
+              : rank.name +
+                " " +
+                msg.rating +
+                " (" +
+                (msg.change > 0 ? "+" : "") +
+                msg.change +
+                ")";
+          if (this.standings && this.battle?.winner != null)
+            document.getElementById("rankChange")!.textContent = this.standings;
           document.getElementById("pilot")!.textContent =
-            msg.name + " · " + msg.rating;
+            msg.name +
+            " · " +
+            rank.name +
+            " " +
+            msg.rating +
+            (rank.remaining ? " · " + rank.remaining + " to " + rank.next : "");
+        }
         if (msg.type === "resumed") {
           until = 0;
           this.last = "";
@@ -165,6 +186,8 @@ export class Network {
         }
         const q = this.battle;
         if (msg.type === "state" && q) {
+          const firstFight = q.countdown > 0 && !msg.data.countdown;
+          const lastFight = q.winner === null && msg.data.winner !== null;
           this.tick = msg.tick;
           Object.assign(q, msg.data);
           for (const [i, f] of q.fighters.entries()) {
@@ -174,8 +197,11 @@ export class Network {
             Object.assign(f, state);
             f.rival = q.fighters[target];
           }
+          if (firstFight) q.player.sound("fight");
           if (q.winner !== null) {
             q.winner = q.top < 0 ? 0 : q.side(this.slot) === q.top ? 1 : -1;
+            if (lastFight && q.winner)
+              q.player.sound(q.winner > 0 ? "win" : "lose");
             q.finish = 0.5;
           }
         }

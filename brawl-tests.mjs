@@ -333,3 +333,420 @@ test("Wall sprint spends stamina and kicks toward deck", () => {
   f.jump();
   assert.ok(f.vy > 12 && f.vx < 0 && !f.wallSprint);
 });
+
+import { frameBattle, labelY } from "./src/framing.ts";
+import { tip } from "./src/motion.ts";
+test("Giant Battle scales the authored glove in both axes", () => {
+  const f = game(4, 2).player;
+  f.action = "jab";
+  f.punch = bank[f.hero].jab[0] / 60;
+  const [x, y] = tip(f);
+  f.baseSize = 1;
+  const [u, v] = tip(f);
+  assert.ok(Math.abs(x - f.x - (u - f.x) * 1.35) < 1e-6);
+  assert.ok(Math.abs(y - f.y - (v - f.y) * 1.35) < 1e-6);
+});
+test("VOLT needs a spark and an active direct-hit cancel window", () => {
+  const f = game(0, 2).player;
+  Object.assign(f, {
+    action: "finish",
+    punch: 0.01,
+    connected: true,
+    sweet: true,
+    combo: 3,
+    pursuit: 0.36,
+    element: 1,
+  });
+  f.defend(f.dir);
+  assert.equal(f.element, 1);
+  f.punch = f.cancelFrame;
+  f.defend(f.dir);
+  assert.equal(f.element, 0);
+  assert.ok(f.dash > 0 && f.chaseSpent && f.vx * f.dir > 15);
+});
+test("FURY banks rage only on a planted perfect guard", () => {
+  for (const age of [0.04, 0.19]) {
+    const b = game(0, 2),
+      f = b.cpu;
+    f.guard = true;
+    f.guardTime = age;
+    f.skillLock = 1;
+    b.contact(b.player, [f.x, 2]);
+    assert.equal(f.element, age < 0.08 ? 0.19 : 0);
+    assert.equal(f.riposte, age < 0.08 ? 0.32 : 0);
+  }
+});
+test("Changing launch direction during hit pause does not compound corrections", () => {
+  const f = game(0, 2).player;
+  Object.assign(f, {
+    launchPending: true,
+    launchX: 18,
+    launchY: 6,
+    vertical: 1,
+  });
+  f.adjustLaunch(-1);
+  const first = f.vy;
+  for (let i = 0; i < 10; i++) f.adjustLaunch(-1);
+  assert.equal(f.vy, first);
+  f.vertical = 0;
+  f.adjustLaunch(0);
+  assert.equal(f.vx, 18);
+  assert.equal(f.vy, 6);
+});
+test("A timed guard turns the wall bounce into a rising kick", () => {
+  const f = game(0, 2).player;
+  Object.assign(f, {
+    x: 8.67 * f.arenaWidth + 0.11,
+    y: -1,
+    ground: false,
+    launched: true,
+    vx: -12,
+    vy: -2,
+    lock: 0.2,
+  });
+  f.defend(0);
+  f.advance(0, 1 / 120);
+  assert.equal(f.performance, "edgeKick");
+  assert.ok(f.vx < 0 && f.vy > 10 && !f.techWindow);
+});
+test("Camera keeps the player out of the margins and includes immediate threats", () => {
+  const b = game(0, 8);
+  for (const [i, f] of b.fighters.entries())
+    f.x = [0, 5, 11, 15, 19, 35, 39, 45][i];
+  const a = b.player;
+  a.rival = b.cpu;
+  for (const aspect of [1.5, 2.2, 2.6]) {
+    const view = frameBattle(a, b.fighters, aspect);
+    assert.ok(Math.abs(a.x - view.x) < view.height * aspect * 0.5);
+    assert.ok(Math.abs(view.x - b.cpu.x) < view.height * aspect * 0.8);
+  }
+});
+test("Labels have clearance even when fighters overlap at the top", () => {
+  const placed = [];
+  for (let i = 0; i < 7; i++) {
+    const y = labelY(placed, 40, 0, 10, 65, 175);
+    assert.ok(placed.every(([, v]) => Math.abs(v - y) >= 14));
+    placed.push([40, y]);
+  }
+});
+test("Final platforms converge and carry riders when two fighters remain", () => {
+  const b = game(0, 8),
+    s = b.stage,
+    l = s.lifts[0],
+    f = b.player;
+  f.x = l.x;
+  f.y = l.y;
+  for (let i = 0; i < 480; i++) s.step(1 / 120, [f, b.cpu]);
+  assert.equal(s.finale, 1);
+  assert.ok(Math.abs(l.x - s.center) < Math.abs(l.homeX - s.center));
+  assert.ok(Math.abs(l.x - f.x) < 0.01);
+});
+
+test("Every arena starts fighters on distinct playable surfaces across all sizes", () => {
+  for (let arena = 0; arena < 5; arena++)
+    for (let count = 2; count <= 8; count++)
+      for (let size = 0; size < 4; size++) {
+        const { stage: s, fighters } = new Brawl(
+          { arena, count, size, hero: 1, mode: 0, live: true, level: 1 },
+          () => 0.5,
+        );
+        if (count === 8 && size === 3) {
+          assert.ok(s.width * 18.42 > 100);
+          assert.ok(s.lifts.length >= 22);
+          const heights = s.lifts.map((l) => l.homeY).sort((a, b) => a - b);
+          assert.equal(
+            heights.filter((y, i) => !i || y - heights[i - 1] > 2).length,
+            6,
+          );
+        }
+        for (const [i, f] of fighters.entries()) {
+          assert.deepEqual({ x: f.x, y: f.y }, s.spawn(i, count));
+          assert.ok(
+            f.y === 0
+              ? Math.abs(f.x - s.center) < 9.21 * s.width
+              : s.lifts.some(
+                  (l) => !l.hidden && l.y === f.y && Math.abs(l.x - f.x) < l.w,
+                ),
+          );
+          for (const other of fighters.slice(i + 1))
+            assert.ok(Math.hypot(other.x - f.x, other.y - f.y) > 5);
+        }
+      }
+});
+
+test("Sky Temple telegraphs both outer ledges, withdraws them and restores collision", () => {
+  for (const count of [2, 4, 6, 8])
+    for (let size = 0; size < 4; size++)
+      for (const live of [true, false]) {
+        const { stage: s } = new Brawl(
+          { hero: 0, arena: 0, count, size, live, mode: 0, level: 1 },
+          () => 0.5,
+        );
+        const n = s.surfaces.length;
+        s.step(12.9, []);
+        assert.equal(
+          s.lifts.filter((l) => l.stress > 0.8).length,
+          live ? 2 : 0,
+        );
+        assert.equal(s.surfaces.length, n);
+        s.step(2, []);
+        assert.equal(s.lifts.filter((l) => l.hidden).length, live ? 2 : 0);
+        assert.equal(s.surfaces.length, n - (live ? 2 : 0));
+        assert.equal(s.sunlight, live ? 1 : 0);
+        s.step(3.2, []);
+        assert.equal(s.surfaces.length, n);
+        assert.ok(s.lifts.every((l) => !l.hidden && !l.stress));
+      }
+});
+
+test("Realm events reshape routes and carry riders over a full cycle", () => {
+  for (const arena of [1, 2, 3, 4])
+    for (const count of [2, 8])
+      for (let size = 0; size < 4; size++) {
+        const { stage: s, player: f } = new Brawl(
+          { arena, count, size, live: true, hero: 0, mode: 0, level: 1 },
+          () => 0.5,
+        );
+        const l = s.lifts[0];
+        Object.assign(f, { x: l.x, y: l.y, ground: true });
+        for (let i = 1; i <= 18 * 120; i++) {
+          s.step(1 / 120, [f]);
+          assert.ok(Math.abs(f.x - l.x) < 1e-4 && Math.abs(f.y - l.y) < 1e-4);
+          if (i === 15 * 120) {
+            assert.equal(s.intensity, 1);
+            if (arena === 1) assert.ok(l.y > l.homeY + 0.6);
+            if (arena === 2) assert.ok(s.lava > 2 && l.y > s.lava + 2);
+            if (arena === 3) assert.ok(l.x > l.homeX);
+            if (arena === 4) assert.equal(f.gravity, 19);
+          }
+        }
+        assert.ok(s.intensity < 0.001);
+        s.step(15.01, []);
+        if (arena === 3) assert.ok(l.x < l.homeX);
+      }
+});
+test("Disabling events keeps all outer realm terrain fixed", () => {
+  for (const arena of [1, 2, 3, 4]) {
+    const { stage: s } = new Brawl(
+      { arena, count: 8, size: 3, live: false, hero: 0, mode: 0, level: 1 },
+      () => 0.5,
+    );
+    const initial = s.surfaces;
+    s.step(15, []);
+    assert.deepEqual(s.surfaces, initial);
+    assert.equal(s.intensity, 0);
+  }
+});
+
+import { stickVector } from "./src/stick.ts";
+test("Thumb hysteresis preserves cardinal direction until a deliberate diagonal", () => {
+  assert.deepEqual(stickVector(0.04, 0.07, 1, 1, 0), [0, 0]);
+  assert.deepEqual(stickVector(1, 0.37, 1, 1, 0), [1, 0]);
+  const [x, y] = stickVector(1, 0.49, 1, 1, 0);
+  assert.ok(y > 0.4 && x > 0.8);
+  assert.ok(stickVector(1, 0.37, 1, x, y)[1] > 0);
+  assert.deepEqual(stickVector(0.2, -1, 1, 0, -1), [0, -1]);
+});
+test("A short jump released in the last frames of stun stays short on takeoff", () => {
+  for (const held of [false, true]) {
+    const f = game(0, 2).player;
+    f.lock = 0.067;
+    f.jumpDown();
+    if (!held) f.jumpUp();
+    for (let i = 0; i < 12; i++) f.advance(0, 1 / 120);
+    assert.ok(!f.ground && f.vy > 0);
+    assert.equal(f.vy <= 9.3, !held);
+  }
+});
+test("Forward guard buffers a spark dash or armored step only after a light hit", () => {
+  for (const id of [0, 1])
+    for (const hit of [true, false]) {
+      const f = game(0, 2, id).player;
+      Object.assign(f, {
+        action: "jab",
+        combo: 1,
+        punch: bank[id].jab[0] / 60,
+        connected: hit,
+        flash: hit ? 0 : -1,
+        element: 1,
+      });
+      f.defend(f.dir);
+      assert.equal(f.advanceQueue > 0, hit);
+      if (!hit) continue;
+      f.punch = f.cancelFrame;
+      f.advance(f.dir, 1 / 120);
+      assert.ok(f.dash && f.advanceQueue === 0);
+      assert.equal(f.element, id);
+      if (!id) assert.ok(f.blink && f.vx * f.dir > 16);
+      else assert.ok(f.armor && !f.safe);
+    }
+});
+test("Active glove path stays continuous through both heavyweight and quick strikes", () => {
+  for (const hero of [0, 1])
+    for (const action of ["smash", "jab", "finish", "upper", "cross"]) {
+      const [first, n, rows] = bank[hero][action];
+      for (let i = first + 1; i < first + n; i++) {
+        const a = rows[i - 1],
+          b = rows[i];
+        assert.ok(
+          Math.hypot(a.at(-1) - b.at(-1), a.at(-2) - b.at(-2)) < 120,
+          action,
+        );
+      }
+    }
+});
+
+test("Direct finish carries approach speed and a late connection loses force", () => {
+  for (const hero of [0, 1]) {
+    const speed = (late, run) => {
+      const d = game(0, 2, hero),
+        a = d.player,
+        b = d.cpu;
+      const [start, duration] = bank[hero].finish;
+      Object.assign(a, {
+        action: "finish",
+        combo: 3,
+        punch: (start + (late ? duration - 1 : 0)) / 60,
+        dir: 1,
+        vx: run,
+      });
+      d.contact(a, [1, 2]);
+      return Math.hypot(b.launchX, b.launchY);
+    };
+    assert.ok(speed(false, 14) > speed(false, 0));
+    assert.ok(speed(false, 0) > speed(true, 0));
+  }
+});
+for (const id of [2, 3, 4]) {
+  test("Forward guard converts a confirmed light hit for hero " + id, () => {
+    for (const hit of [true, false]) {
+      const f = game(0, 2, id).player;
+      Object.assign(f, {
+        action: "jab",
+        ground: id !== 2,
+        combo: 1,
+        punch: bank[id].jab[0] / 60,
+        connected: hit,
+        flash: hit ? 0 : -1,
+        element: id === 4 ? 0.6 : 0,
+      });
+      f.defend(f.dir);
+      assert.equal(f.advanceQueue > 0, hit);
+      if (!hit) continue;
+      f.punch = f.cancelFrame;
+      f.defend(f.dir);
+      assert.ok(f.chaseSpent && f.stamina < 0.7);
+      if (id === 2) assert.ok(f.orbit && f.vy > 0 && f.element === 0.22);
+      if (id === 3) assert.ok(f.shelf && f.element === 3);
+      if (id === 4) assert.ok(f.lava && f.element === 0.25);
+    }
+  });
+}
+test("All five Battle casts use the authored Ultimate at contact", () => {
+  for (let id = 0; id < 5; id++) {
+    const f = game(0, 2, id).player;
+    Object.assign(f, { storm: 0.68 });
+    const [key, t] = layer(f);
+    assert.equal(key, "ultimate");
+    assert.ok(t > 0.5 && t < 0.65);
+    assert.ok(bank[id][key][2].length > 100);
+  }
+});
+test("An exhausted shield breaks immediately and cannot counter", () => {
+  const q = game(0, 2),
+    f = q.player;
+  Object.assign(f, { guard: true, held: true, guardTime: 0.22, stamina: 0.18 });
+  q.cpu.strike();
+  q.contact(q.cpu, [0, 2]);
+  assert.ok(!f.guard && !f.riposte && !f.counter && f.lock > 0.5);
+  assert.equal(layer(f)[0], "shieldBreak");
+});
+test("Outward ledge push spends the vault, inward guard still rolls", () => {
+  for (const axis of [-1, 1]) {
+    const f = game(0, 2).player;
+    Object.assign(f, { x: 26, hang: 1, ground: false });
+    f.defend(axis);
+    assert.equal(f.vaultUsed, axis === 1);
+    assert.ok(axis === 1 ? f.vx > 0 && f.vy > 0 && f.gripLock > 0 : f.roll > 0);
+  }
+});
+test("Escape height follows the stick without cancelling a launcher", () => {
+  for (const vertical of [-1, 1]) {
+    const f = game(0, 2).player;
+    Object.assign(f, { vertical, lock: 0.04, hurt: 0.15, ground: false });
+    f.rival.combo = 2;
+    f.defend(1);
+    assert.ok(f.escaped && f.vy * vertical > 5);
+  }
+});
+import { division, ratingChange } from "./src/league.ts";
+import { career, reward } from "./src/mastery.ts";
+test("Rank tiers preserve existing ratings and reward upsets", () => {
+  assert.deepEqual(
+    [999, 1000, 1150, 1350, 1600].map((r) => division(r).name),
+    ["Bronze", "Silver", "Gold", "Diamond", "Master"],
+  );
+  assert.equal(ratingChange(1000, 1000), 16);
+  assert.ok(ratingChange(950, 1200) > 16);
+  assert.equal(division(1350).remaining, 250);
+});
+test("Daily XP and tournament victory cannot be farmed by replay", () => {
+  const q = game(8, 2);
+  assert.equal(reward(q), "");
+  q.settings.round = 2;
+  q.winner = 1;
+  q.kos[0] = 5;
+  const text = reward(q),
+    xp = career.xp;
+  assert.equal(career.cups, 1);
+  assert.equal(xp, 470);
+  assert.equal(reward(q), text);
+  assert.equal(career.xp, xp);
+  for (let i = 0; i < 2; i++) {
+    const d = game(0, 2);
+    d.winner = -1;
+    reward(d);
+  }
+  assert.equal(career.xp, xp + 230);
+});
+test("A room supports independent selections, including mirror fights", () => {
+  const q = new Brawl({
+    mode: 0,
+    hero: 0,
+    count: 4,
+    humans: 4,
+    picks: [3, 3, 4, 3],
+    level: 1,
+    live: false,
+    arena: 0,
+  });
+  assert.deepEqual(
+    q.fighters.map((f) => f.hero),
+    [3, 3, 4, 3],
+  );
+  assert.notEqual(q.fighters[0], q.fighters[1]);
+});
+for (let id = 0; id < 5; id++) {
+  test("Directional special resource " + id, () => {
+    const f = game(0, 2, id).player;
+    Object.assign(f, {
+      element: [2, 0.8, 0.1, 0, 0.9][id],
+      ground: id !== 2,
+      overheat: id === 4 ? 0.8 : 0,
+      shelf: id === 3 ? 1.2 : 0,
+    });
+    f.direction([f.dir, 0, 0, -f.dir, -f.dir][id], [0, -1, -1, 0, 0][id]);
+    assert.ok(f.signatureTime > 0);
+    assert.ok(
+      [
+        f.relay > 0 && f.element === 0,
+        f.armor > 0 && f.rage > 0,
+        f.orbit > 0 && f.vy < -20,
+        f.ward > 0 && !f.shelf,
+        !f.overheat && f.lava > 0,
+      ][id],
+    );
+    f.advance(0, 1 / 120);
+    assert.ok(f.signatureTime < 0.54);
+  });
+}

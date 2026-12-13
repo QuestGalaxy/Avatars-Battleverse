@@ -1,3 +1,7 @@
+import { division } from "./league";
+import { stickVector } from "./stick";
+import { prepareDistrict, buildDistrict } from "./district";
+import { frameBattle, labelY } from "./framing";
 import {
   routes,
   preview as mapPreview,
@@ -31,7 +35,9 @@ import "./tour.css";
 import "./lab.css";
 import * as story from "./story";
 import "./brawl.css";
-import { costume, skyLight, flashLight } from "./render";
+import { drawTraits } from "./traits";
+import { finisher } from "./finisher";
+import { highlight, costume, skyLight, flashLight } from "./render";
 import { progress, bracket, worlds, stages, route } from "./arcade";
 import { full, isFull, notify } from "./display";
 import { app, cam, load, resize, light, canvas, shadow } from "./render";
@@ -163,11 +169,11 @@ function pause() {
     kit[3] +
     " · " +
     [
-      "Dash twice toward your rival, release, then push forward again",
-      "Above 52% rage, a forward charge absorbs one light hit",
-      "Spend energy to jump a third time",
-      "Aim an ice spear at a wall, then strike the frozen foe",
-      "Hold forward + ⚡, release to fire · ↓ + ⚡ to plant a mine",
+      "Forward + shield after a hit to chase. Forward special with 2 sparks chains faster.",
+      "Forward + shield after a hit for armor. Down special at 75% rage powers up.",
+      "Air hit → forward + shield to bank. Down special dives and rebounds on hit.",
+      "Light hit → forward + shield builds a ledge. Back special turns it into a wall.",
+      "Ground hit → forward + shield leaves fire. Back special vents overheat.",
     ][choice];
   if (dialog.open) dialog.close();
   else dialog.showModal();
@@ -223,6 +229,7 @@ let world = 0,
   run = saves[choice],
   intro = 0;
 let floor = arena;
+let district: ReturnType<typeof buildDistrict> | undefined;
 let battleIslands: (typeof hero)[] = [];
 let liftNodes: ReturnType<typeof floor.findByName>[] = [];
 const floors: Promise<typeof arena>[] = [];
@@ -373,9 +380,14 @@ function opening(dt: number) {
   }
 }
 function handleSound(id: number, event: string) {
+  if (event === "break") {
+    audio.speak("break");
+    audio.voice(id, "heavy");
+    return;
+  }
   if (event === "land") audio.voice(id, "surface" + active);
   if (event === "perfect") {
-    audio.speak("perfect");
+    audio.speak("counter" + id);
     return;
   }
   audio.voice(id, event);
@@ -629,6 +641,7 @@ function getFloor(scene: number) {
   if (!floors[scene])
     floors[scene] = load(stageModels[scene])
       .then((m) => {
+        prepareDistrict(m);
         m.enabled = false;
         return m;
       })
@@ -792,11 +805,14 @@ $("#enter").onclick = () => {
   void full(true);
   audio.play("jump");
   const invite = new URLSearchParams(location.search).get("room");
-  if (invite && /^[A-F0-9]{8}$/.test(invite)) {
+  if (
+    (invite && /^[A-F0-9]{8}$/.test(invite)) ||
+    params.get("online") === "1"
+  ) {
     void choose(selected, "home").then(() => {
       $("#brawl").click();
       toggleWire(true);
-      $<HTMLInputElement>("#invite").value = invite;
+      $<HTMLInputElement>("#invite").value = invite ?? "";
       history.replaceState(null, "", location.pathname);
     });
   } else home();
@@ -922,16 +938,18 @@ function toggleWire(open: boolean) {
   $("#wire").textContent = open ? "Local" : "Online";
   if (!open) return;
   $("#networkStatus").textContent = "Connecting…";
+  $("#onlineHero").textContent = names[selectedOption("hero")].toUpperCase();
   fetch("/ladder")
     .then((r) => r.json())
     .then((rows) => {
       $("#ladder").textContent =
         rows
           .map(
-            (p: { name: string; rating: number }) => p.name + " · " + p.rating,
+            (p: { name: string; rating: number }) =>
+              p.name + " · " + division(p.rating).name + " " + p.rating,
           )
           .join("   /   ") || "No ranked results yet";
-      $("#networkStatus").textContent = "Server ready";
+      if (!network.socket) $("#networkStatus").textContent = "Server ready";
     })
     .catch(
       () =>
@@ -939,7 +957,15 @@ function toggleWire(open: boolean) {
           "Online requires the Battle server. Local modes remain available."),
     );
 }
-$("#wire").onclick = () => toggleWire(!!onlinePanel.hidden);
+$("#wire").onclick = () => {
+  if (location.hostname === "volt-arena-kappa.vercel.app") {
+    location.assign(
+      "https://questgalaxy-battleverse.kazimakgul.workers.dev/?online=1",
+    );
+    return;
+  }
+  toggleWire(!!onlinePanel.hidden);
+};
 match.addEventListener("close", () => {
   if (!network.battle) toggleWire(false);
 });
@@ -1065,21 +1091,28 @@ form.onsubmit = async (e) => {
     const [group, map] = await Promise.all([
       Promise.all(
         ids.map((id, i) => {
-          if (i < 5) return getHero(id);
-          if (!extra.has(id))
+          const duplicate = ids.slice(0, i).filter((v) => v === id).length;
+          if (!duplicate) return getHero(id);
+          const key = duplicate * 5 + id;
+          if (!extra.has(key))
             extra.set(
-              id,
+              key,
               load(names[id])
                 .then(fighter)
                 .catch((err) => {
-                  extra.delete(id);
+                  extra.delete(key);
                   throw err;
                 }),
             );
-          return extra.get(id)!;
+          return extra.get(key)!;
         }),
       ),
       getFloor(s.arena),
+      s.count === 2 &&
+      !s.humans &&
+      !matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? Promise.all(ids.map((id) => sequence.prepare(id))).catch(() => null)
+        : null,
       (s.items || s.mode === 3) && !relicModel
         ? load("mayhem").then((m) => {
             relicModel = m;
@@ -1099,7 +1132,7 @@ form.onsubmit = async (e) => {
     current = group[0];
     partner = group[1];
     pose = current.animate;
-    choice = selected = s.hero;
+    choice = selected = ids[s.humans ? network.slot : 0];
     run = saves[choice];
     try {
       localStorage.setItem("hero", names[choice]);
@@ -1128,6 +1161,14 @@ function startBrawl(s: Settings) {
   replay = undefined;
   dropGear();
   const q = new Brawl(s);
+  $("#rankChange").textContent = "";
+  $("#highlightReplay").hidden = true;
+  q.cinematic =
+    s.count === 2 &&
+    !s.humans &&
+    q.fighters.every((f) => sequence.ready(f.hero)) &&
+    !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let remoteBeat = -1;
   if (s.humans) {
     q.local = network.slot;
     q.player = q.fighters[q.local];
@@ -1145,7 +1186,8 @@ function startBrawl(s: Settings) {
   drone.enabled = false;
   arena.enabled = false;
   floor.enabled = true;
-  floor.setLocalScale(q.width, 1, 1);
+  district?.destroy();
+  district = buildDistrict(floor, q.stage!);
   for (const island of battleIslands) island.destroy();
   battleIslands = q.stage!.lifts.map((l) => {
     const source = liftNodes[l.source] as typeof hero;
@@ -1169,31 +1211,57 @@ function startBrawl(s: Settings) {
   $("#special").setAttribute("aria-label", styles[choice].title);
   focusX = -0.54 * q.width;
   focusY = 3.1;
-  focusH = Math.max(8.5, (11 * q.width * innerHeight) / innerWidth);
+  focusH = Math.max(
+    q.stage!.ceiling * 0.64,
+    (10.65 * q.width * innerHeight) / innerWidth,
+  );
   inks = q.fighters.map((_, i) => palette[q.side(i)]);
   board.hidden = false;
   board.classList.toggle("odd", !!(s.count % 2));
+  board.classList.toggle("headToHead", s.count === 2);
   board.innerHTML = q.fighters
     .map(
       (f, i) =>
         (i === Math.ceil(s.count / 2) ? "<i></i>" : "") +
-        `<div style="--ink:${inks[i]}"><small>${i !== q.local ? "P" + (i + 1) : "YOU"}</small><b></b></div>`,
+        (s.count === 2
+          ? `<div style="--ink:${inks[i]}"><img alt="" src="/${names[f.hero]}-face.webp"><small>${names[f.hero].toUpperCase()}</small><b></b><span><em></em></span></div>`
+          : `<div style="--ink:${inks[i]}"><small>${i !== q.local ? "P" + (i + 1) : "YOU"}</small><b></b></div>`),
     )
     .join("");
   for (const [i, f] of q.fighters.entries()) {
     const model = squad[i].model;
+    highlight(model, i === q.local && s.count > 2 ? 1 : 0);
     model.enabled = true;
     model.setLocalScale(1, 1, 1);
     costume(
       model,
-      i >= 5 ? 2 : i === q.local ? career.skin || Number(run.skin) : 0,
+      i === q.local
+        ? career.skin || Number(run.skin)
+        : f.hero === q.player.hero
+          ? career.skin === 2
+            ? 1
+            : 2
+          : q.fighters.slice(0, i).some((other) => other.hero === f.hero)
+            ? 2
+            : 0,
     );
     f.sound = (event) => {
       if (event === "fight" || event === "win" || event === "lose")
         audio.announce(event);
-      else if (i === q.local) handleSound(f.hero, event);
-      else if (["hit", "block", "heavy", "ko", "thunder"].includes(event))
+      else if (i === q.local) {
+        if (event === "hit" || event === "heavy" || event === "thunder")
+          audio.contact(f.hero, f.action, f.contactForce, f.contactDir);
+        handleSound(f.hero, event);
+      } else if (
+        ["hit", "block", "heavy", "ko", "thunder"].includes(event) &&
+        (s.count < 4 ||
+          event === "ko" ||
+          f.rival === q.player ||
+          q.elapsed - remoteBeat > 0.105)
+      ) {
+        remoteBeat = q.elapsed;
         audio.voice(f.hero, event);
+      }
     };
   }
   if (!s.humans && !matchMedia("(prefers-reduced-motion: reduce)").matches)
@@ -1228,6 +1296,7 @@ function clearBrawl() {
   $("#versus").hidden = true;
   $("#recap").textContent = "";
   if (!(duel instanceof Brawl)) return;
+  sequence.closeMovie();
   dropGear();
   network.cancel();
   $("#restart").hidden = false;
@@ -1235,12 +1304,15 @@ function clearBrawl() {
   toggleWire(false);
   if (relicModel) relicModel.enabled = false;
   for (const m of squad) {
+    highlight(m.model, 0);
     m.model.enabled = false;
     m.model.setLocalScale(1, 1, 1);
   }
   for (const e of shade) e.enabled = false;
   for (const island of battleIslands) island.destroy();
   battleIslands = [];
+  district?.destroy();
+  district = undefined;
   liftNodes.forEach((n) => {
     if (n) n.enabled = true;
   });
@@ -1249,6 +1321,11 @@ function clearBrawl() {
   board.hidden = signal.hidden = true;
   squad = [];
 }
+$("#highlightReplay").onclick = () => {
+  if (!replay?.canWatch) return;
+  replay.watch();
+  $("#outcome").hidden = true;
+};
 function drawBrawl(q: Brawl, dt: number) {
   if (q.winner !== null && replay && !replay.done) {
     if (!replay.started) {
@@ -1265,42 +1342,77 @@ function drawBrawl(q: Brawl, dt: number) {
   const alive = q.visibleFighters,
     ratio = innerWidth / innerHeight;
   const hero = q.player;
+  audio.atmosphere(
+    q.elapsed,
+    q.serial,
+    hero.hero,
+    hero.percent,
+    hero.lives,
+    alive.length,
+    q.timed,
+  );
   const follow = hero.lives && !q.countdown;
   const anchor = follow ? hero : (alive[0] ?? hero);
-  const rival = anchor.rival;
   const ratioSafe = Math.max(1.3, ratio);
-  const spread = Math.abs(anchor.x - rival.x);
-  const power = alive.find((f) => f.storm > 0 && f.storm < 1.1);
+  const framing = frameBattle(anchor, alive, ratio);
+  const strike = alive.find(
+    (f) =>
+      f.flash >= 0 &&
+      f.flash < 0.21 &&
+      f.contactForce > 0 &&
+      (f === anchor || f.rival === anchor),
+  );
+  const power =
+    anchor.storm > 0 && anchor.storm < 1.1
+      ? anchor
+      : alive.length <= 2
+        ? alive.find((f) => f.storm > 0 && f.storm < 1.1)
+        : undefined;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const pulse =
     power && !reduced && alive.length <= 2
       ? Math.sin((Math.PI * power.storm) / 1.1)
       : 0;
+  const lift =
+    strike && !reduced
+      ? strike.contactForce * (1 - strike.flash / 0.21) ** 2
+      : 0;
+  const temple = q.stage!.id === 0;
+  const reveal = !reduced ? Math.max(0, (q.countdown - 0.42) / 1.58) ** 2 : 0;
+  const rise = temple && !reduced ? q.stage!.sunlight : 0;
+  if (temple) app.graphicsDevice.scope.resolve("sunrise").setValue(rise);
+  else
+    app.graphicsDevice.scope
+      .resolve("weather")
+      .setValue(
+        reduced ? 0 : q.stage!.intensity * (alive.length >= 5 ? 0.57 : 1),
+      );
   const h = q.countdown
-    ? Math.max(10, (8 * q.width) / ratioSafe)
-    : Math.min(
-        11.6,
-        8.65 - pulse * 2.3 + spread * 0.1 + Math.abs(anchor.y - rival.y) * 0.09,
-      );
-  const mid = (anchor.x + rival.x) * 0.5;
-  const center = q.countdown
-    ? -0.54 * q.width
-    : clamp(
-        mid,
-        anchor.x - 0.31 * h * ratioSafe,
-        anchor.x + 0.31 * h * ratioSafe,
-      );
-  const targetY = q.countdown
-    ? 5.8
-    : Math.max(
-        3.85,
-        anchor.y + 2.45 + clamp((rival.y - anchor.y) * 0.32, -2.1, 2.1),
-      );
+    ? Math.max(q.stage!.ceiling * 0.64, (10.65 * q.width) / ratioSafe)
+    : framing.height +
+      rise * 0.62 -
+      pulse * clamp(11 - framing.height, 0, 2.35) -
+      lift * (alive.length <= 2 ? 0.83 : 0.32);
+  const center = q.countdown ? -0.54 * q.width : framing.x;
+  const targetY = q.countdown ? (q.stage!.ceiling - 8) * 0.49 : framing.y;
   const blend = 1 - Math.exp(-dt * 7.7);
   focusX += (center - focusX) * blend;
-  focusY += (targetY - focusY) * blend;
-  focusH += (h - focusH) * (1 - Math.exp(-dt * 4.8));
-  const pitch = 0.105 + pulse * 0.065;
+  focusY += (targetY + reveal * 2.3 + rise * 0.54 - focusY) * blend;
+  focusH +=
+    (h - focusH) * (1 - Math.exp(-dt * (lift ? 14 : h > focusH ? 7 : 4.6)));
+  const compression =
+    strike?.hitPause && strike.stopLength
+      ? strike.hitPause / strike.stopLength
+      : 0;
+  const kick = strike
+    ? lift *
+      strike.contactDir *
+      (strike.hero === 1 ? 0.154 : 0.115) *
+      (compression ? 1 - 1.4 * compression : Math.cos(strike.flash * 102))
+    : 0;
+  focusX += kick;
+  focusY -= kick * 0.44;
+  const pitch = 0.105 + pulse * 0.065 + reveal * 0.115 + rise * 0.032;
   cam.camera!.orthoHeight = focusH;
   cam.setEulerAngles((-pitch * 180) / Math.PI, 0, 0);
   cam.setPosition(focusX, focusY + 40 * Math.sin(pitch), 40 * Math.cos(pitch));
@@ -1314,10 +1426,17 @@ function drawBrawl(q: Brawl, dt: number) {
       relicModel.setEulerAngles(0, 36 * Math.sin(q.elapsed * 4), 0);
     }
   }
+  district?.step(
+    reduced ? 0 : q.elapsed,
+    reduced ? q.stage!.center : focusX,
+    reduced ? 5 : focusY,
+    quality,
+    focusH,
+  );
   q.stage!.lifts.forEach((l, i) => {
     const node = battleIslands[i];
     node.enabled = !l.hidden;
-    node.setLocalPosition(l.x / q.width, l.y, 0);
+    node.setLocalPosition(l.x, l.y, 0);
   });
   const actor =
     alive.find((f) => f.flash >= 0 && f.flash < 0.16) ?? alive[0] ?? q.player;
@@ -1336,6 +1455,86 @@ function drawBrawl(q: Brawl, dt: number) {
   const sx = (x: number) => ctx.canvas.width / 2 + (x - focusX) * unit;
   const sy = (y: number) => ctx.canvas.height / 2 - (y - focusY) * unit;
   routes(ctx, q.stage!, sx, sy, unit);
+  if (!reduced)
+    for (const f of alive) {
+      if (
+        alive.length >= 5 &&
+        f !== anchor &&
+        f.rival !== anchor &&
+        Math.abs(f.x - anchor.x) > 10
+      )
+        continue;
+      if (f.flash < 0 || f.flash > 0.24 || !f.contactForce) continue;
+      const t = f.flash / 0.24,
+        scale = unit * (0.36 + f.contactForce * 0.75);
+      ctx.save();
+      ctx.translate(sx(f.ix + f.waveX), sy(f.iy + f.waveY));
+      ctx.scale(scale * f.contactDir, scale);
+      ctx.rotate(-f.contactRise);
+      if (f.hero < 2 && quality < 2) {
+        const release =
+          f.hitPause && f.stopLength ? 1 - f.hitPause / f.stopLength : 1;
+        ctx.save();
+        ctx.globalAlpha = (0.36 + 0.54 * release) * (1 - t) ** 2;
+        ctx.strokeStyle = f.hero === 0 ? "#88faff" : "#ffba73";
+        ctx.lineWidth = 0.049;
+        for (const side of [-1, 1]) {
+          ctx.beginPath();
+          if (f.hero === 0) {
+            ctx.moveTo(-0.8, 0.1 * side);
+            for (let k = 0; k < 6; k++)
+              ctx.lineTo(
+                -0.63 + k * (0.28 + 0.24 * t),
+                side *
+                  (0.19 + 0.35 * release + 0.39 * t + (k % 2 ? 0.18 : 0)) *
+                  Math.sin(((k + 1) * Math.PI) / 6),
+              );
+          } else {
+            ctx.ellipse(
+              0.18 + 0.57 * t,
+              0,
+              0.24 + 0.59 * t,
+              0.41 + 0.48 * release + 0.85 * t,
+              0,
+              side * 0.39,
+              side * 2.72,
+              side < 0,
+            );
+          }
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+      ctx.globalAlpha = (1 - t) ** 2 * 0.87;
+      ctx.strokeStyle = styles[f.hero].color;
+      ctx.lineWidth = 0.08;
+      for (const sign of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(-0.14, sign * 0.24);
+        ctx.lineTo(0.48 + t, sign * 0.7);
+        ctx.lineTo(0.37 + t, sign * 0.43);
+        ctx.lineTo(1.74 + t * 3, sign * (0.62 + 0.57 * t));
+        ctx.stroke();
+      }
+      ctx.strokeStyle = "#fffadb";
+      ctx.lineWidth = 0.052;
+      ctx.beginPath();
+      ctx.ellipse(
+        0.18 + t * 0.8,
+        0,
+        0.24 + t * 0.52,
+        0.63 + t * 1.5,
+        0,
+        0,
+        Math.PI * 2,
+      );
+      ctx.stroke();
+      ctx.restore();
+    }
+  for (const f of alive) {
+    if (Math.abs(f.x - focusX) > focusH * ratio + 6) continue;
+    drawTraits(ctx, f, sx, sy, unit, reduced);
+  }
   const beacon = (x: number, y: number, r: number, col: string) => {
     ctx.save();
     ctx.translate(sx(x), sy(y));
@@ -1386,7 +1585,9 @@ function drawBrawl(q: Brawl, dt: number) {
     ctx.fillStyle = col;
     for (let j = 0; j < 50; j++) {
       const px =
-        ctx.canvas.width * ((j * 0.618 + t * (active === 3 ? 0.68 : 0.07)) % 1);
+        ctx.canvas.width *
+        ((4 + j * 0.618 + t * (active === 3 ? 0.68 * q.stage!.drift : 0.07)) %
+          1);
       const py =
         ctx.canvas.height * ((j * 0.274 + t * (0.32 + (j % 6) * 0.04)) % 1);
       ctx.fillRect(
@@ -1398,22 +1599,18 @@ function drawBrawl(q: Brawl, dt: number) {
     }
     ctx.restore();
   }
-  if (power && !reduced) {
-    const t = power.storm / 1.1;
-    ctx.save();
-    ctx.translate(sx(power.x), sy(power.y + 2));
-    ctx.rotate(t * 2);
-    ctx.strokeStyle = styles[power.hero].color;
-    ctx.globalAlpha = Math.sin(t * Math.PI) * 0.68;
-    ctx.lineWidth = 0.1 * unit;
-    for (let i = 0; i < 9; i++) {
-      ctx.rotate((2 * Math.PI) / 9);
-      ctx.beginPath();
-      ctx.arc(0, 0, (1.85 + 1.1 * t) * unit, 0, 0.46);
-      ctx.stroke();
-    }
-    ctx.restore();
-  }
+  for (const f of alive)
+    finisher(
+      ctx,
+      f,
+      q.elapsed,
+      sx,
+      sy,
+      unit,
+      !q.cinematic && (f === anchor || alive.length === 2),
+      reduced || (q.cinematic && f.connected),
+      quality,
+    );
   if (q.ko > 0) {
     const k = 1 - q.ko / 0.65;
     ctx.save();
@@ -1443,7 +1640,21 @@ function drawBrawl(q: Brawl, dt: number) {
   const placed: [number, number][] = [];
   const W = ctx.canvas.width,
     H = ctx.canvas.height;
-  for (const [i, f] of q.fighters.entries()) {
+  // Reserve the margin for the closest off-screen threat on each side.
+  const flank = [0, 0],
+    closest = [Infinity, Infinity];
+  for (const f of alive) {
+    const dx = (f.x - focusX) * unit;
+    if (Math.abs(dx) > W * 0.5) {
+      const side = Number(dx > 0);
+      flank[side]++;
+      closest[side] = Math.min(closest[side], Math.abs(dx));
+    }
+  }
+  // Reserve the local marker before laying out opponent labels.
+  for (let slot = 0; slot < q.fighters.length; slot++) {
+    const i = (slot + q.local) % q.fighters.length,
+      f = q.fighters[i];
     const m = squad[i],
       shadow = shade[i];
     const tag = tags[i],
@@ -1457,6 +1668,11 @@ function drawBrawl(q: Brawl, dt: number) {
         : "OUT";
     if (score.textContent !== next) score.textContent = next;
     tag.classList.toggle("gone", !f.lives);
+    if (q.fighters.length === 2) {
+      const danger =
+        f.percent >= 100 ? "critical" : f.percent >= 60 ? "hot" : "safe";
+      if (tag.dataset.risk !== danger) tag.dataset.risk = danger;
+    }
     m.model.enabled = !!f.lives;
     if (!f.lives) {
       equipped.get(i)?.node.destroy();
@@ -1510,7 +1726,7 @@ function drawBrawl(q: Brawl, dt: number) {
     }
     if (f.relic >= 0) beacon(f.x, f.y, 1.45, "#7afffa");
     tag.classList.toggle("mine", i === q.local);
-    if (i === q.local)
+    if (i === q.local || q.fighters.length === 2)
       tag.style.setProperty("--fill", Math.round(100 * clamp(f.gauge)) + "%");
     const ground = f.surfaces.find(
       ([l, r, y]) => f.x >= l && f.x <= r && f.y >= y - 0.05,
@@ -1525,7 +1741,15 @@ function drawBrawl(q: Brawl, dt: number) {
     const size = H * (i !== q.local ? 0.028 : 0.031);
     const px = W / 2 + (f.x - focusX) * unit;
     const py = H / 2 - (f.y + 4.83 * f.size - focusY) * unit;
-    const x = clamp(px, 2.25 * size, W - 2.25 * size);
+    const side = Number(px > W),
+      off = px < 0 || px > W;
+    const grouped = off && flank[side] >= 3 && i !== q.local;
+    if (grouped && Math.abs(px - W * 0.5) > closest[side] + 0.001) continue;
+    const x = clamp(
+      px,
+      (grouped ? 3 : 2.25) * size,
+      W - (grouped ? 3 : 2.25) * size,
+    );
     let y = clamp(py, H * 0.165, H * 0.93);
     const arrow =
       px < 0
@@ -1544,24 +1768,20 @@ function drawBrawl(q: Brawl, dt: number) {
         ? 0.55
         : x > W * 0.73
           ? 0.42
-          : q.settings.count >= 4 && Math.abs(x - W / 2) < W * 0.155
+          : (q.settings.count >= 4 || q.width > 2.8) &&
+              Math.abs(x - W / 2) < W * 0.155
             ? 0.78
             : 0.92);
-    const preferred = Math.min(y, bottom);
-    y = preferred;
-    for (let n = 1; n <= 18; n++) {
-      if (
-        !placed.some(
-          ([u, v]) =>
-            Math.abs(x - u) < 3.2 * size && Math.abs(y - v) < 1.5 * size,
-        )
-      )
-        break;
-      const offset = Math.ceil(n / 2) * (n % 2 ? -1 : 1) * 1.55 * size;
-      y = clamp(preferred + offset, H * 0.165, bottom);
-    }
+    y = labelY(placed, x, y, size, H * 0.165, bottom);
     placed.push([x, y]);
-    if (i !== q.local && f.hitPause && f !== actor && f.flash === 0) {
+    if (
+      !reduced &&
+      (alive.length < 5 || f.rival === anchor) &&
+      i !== q.local &&
+      f.hitPause &&
+      f !== actor &&
+      f.flash === 0
+    ) {
       ctx.save();
       ctx.translate(
         W / 2 + (f.ix - focusX) * unit,
@@ -1592,7 +1812,11 @@ function drawBrawl(q: Brawl, dt: number) {
     ctx.lineWidth = size * 0.26;
     ctx.font = "italic 900 " + size + "px Montserrat,Arial";
     ctx.textAlign = "center";
-    const label = i !== q.local ? arrow + "P" + (i + 1) : "YOU";
+    const label = grouped
+      ? arrow + " ×" + flank[side]
+      : i !== q.local
+        ? arrow + "P" + (i + 1)
+        : "YOU";
     if (i === q.local) {
       ctx.fillStyle = "#043054";
       ctx.beginPath();
@@ -1605,8 +1829,14 @@ function drawBrawl(q: Brawl, dt: number) {
     } else ctx.strokeText(label, x, y);
     ctx.fillText(label, x, y);
   }
-  if (q.settings.count >= 4 && !q.countdown && q.winner === null)
-    radar(q, ctx, inks);
+  focusX -= kick;
+  focusY += kick * 0.44;
+  if (
+    (q.settings.count >= 4 || q.width > 2.8) &&
+    !q.countdown &&
+    q.winner === null
+  )
+    radar(q, ctx, inks, focusX, focusH * ratio);
   ctx.restore();
   if (q.winner === null && !q.countdown) replay?.capture(dt);
   const seconds = Math.ceil(q.time);
@@ -1697,9 +1927,13 @@ function drawBrawl(q: Brawl, dt: number) {
         q.kos[q.local] +
         " KOs";
     recap(q, names);
+    $("#highlightReplay").hidden = !replay?.canWatch;
+    if (q.settings.humans) $("#rankChange").textContent = network.standings;
     $("#ending").textContent = rules[q.settings.mode] + " · " + reward(q);
-    if (q.cup && q.winner === 1 && !q.nextRound)
+    if (q.cup && q.winner === 1 && !q.nextRound) {
       $("#score").textContent = "CHAMPION";
+      audio.speak("champion");
+    } else if (q.winner === 1) audio.speak("victory" + q.player.hero);
     $("#again").textContent = q.settings.humans
       ? "HOME"
       : q.nextRound
@@ -1870,13 +2104,8 @@ function joystick(e: PointerEvent) {
   let b = pad.getBoundingClientRect();
   const x = (e.clientX - b.x - b.width / 2) / (0.31 * b.width);
   const y = (b.y + b.height / 2 - e.clientY) / (0.31 * b.height);
-  const r = Math.hypot(x, y),
-    gain =
-      clamp((r - 0.12) / [1.04, 0.81, 0.61][sensitivity]) / Math.max(0.001, r);
-  move(
-    Math.abs(x) < Math.abs(y) * 0.3 ? 0 : x * gain,
-    Math.abs(y) < Math.abs(x) * 0.38 ? 0 : y * gain,
-  );
+  const [dx, dy] = stickVector(x, y, sensitivity, axis, vertical);
+  move(dx, dy);
   aim();
   duel?.player.flick(axis);
   if (duel) duel.player.stick = axis;
@@ -2240,7 +2469,27 @@ function renderEcho(f: import("./duel").Fighter) {
 }
 
 function draw(dt = 0) {
-  if (duel instanceof Brawl) return drawBrawl(duel, dt);
+  if (duel instanceof Brawl) {
+    if (sequence.running) {
+      hud.style.opacity = "0";
+      floor.enabled = false;
+      for (const shadow of shade) shadow.enabled = false;
+      if (relicModel) relicModel.enabled = false;
+      for (const gear of equipped.values()) gear.node.enabled = false;
+      sequence.movie(
+        lead ? squad[0] : squad[1],
+        lead ? squad[1] : squad[0],
+        quality,
+      );
+      return;
+    }
+    if (!floor.enabled) {
+      floor.enabled = true;
+      hud.style.opacity = "1";
+      for (const gear of equipped.values()) gear.node.enabled = true;
+    }
+    return drawBrawl(duel, dt);
+  }
   if (echo) echo.model.enabled = false;
   if (sequence.running) {
     hud.style.opacity = "0";
@@ -2634,7 +2883,9 @@ app.on("update", (dt: number) => {
         active,
         duel.time < 23 ||
           (duel instanceof Brawl
-            ? duel.visibleFighters.length === 2
+            ? !duel.timed &&
+              duel.visibleFighters.length <= 2 &&
+              duel.visibleFighters.some((f) => f.lives === 1)
             : Math.min(duel.cpu.lives, duel.player.lives) === 1),
       );
     if (sequence.running) sequence.advanceMovie(dt);

@@ -72,8 +72,17 @@ export function preview(id: number, n: number, size: number, live: boolean) {
     c = $("routeView") as HTMLCanvasElement,
     ctx = c.getContext("2d")!;
   const stage = new Stage(id, live, scaleArena(n, size), n);
+  const accents = ["#77f8ff", "#ffbc43", "#ff7047", "#b0feff", "#ce97ff"];
+  const accent = accents[id];
   $("scoutTitle").textContent =
-    stages[id] + " · " + sizes[size] + " · " + n + " fighters";
+    stages[id] +
+    " · " +
+    sizes[size] +
+    " · " +
+    n +
+    " fighters · " +
+    stage.lifts.length +
+    " platforms";
   $("scoutHint").textContent = live
     ? "Hold ↑ on a gold pad to rise. Hold ↓ in a portal to cross the map."
     : "Events off · Double jump between tiers. Push down to drop through a platform.";
@@ -86,26 +95,29 @@ export function preview(id: number, n: number, size: number, live: boolean) {
     if (!d.open) return;
     stage.step(Math.min(0.1, (now - prev) / 1000), []);
     prev = now;
-    const u = Math.min(940 / (18.42 * stage.width), 20),
+    const u = Math.min(940 / (18.42 * stage.width), 324 / (stage.ceiling - 7)),
       x = (v: number) => 500 + (v - stage.center) * u,
       y = (v: number) => 365 - v * u;
     ctx.clearRect(0, 0, 1000, 400);
+    const shade = ctx.createLinearGradient(0, 0, 0, 400);
+    shade.addColorStop(0, "#0811312b");
+    shade.addColorStop(1, "#0811319e");
+    ctx.fillStyle = shade;
+    ctx.fillRect(0, 0, 1000, 400);
     for (const [l, r, h] of stage.surfaces) {
       ctx.fillStyle = "#142451";
       ctx.fillRect(x(l), y(h), u * (r - l), 12);
       ctx.fillStyle = "#ffce67";
       ctx.fillRect(x(l), y(h) + 9, u * (r - l), 3);
-      ctx.fillStyle = "#93fff8";
+      ctx.fillStyle = accent;
       ctx.fillRect(x(l), y(h) - 3, u * (r - l), 5);
     }
     routes(ctx, stage, x, y, u);
     for (let i = 0; i < n; i++) {
-      const px = x(
-        (i / (n - 1) - 0.5) * Math.min(13 * stage.width, 7.1 * (n - 1)) +
-          stage.center,
-      );
+      const pos = stage.spawn(i, n);
+      const px = x(pos.x);
       ctx.beginPath();
-      ctx.arc(px, y(0) - 16, 11, 0, Math.PI * 2);
+      ctx.arc(px, y(pos.y) - 14, 10, 0, Math.PI * 2);
       ctx.fillStyle = i ? "#fa6689" : "#00edff";
       ctx.fill();
       ctx.lineWidth = 2;

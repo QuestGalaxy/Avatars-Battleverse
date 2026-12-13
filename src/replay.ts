@@ -61,6 +61,16 @@ export class Replay {
     this.data = new Float32Array(cap * this.nodes.length * 11);
     skip.onclick = () => this.close();
   }
+  get canWatch() {
+    return !!this.best && this.banked && !reduce.matches && !!this.duel.winner;
+  }
+  watch() {
+    if (!this.canWatch) return;
+    this.done = this.started = this.struck = false;
+    this.elapsed = 0;
+    this.peak = -1;
+    skip.onclick = () => this.close();
+  }
   close() {
     this.done = true;
     skip.hidden = true;
@@ -180,7 +190,20 @@ export class Replay {
           this.events[o] < (this.group ? 0.04 : 0.025) &&
           this.events[o + 3] === (this.group ? this.focus : d.winner)
         ) {
+          // A contact may span several samples during hit stop. Hold the
+          // first contact pose, before the victim has travelled away.
           this.peak = j;
+          while (this.peak > this.first) {
+            const previous = ((this.peak - 1) % cap) * 4;
+            if (
+              this.events[previous] < 0 ||
+              this.events[previous + 3] !== this.events[o + 3] ||
+              this.events[previous + 1] !== this.events[o + 1] ||
+              this.events[previous + 2] !== this.events[o + 2]
+            )
+              break;
+            this.peak--;
+          }
           break;
         }
       }
@@ -203,7 +226,7 @@ export class Replay {
     const target =
       t < 0.63
         ? at(this.first) + (impact - at(this.first)) * smooth(t / 0.63)
-        : impact + (at(last) - impact) * smooth((t - 0.72) / 1.12);
+        : impact + (at(last) - impact) * smooth((t - 0.79) / 1.05);
     let i = this.first;
     while (i < last && at(i + 1) < target) i++;
     const n = Math.min(last, i + 1),
@@ -272,6 +295,30 @@ export class Replay {
       voice(hero, "heavy");
       this.struck = true;
     }
+    // Frame the impact with hero-coloured streaks, keeping both faces clear.
+    if (this.peak >= 0 && t > 0.45 && t < 1.23) {
+      c.save();
+      const phase = Math.sin((Math.PI * (t - 0.45)) / 0.78);
+      const rim = c.createRadialGradient(
+        W * 0.5,
+        H * 0.5,
+        H * 0.26,
+        W * 0.5,
+        H * 0.5,
+        W * 0.62,
+      );
+      rim.addColorStop(0, "#08081b00");
+      rim.addColorStop(0.64, "#0e0a3299");
+      rim.addColorStop(1, color);
+      c.globalAlpha = phase * 0.85;
+      c.fillStyle = rim;
+      c.fillRect(0, 0, W, H);
+      c.fillStyle = "#080c23";
+      const bar = H * 0.068 * phase;
+      c.fillRect(0, 0, W, bar);
+      c.fillRect(0, H - bar, W, bar);
+      c.restore();
+    }
     const o = (this.peak % cap) * 4;
     if (this.peak >= 0) {
       cam.camera!.worldToScreen(
@@ -296,6 +343,29 @@ export class Replay {
           c.lineTo(offset + length, 0);
           c.lineTo(offset, H * 0.006);
           c.fill();
+        }
+        // Angular lightning for Volt, concentric pressure waves for Fury.
+        c.strokeStyle = color;
+        c.lineWidth = H * 0.008;
+        if (hero === 0) {
+          for (let side = 0; side < 5; side++) {
+            c.rotate((2 * Math.PI) / 5);
+            c.beginPath();
+            c.moveTo(0, 0);
+            for (let k = 1; k <= 8; k++)
+              c.lineTo(
+                H * (k * 0.032 + life * 0.24),
+                H * Math.sin(k * 5 + side * 3) * 0.046,
+              );
+            c.stroke();
+          }
+        } else if (hero === 1) {
+          for (let k = 1; k <= 3; k++) {
+            const radius = H * (0.048 + life * 0.47) * k;
+            c.beginPath();
+            c.ellipse(0, 0, radius, radius * 0.48, -0.48, 0, Math.PI * 2);
+            c.stroke();
+          }
         }
         c.strokeStyle = "#fff";
         c.lineWidth = H * 0.007;

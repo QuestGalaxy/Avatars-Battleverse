@@ -407,3 +407,79 @@ main.brawl.waiting :is(.action, #pad) {
   max-height: 74dvh;
   overflow: auto;
 }
+#career {
+  max-height: 94dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: radial-gradient(ellipse at top, #204c82, #111b42 59%, #100d2d);
+  padding: 3.6dvh;
+}
+#career h2 {
+  font-size: 5dvh;
+  margin-bottom: 1dvh;
+}
+#career p {
+  font-size: 2.7dvh;
+  margin: 2.1dvh 0;
+  color: #bfdaff;
+}
+#career .missions,
+#career .roster {
+  display: flex;
+  justify-content: center;
+  gap: 1.6dvh;
+}
+#career .missions div {
+  flex: 1;
+  padding: 1.3dvh 0;
+  border: 1px solid #5783ae;
+  border-radius: 2dvh;
+  background: #071935;
+}
+#career small {
+  display: block;
+  color: #9dbdeb;
+  font-size: 2.5dvh;
+}
+#career .earned small {
+  color: #73ffdb;
+}
+#career .roster {
+  margin-top: 2.6dvh;
+}
+#career .roster strong {
+  font-size: 2.8dvh;
+  margin: 0;
+  width: 18%;
+  justify-items: center;
+}
+#career .roster progress {
+  width: 87%;
+  height: 1.6dvh;
+  accent-color: #55f6ff;
+}
+#career .roster img {
+  width: 14dvh;
+  border: 1px solid #6c9fce;
+}
+#career label {
+  font-size: 2.6dvh;
+}
+#career select {
+  width: 31dvh;
+}
+#outcome #highlightReplay:not([hidden]) {
+  display: inline-block;
+  width: auto;
+  height: 7dvh;
+  font-size: 3dvh;
+  padding: 0 3dvh;
+  background: #143769;
+  color: #90ffff;
+  margin: 0;
+  border: 1px solid #6af7ff;
+}
+#rankChange {
+  font-size: 3.5dvh;
+  color: #74ffe8;
+}

@@ -39,7 +39,7 @@ const server = createServer((req, res) => {
   const file = resolve(root, "." + (path === "/" ? "/index.html" : path));
   if (
     !file.startsWith(root + "/") ||
-    !statSync(file, { throwIfNoEntry: true })?.isFile()
+    !statSync(file, { throwIfNoEntry: false })?.isFile()
   ) {
     res.writeHead(404);
     return res.end();

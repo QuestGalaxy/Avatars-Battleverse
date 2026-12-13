@@ -87,8 +87,8 @@
       <div>
         <small id="ending"></small>
         <h2 id="score" role="status"></h2>
-        <p id="numbers"></p><p id="recap"></p>
-        <button id="again">REMATCH</button><button id="leave">Main menu</button>
+        <p id="numbers"></p><div id="rankChange"></div><p id="recap"></p>
+        <button id="highlightReplay" hidden>▶ Top KO</button><button id="again">REMATCH</button><button id="leave">Main menu</button>
       </div>
     </section>
     <aside hidden>
@@ -222,7 +222,7 @@
     <dialog id="match" aria-labelledby="matchTitle">
       <header><button id="matchBack" aria-label="Back">‹</button><h2 id="matchTitle">BATTLE</h2><button id="wire" type="button">Online</button><button id="collection" type="button">★ Mastery</button><span id="matchSize"></span></header>
       <section id="multiplayer" hidden>
-  <h3>ONLINE BATTLE</h3><p>Create a private room with your selected roster size and arena. Even team sizes support Team Battle. Ranked duels use standard rules.</p>
+  <h3>ONLINE BATTLE</h3><p>Playing as <b id="onlineHero"></b>. Switch to Local to change hero. Invite friends or compete in Ranked 1v1.</p>
   <button id="hostRoom">Create room</button><button id="ranked">Ranked 1v1</button>
   <p><input id="invite" placeholder="ROOM CODE" maxlength="8" aria-label="Room code"><button id="joinRoom">Join</button></p>
   <strong role="status" id="networkStatus"></strong><button id="shareRoom" hidden>Copy invite</button><p id="pilot"></p><h3>LEADERBOARD</h3><p id="ladder"></p><details><summary>Ranked profile</summary><p>Your private key restores your rank on another device. Keep it secret. Local progress stays on this device.</p><button id="backup">Save private key</button><button id="restore">Restore key</button><input type="file" id="keyFile" hidden accept=".txt"></details>

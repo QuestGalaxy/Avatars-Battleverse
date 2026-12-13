@@ -1,3 +1,5 @@
+import { drawWeather } from "./realms";
+import { courtAir } from "./sunCourt";
 import { clip, sample, tip } from "./motion";
 import { Duel, styles } from "./duel";
 import { Sim, clamp, smooth } from "./sim";
@@ -84,6 +86,8 @@ export function effects(
     { t, x, y, dir: s, storm: q, zoom: z, flash: a } = g,
     seed = Math.floor(t * 26);
   if (world && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (duel?.stage && duel.stage.width > 1 && low < 2)
+      drawWeather(back, duel.stage, low);
     back.save();
     back.scale(r, r);
     back.fillStyle = ["", "#b6e4ff88", "#ffbf40", "#fff", "#7afcff"][world];
@@ -92,7 +96,14 @@ export function effects(
       const speed =
         [0, 1.3, -0.26, 0.142, 0.64][world] * (0.65 + 0.34 * cos(i));
       const py = ((((t * speed + ((i * 0.618) % 1)) % 1) + 1) % 1) * h;
-      const px = ((i * 0.75488) % 1) * w * 1.24 + sin(i + t) * 14;
+      const wind =
+        world === 3 && duel?.stage
+          ? duel.stage.drift * duel.stage.intensity
+          : 0;
+      const px =
+        ((i * 0.75488) % 1) * w * 1.24 +
+        sin(i + t) * 14 +
+        (py - h * 0.5) * wind * 0.58;
       back.globalAlpha = 0.54 + 0.34 * sin(i + 3 * t);
       back.fillRect(
         px,
@@ -118,6 +129,12 @@ export function effects(
   c.lineJoin = "round";
   c.globalCompositeOperation = "source-over";
   const stage = duel?.stage;
+  if (
+    stage?.id === 0 &&
+    stage.width > 1 &&
+    !matchMedia("(prefers-reduced-motion: reduce)").matches
+  )
+    courtAir(back, c, stage.time, cx, cy, u, low, stage.sunlight);
   if (stage?.live) {
     const { zone, warning, strike, lava, time, wind } = stage;
     c.save();
@@ -217,6 +234,15 @@ export function effects(
     }
     for (const l of stage.lifts)
       if (l.stress) {
+        if (!stage.id) {
+          c.globalAlpha = l.stress * (0.77 + 0.18 * sin(time * 7));
+          c.strokeStyle = "#ff773f";
+          c.lineWidth = 0.19;
+          c.beginPath();
+          c.moveTo(l.x - l.w, l.y);
+          c.lineTo(l.x + l.w, l.y);
+          c.stroke();
+        }
         c.globalAlpha = l.stress;
         c.lineWidth = 0.054;
         c.strokeStyle = "#ffdb94";

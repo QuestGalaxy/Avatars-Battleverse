@@ -31,6 +31,17 @@ for index,name in enumerate(['volt','fury','aero','ion','blaze']):
   cord([(side*.65+.425*sin(a*.125),.138+.024*cos(a*.25),.1+.508*cos(a*.125)) for a in range(52)],'Boot'+k,'gold',.014)
   patterns=[[(.065,.14),(-.067,.01),(.026,.01),(-.06,-.135)],[(-.1,.065),(0,-.083),(.1,.065)],[(-.11,-.08),(.1,.08),(.034,-.045)],[(0,.14),(.09,0),(0,-.14),(-.09,0),(0,.14)],[(-.09,-.06),(-.048,.085),(.01,-.04),(.085,.10)]]
   cord([(side*(1.055+x),1.19+y,.858-.8*x*x-1.15*y*y) for x,y in patterns[index]],'Hand'+k,'gold',.021)
+  # Segmented shoulder piping, cuff seams and a personal boot crest.
+  metal=['gold','edge','gilt','frost','magma'][index]
+  for j in range(3):
+   arcs=[.31+j*.87+.72*t/8 for t in range(9)]
+   cord([(side*(.796+.324*cos(a)),1.133+.263*sin(a),.087) for a in arcs],'Arm'+k,metal,.019)
+  for j in [-1,1]:
+   cord([(side*(.65+.18*j+.093*cos(a)),.2+.086*sin(a),.558-.006*cos(a)) for a in [tau*i/20 for i in range(21)]],'Boot'+k,'edge',.013)
+  cord([(side*(.65+.69*x),.20+.62*y,.585) for x,y in patterns[index]],'Boot'+k,metal,.017)
+  for j in range(6):
+   a=tau*j/6
+   cord([(side*(1.044+.239*cos(a+t)),1.138+.236*sin(a+t),.498) for t in [0,.21,.42,.63]],'Elbow'+k,metal,.012)
  bm.to_mesh(mesh);bm.free();mesh.update()
  b.context.preferences.filepaths.save_version=0
  b.ops.wm.save_as_mainfile(filepath=str(root/'art'/(name+'-trim.blend')))

@@ -1,3 +1,4 @@
+import { ratingChange } from "./src/league.ts";
 import { randomBytes, createHash } from "node:crypto";
 import { Brawl } from "./src/brawl.ts";
 export function createArena(players, persist) {
@@ -114,6 +115,7 @@ export function createArena(players, persist) {
         elapsed: q.elapsed,
         countdown: q.countdown,
         kos: q.kos,
+        serial: q.serial,
         dealt: q.dealt,
         falls: q.falls,
         ko: q.ko,
@@ -168,12 +170,16 @@ export function createArena(players, persist) {
       sync(r);
       if (r.q.winner !== null) {
         if (r.ranked && r.q.top >= 0) {
+          const score = (i) => players.get(r.sockets[i].id)?.rating ?? 1000;
+          const delta = ratingChange(score(r.q.top), score(1 - r.q.top));
           for (const [i, s] of r.sockets.entries()) {
             const player = players.get(s.id) || {
               name: "Pilot-" + s.id.slice(0, 6),
               rating: 1000,
             };
-            player.rating += i === r.q.top ? 16 : -16;
+            const change = i === r.q.top ? delta : -delta;
+            player.rating += change;
+            send(s, { type: "identity", ...player, change });
             players.set(s.id, player);
           }
           persist(r.sockets.map((s) => [s.id, players.get(s.id)]));
@@ -272,6 +278,9 @@ export function createArena(players, persist) {
         }
         s.room = r;
         s.slot = r.sockets.length;
+        const picks = (r.settings.picks ??= []);
+        picks.push(clamp(m.hero | 0, 0, 4));
+        r.settings.hero = picks[0];
         r.sockets.push(s);
         broadcast(r, {
           type: "room",

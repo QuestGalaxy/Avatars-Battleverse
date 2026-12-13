@@ -10,6 +10,11 @@ lines=[
  ("af_sky",1.055,["Aero!","Going up!","Heaven's judgment!","Sky high!"]),
  ("bm_george",.94,["Ion!","Freeze!","Absolute zero!","Shatter!"]),
  ("am_fenrir",.90,["Blaze!","Burn!","Supernova!","Lights out!"])]
+for (_,_,script),extra in zip(lines,[
+ ["Overtime!","Champion!","Shield break!"],
+ ["Stay sharp!","Lightning fast!"],["My turn!","Unstoppable!"],["Wings up!","Clear skies!"],
+ ["Calculated.","Absolute control!"],["Heating up!","Still burning!"]]):
+ script.extend(extra)
 sheet=[];index={};sr=24000
 for i,(voice,rate,script) in enumerate(lines):
  for j,text in enumerate(script):
@@ -28,7 +33,7 @@ for i,(voice,rate,script) in enumerate(lines):
   for lag,amp in [(675,.18),(1188,.12),(2240,.08),(4320,.041)]:
    x[lag:]+=amp*x[:-lag]
   x*=.88/max(abs(x));x[-600:]*=np.linspace(1,0,600)
-  key=['fight','ko','win','lose','last','perfect'][j] if not i else ['select','skill','super','taunt'][j]+str(i-1)
+  key=['fight','ko','win','lose','last','perfect','overtime','champion','break'][j] if not i else ['select','skill','super','taunt','counter','victory'][j]+str(i-1)
   index[key]=[sum(map(len,sheet))/sr,len(x)/sr]
   print(key,round(len(x)/sr,2),flush=True)
   sheet.extend([x,np.zeros(2400)])

@@ -43,6 +43,7 @@ export function rig(hero: pc.Entity) {
   const mirrored = joints.map((n) =>
     rest.get(n.replace(/[LR]$/, (k) => (k === "L" ? "R" : "L")))!,
   );
+  const hipRest = ids[0][0].getLocalRotation().clone();
   const last = ids.map(([node]) => node.getLocalRotation().clone());
   let lastTime = 0,
     flex = 0,
@@ -52,6 +53,7 @@ export function rig(hero: pc.Entity) {
   function authored(g: Sim) {
     const s = g.dir,
       list = s === 1 ? ids : mirrored;
+    list[0][0].setLocalRotation(hipRest);
     if (g.punch >= 0) {
       const frame = g.punch * 60,
         rows = clip(g)[2],
@@ -62,6 +64,15 @@ export function rig(hero: pc.Entity) {
           j = i * 7;
         const local = b.getLocalPosition();
         if (!i) {
+          // The root retains the glTF axis conversion, unlike its children.
+          {
+            delta.setFromEulerAngles(
+              deg * value(3) * weight,
+              s * deg * value(4) * weight,
+              s * deg * value(5) * weight,
+            );
+            b.setLocalRotation(spinQ.mul2(hipRest, delta));
+          }
           b.setLocalPosition(
             s * value(0) * weight + local.x * (1 - weight),
             (0.54 + value(2)) * weight + local.y * (1 - weight),
@@ -344,7 +355,8 @@ export function rig(hero: pc.Entity) {
         sw = sin(w) * a,
         up = Math.max(0, cos(w) * a);
       const focus = clamp(
-        charge +
+        0.32 * clamp((g as import("./duel").Fighter).signatureTime || 0) * 2 +
+          charge +
           brace * 0.86 +
           tired * 0.42 +
           wind * 0.7 +
@@ -361,7 +373,7 @@ export function rig(hero: pc.Entity) {
           0,
           side * (focus * 11 - won * 7 + 5 * lost),
           0,
-          -0.29 * (1 - blink) - 0.078 * focus + 0.044 * pain,
+          -0.29 * (1 - blink) - 0.078 * focus + 0.044 * pain - 0.023 * tired,
           0.024 * focus,
         );
       bone(
@@ -532,20 +544,27 @@ export function rig(hero: pc.Entity) {
         sin(t * 6 - 1.6) * 13 +
         run * sin(w * 2 - 1) * 11,
       6 * sin(t * 4),
-      s * 7 + flex * 1.45,
+      s * 7 +
+        flex * 1.45 +
+        s * [5, 3, 10, 4, 8][id] * sin(t * 7 + w * 0.26) * (air + 0.45 * run),
     );
     if (id === 2 && rest.has("WingR")) {
-      const flight = g.gliding || g.preview === "ultimate";
+      const flight =
+        g.gliding ||
+        g.preview === "ultimate" ||
+        (g as import("./duel").Fighter).orbit > 0 ||
+        q >= 0;
       for (const k of ["L", "R"]) {
         const sign = k === "L" ? -1 : 1;
-        const wing = flight ? 1 : air ? 0.81 : 0.59;
+        const wing = flight ? 1 + 0.13 * clamp(g.vy / 14) : air ? 0.81 : 0.59;
         bone(
           "Wing" + k,
           8 + sin(t * 5) * 6 + sign * flex * 1.3,
           sign * (flight ? 4 : 26),
           sign *
             ((flight ? 11 : -13) +
-              sin(t * (flight ? 8 : 3.8)) * (flight ? 18 : 6)),
+              sin(t * (flight ? 8 : 3.8) + sign * 0.12) * (flight ? 18 : 6) +
+              clamp(g.vy, -15, 15) * 0.55),
           0,
           0,
           0,

@@ -29,7 +29,7 @@ export const styles = [
     title: "Heaven’s Judgment",
     speed: 8.71,
     pace: 1.035,
-    power: 1.1,
+    power: 1.15,
     reach: 7.5,
     damage: 30,
     cd: 8,
@@ -72,9 +72,26 @@ export class Fighter extends Sim {
   armor = 0;
   third = false;
   orbit = 0;
+  // A single input on the existing directional special spends a hero resource.
+  signatureTime = 0;
+
+  signature() {
+    this.signatureTime = 0.54;
+  }
   shard = 0;
   chargeHeld = false;
   hitPause = 0;
+  stopLength = 0;
+  advanceQueue = 0;
+  queuedHop = false;
+  // Input sampled at release rotates the original launch, never the previous correction.
+  launchX = 0;
+  launchY = 0;
+  launchPending = false;
+  contactDir = 1;
+  contactRise = 0;
+  contactForce = 0;
+
   runCharge = 0;
   plasma = 0;
   mine = 0;
@@ -257,6 +274,7 @@ export class Fighter extends Sim {
   jumpDown() {
     this.jumpHeld = true;
     this.jump();
+    this.queuedHop = this.jumpQueue > 0;
     if (this.buffer > 0) {
       this.short = false;
       this.hopTime = 0.158;
@@ -341,7 +359,7 @@ export class Fighter extends Sim {
     return this.baseSize * (this.relic === 5 ? 1.32 : 1);
   }
   get mass() {
-    return Math.sqrt(this.size) * [1, 1.16, 0.88, 1.06, 0.97][this.hero];
+    return Math.sqrt(this.size) * [1, 1.14, 1, 0.98, 1][this.hero];
   }
   perform(label: string, duration: number) {
     this.performance = label;
@@ -427,6 +445,48 @@ export class Fighter extends Sim {
       this.orbit = 0.32;
     }
     if (this.hero === 1 && i === 0 && this.element >= 0.52) this.armor = 0.155;
+    if (this.arenaWidth > 1) {
+      if (this.hero === 0 && i === 0 && this.element >= 2 && this.ground) {
+        this.element -= 2;
+        this.relay = 0.44;
+        this.skillLock = 0.32;
+        this.signature();
+      } else if (
+        this.hero === 1 &&
+        i === 2 &&
+        this.element >= 0.75 &&
+        this.ground
+      ) {
+        this.element -= 0.75;
+        this.rage = 1.85;
+        this.armor = 0.34;
+        this.signature();
+      } else if (
+        this.hero === 2 &&
+        i === 2 &&
+        !this.ground &&
+        this.element <= 0.7
+      ) {
+        this.element += 0.3;
+        this.vx = this.dir * 10;
+        this.vy = -22;
+        this.signature();
+      } else if (this.hero === 3 && i === 3 && this.shelf > 0) {
+        this.wallX = this.shelfX;
+        this.wallY = this.shelfY;
+        this.ward = Math.min(1.6, this.shelf + 0.26);
+        this.shelf = 0;
+        this.signature();
+      } else if (this.hero === 4 && i === 3 && this.overheat > 0) {
+        this.overheat = 0;
+        this.element = 0.25;
+        this.lavaX = this.x;
+        this.lavaY = this.y;
+        this.lava = 1.38;
+        this.vx = -this.dir * 11;
+        this.signature();
+      }
+    }
     this.field = undefined;
     this.sound("signature");
     this.sound("charge");
@@ -606,13 +666,17 @@ export class Fighter extends Sim {
     );
   }
   adjustLaunch(axis: number) {
-    const x = this.vx,
-      y = this.vy,
-      turn =
-        clamp((-axis * y) / 24 + (this.vertical * x) / 19, -1, 1) * 0.235 -
-        this.deflect;
-    this.vx = x * Math.cos(turn) - y * Math.sin(turn);
-    this.vy = x * Math.sin(turn) + y * Math.cos(turn);
+    const x = this.launchPending ? this.launchX : this.vx,
+      y = this.launchPending ? this.launchY : this.vy;
+    const theta =
+      clamp(
+        (-axis * y + this.vertical * x) / Math.max(19, Math.hypot(x, y)),
+        -1,
+        1,
+      ) * 0.25;
+    this.vx = x * Math.cos(theta) - y * Math.sin(theta);
+    this.vy = x * Math.sin(theta) + y * Math.cos(theta);
+    this.deflect = theta;
   }
   faceTarget() {
     this.dir = this.rival.x >= this.x ? 1 : -1;
@@ -871,6 +935,43 @@ export class Fighter extends Sim {
     this.sound("charge");
   }
   defend(axis: number) {
+    // Allow a deliberate forward guard tap during the remaining active frames.
+    if (
+      this.arenaWidth > 1 &&
+      this.confirmedLight &&
+      !this.chaseSpent &&
+      this.free &&
+      axis * this.dir > 0.58 &&
+      this.punch < this.cancelFrame &&
+      this.stamina >= 0.38
+    ) {
+      this.advanceQueue = Math.min(0.21, this.cancelFrame - this.punch + 0.04);
+      this.brakeQueue = this.jumpQueue = this.queuedPower = 0;
+      return;
+    }
+    // Volt can spend a spark on a single forward chase after a direct finisher.
+    if (
+      this.hero === 0 &&
+      this.sweet &&
+      this.connected &&
+      this.combo === 3 &&
+      this.punch >= this.cancelFrame &&
+      this.punch >= 0 &&
+      this.pursuit > 0 &&
+      this.free &&
+      this.element >= 1 &&
+      axis * this.dir > 0.58 &&
+      !this.chaseSpent
+    ) {
+      this.cancel();
+      this.chaseSpent = true;
+      this.element -= 1;
+      this.vx = this.dir * 18;
+      this.dash = 0.14;
+      this.perform("burstStart", 0.2);
+      this.sound("blink");
+      return;
+    }
     if (
       this.confirmedLight &&
       axis * this.dir < -0.56 &&
@@ -896,11 +997,69 @@ export class Fighter extends Sim {
       this.vx = this.dir * [16, 10, 13, 9, 12][this.hero];
       this.dash = 0.105;
       this.safe = 0.054;
+      if (this.hero === 0 && this.element >= 1) {
+        // Convert one spark into a rising pursuit or a fast horizontal cut.
+        this.element--;
+        this.vx = this.dir * 19;
+        this.blink = 0.14;
+        this.fromX = this.x;
+        if (this.vertical > 0.55 && this.ground) {
+          this.ground = false;
+          this.jumps = 1;
+          this.coyote = 0;
+          this.vy = 10.4;
+        }
+        this.sound("blink");
+      } else if (this.hero === 1 && this.ground && this.element >= 0.25) {
+        // A planted step can absorb one light hit. Armor pays rage on contact.
+        this.safe = 0;
+        this.armor = 0.18;
+        this.dash = 0.14;
+        this.vx = this.dir * 8.6;
+      } else if (this.hero === 2 && !this.ground && this.element <= 0.78) {
+        // Bank out of a confirmed aerial without resetting the jump count.
+        this.element += 0.22;
+        this.orbit = 0.36;
+        this.vy = this.vertical < -0.5 ? -10 : 9;
+        this.vx = this.dir * 12;
+        this.sound("jump");
+      } else if (this.hero === 3 && !this.shelf && this.element <= 0) {
+        this.shelf = 1.48;
+        this.shelfX = this.x + this.dir * 1.57;
+        this.shelfY = this.y - 0.14;
+        this.element = 3;
+        this.sound("wall");
+      } else if (
+        this.hero === 4 &&
+        this.element >= 0.35 &&
+        !this.overheat &&
+        this.ground
+      ) {
+        this.element -= 0.35;
+        this.lava = 1.14;
+        this.lavaX = this.x;
+        this.lavaY = this.y;
+        this.vx = this.dir * 16;
+        this.sound("heavy");
+      }
       this.chain = 0.28;
-      this.perform("dash", 0.16);
+      this.perform("burstStart", 0.16);
       return;
     }
     if (this.hang) {
+      if (axis * Math.sign(this.x) > 0.58 && !this.vaultUsed) {
+        // Push away from the wall to bait a ledge attack. Re-grabs stay fatigued.
+        this.vaultUsed = true;
+        this.hang = 0;
+        this.gripLock = 0.5;
+        this.vx = Math.sign(axis) * 6;
+        this.vy = 11;
+        this.safe = 0.082;
+        this.jumps = Math.max(1, this.jumps);
+        this.perform("edgeKick", 0.29);
+        this.sound("jump");
+        return;
+      }
       this.climb();
       this.roll = 0.32;
       this.rollDir = this.dir;
@@ -928,8 +1087,8 @@ export class Fighter extends Sim {
       this.lock = this.hurt = this.beat = 0;
       this.safe = 0.092;
       this.evade = 0.54;
-      this.vx = Math.sign(axis) * 9;
-      this.vy = 4.1;
+      this.vx = Math.sign(axis) * (this.vertical < -0.55 ? 6 : 9);
+      this.vy = this.vertical < -0.55 ? -6 : this.vertical > 0.55 ? 6.8 : 4.1;
       this.perform("airDodge", 0.25);
       this.sound("swing");
       return;
@@ -976,6 +1135,14 @@ export class Fighter extends Sim {
       this.guardTime = 0;
     }
   }
+  breakGuard() {
+    this.release();
+    this.stamina = this.riposte = this.counter = 0;
+    this.stagger = this.lock = 0.53;
+    this.perform("shieldBreak", 0.42);
+    this.hurt = 0.32;
+    this.sound("break");
+  }
   release() {
     this.held = this.guard = false;
   }
@@ -984,6 +1151,7 @@ export class Fighter extends Sim {
     this.confirmed = 0;
     this.route = this.bufferedRoute = -1;
     this.precision = this.bufferedPrecision = false;
+    this.launchPending = false;
     this.dropCounter = this.pursuit = 0;
     this.orbit = this.relay = this.plasma = this.armor = 0;
     this.chargeHeld = false;
@@ -998,6 +1166,8 @@ export class Fighter extends Sim {
       this.kickoff =
       this.hopTime =
         0;
+    this.queuedHop = false;
+    this.advanceQueue = 0;
     this.short = false;
     this.punch = -1;
     this.queued = false;
@@ -1015,6 +1185,7 @@ export class Fighter extends Sim {
       "shelf",
       "jumpQueue",
       "armor",
+      "signatureTime",
       "orbit",
       "burstTime",
       "relay",
@@ -1028,6 +1199,7 @@ export class Fighter extends Sim {
       "wallSprint",
       "throwLink",
       "brakeQueue",
+      "advanceQueue",
       "dropCounter",
       "markTime",
       "pursuit",
@@ -1129,9 +1301,17 @@ export class Fighter extends Sim {
         this.vy = -5;
         this.dropping = true;
       } else if (!this.ground && this.vy <= 0) {
-        this.vy = Math.min(this.vy, -16);
+        this.vy = Math.min(this.vy, -[18.2, 20, 16.4, 17.2, 19][this.hero]);
         this.dropping = true;
       }
+    }
+    if (
+      this.advanceQueue &&
+      this.confirmedLight &&
+      this.punch >= this.cancelFrame
+    ) {
+      this.advanceQueue = 0;
+      this.defend(this.dir);
     }
     if (this.brakeQueue && this.punch >= this.cancelFrame) this.cutBack();
     this.flick(axis);
@@ -1142,7 +1322,13 @@ export class Fighter extends Sim {
       (this.punch < 0 || this.punch >= this.cancelFrame)
     ) {
       this.jumpQueue = 0;
+      const touch = this.queuedHop;
+      this.queuedHop = false;
       this.jump();
+      if (touch && this.buffer > 0) {
+        this.hopTime = 0.158;
+        this.short = !this.jumpHeld;
+      }
     }
     if (
       this.queuedPower &&
@@ -1180,8 +1366,7 @@ export class Fighter extends Sim {
       if (!this.held || this.stamina <= 0) {
         this.release();
         if (this.stamina <= 0) {
-          this.stagger = this.lock = 0.53;
-          this.hurt = 0.32;
+          this.breakGuard();
         }
       }
     } else this.stamina = Math.min(1, this.stamina + d * 0.29);
@@ -1332,7 +1517,11 @@ export class Fighter extends Sim {
     }
     if (this.tech) axis = 0;
     if (this.windup || this.dash) axis = 0;
-    if (this.roll > 0) this.vx = this.rollDir * 14;
+    if (this.roll > 0)
+      this.vx =
+        this.rollDir *
+        (this.airRoll ? 14 : [16, 12.1, 14.4, 13, 13.8][this.hero]) *
+        (this.roll < 0.065 ? 0.7 : 1);
     if (this.guard || this.punch >= 0 || this.storm >= 0 || this.lock > 0)
       axis = 0;
     if (
@@ -1383,13 +1572,36 @@ export class Fighter extends Sim {
         this.element = Math.min(3, this.element + 1);
       }
     }
-    if (this.gliding && axis * this.vx < 0) this.vx += axis * 36 * d;
+    // Different air control at the apex. Never alter forced knockback.
+    if (
+      !this.ground &&
+      this.free &&
+      !this.dash &&
+      !this.guard &&
+      this.punch < 0 &&
+      Math.abs(this.vy) < 4.2
+    )
+      this.vx +=
+        clamp(axis * this.style.speed - this.vx, -1, 1) *
+        d *
+        [19, 5, 27, 11, 14][this.hero];
+    if (this.gliding && axis * this.vx < 0) this.vx += axis * 44 * d;
     this.move(
       axis,
       d,
       this.style.speed * this.stride,
       this.lock > 0 || this.roll > 0 || this.dash > 0 || this.recovery > 0,
     );
+    if (
+      !wasGround &&
+      this.ground &&
+      oldVy < -12 &&
+      !this.techWindow &&
+      !this.launched &&
+      !this.beat &&
+      this.punch < 0
+    )
+      this.perform("touchHeavy", 0.19);
     if (this.short && this.hopTime && this.jumps === 1 && this.vy > 0)
       this.vy = Math.min(this.vy, 9.3);
     if (this.ground) {
@@ -1407,8 +1619,24 @@ export class Fighter extends Sim {
           this.x - this.vx * d <= -9.75 * this.arenaWidth &&
           this.x + this.vx * d > -9.75 * this.arenaWidth))
     ) {
-      this.vx *= -0.56;
-      this.vy = 6;
+      if (this.techWindow) {
+        this.techWindow = this.lock = this.hurt = 0;
+        this.safe = 0.22;
+        this.gripLock = 0.21;
+        this.launched = false;
+        this.vy = 13.8;
+        this.vx = -Math.sign(this.x) * 6;
+        this.perform("edgeKick", 0.24);
+        this.sound("perfect");
+        return;
+      }
+      const rebound = clamp((Math.abs(this.vx) * 0.52) / this.mass, 4.4, 15);
+      this.vx = Math.sign(this.x) * rebound;
+      this.vy = clamp(rebound * 0.76, 4, 9);
+      this.dust = 0.32;
+      this.dustX = this.x;
+      this.dustY = this.y;
+      this.lock = Math.max(this.lock, 0.15);
       this.perform("wallHit", 0.34);
       this.sound("heavy");
       this.launched = false;
@@ -1423,7 +1651,17 @@ export class Fighter extends Sim {
               : this.hero === 2
                 ? 0.048
                 : 0.096;
-        this.lock = Math.max(this.lock, delay * (this.connected ? 0.52 : 1));
+        // A late landing in the last three animation frames is safe. Missing
+        // during the active window carries the full landing penalty.
+        const motion = clip(this);
+        const remaining = motion[2].length - 1 - this.punch * 60;
+        const landing =
+          remaining <= 3
+            ? 0
+            : delay *
+              (this.connected ? 0.52 : 1) *
+              [0.88, 1.16, 1, 1.02, 1.07][this.hero];
+        this.lock = Math.max(this.lock, landing);
         this.punch = -1;
         this.queued = false;
         this.chain = this.connected ? 0.23 : 0;
@@ -1442,7 +1680,8 @@ export class Fighter extends Sim {
       } else if (this.launched && oldVy < -13) {
         this.perform("floorHit", 0.33);
         this.sound("heavy");
-        this.vy = -oldVy * 0.36;
+        this.vy = clamp((-oldVy * 0.36) / Math.sqrt(this.mass), 4.5, 12);
+        this.vx *= 0.68;
         this.ground = false;
         this.lock = 0.22;
       } else if (oldVy < -7) this.sound("land");
@@ -1530,6 +1769,10 @@ export class Duel {
     this.event = text;
     this.banner = time;
   }
+  private reads = new WeakMap<
+    Fighter,
+    { air: number; guard: number; approach: number; next: number }
+  >();
   observed = 0;
   previous = "";
   pattern = 0;
@@ -1596,7 +1839,8 @@ export class Duel {
       this.random() < l * 0.036
     )
       b.defend(-dir);
-    if (b.hero === 2) b.jumpHeld = b.y > a.y && dist > 2;
+    if (b.hero === 2)
+      b.jumpHeld = b.y > a.y && dist > 3.6 && b.vy < 0 && !b.outside;
     if (b.cpuRelease > 0) {
       b.cpuRelease -= d;
       if (b.cpuRelease <= 0 || !b.free) {
@@ -1657,6 +1901,86 @@ export class Duel {
         this.axis = -Math.sign(b.x);
       if (b.ground && (lava || b.y > 1 || Math.abs(b.x) > 7)) b.jump();
       return;
+    }
+    // Sample the rival at decision time. A target switch preserves individual habits.
+    if (
+      this.level >= 2 &&
+      b.arenaWidth > 1 &&
+      b.punch < 0 &&
+      !b.guard &&
+      !b.hang &&
+      !b.outside &&
+      !a.outside &&
+      !a.hang
+    ) {
+      const habit = this.reads.get(a) ?? {
+        air: 0,
+        guard: 0,
+        approach: 0,
+        next: 0,
+      };
+      this.reads.set(a, habit);
+      const decay = [0, 0, 0.75, 0.81, 0.85][this.level];
+      habit.air = habit.air * decay + Number(!a.ground) * (1 - decay);
+      habit.guard = habit.guard * decay + Number(a.guard) * (1 - decay);
+      habit.approach =
+        habit.approach * decay + Number(a.vx * dir < -3) * (1 - decay);
+      if (
+        this.elapsed >= habit.next &&
+        !a.safe &&
+        Math.abs(dy) < 4.7 &&
+        dist < 8.2
+      ) {
+        if (
+          habit.guard > 0.37 &&
+          a.guard &&
+          dist < 3.86 &&
+          b.ground &&
+          !b.grabLock &&
+          r < 0.72
+        ) {
+          b.grab();
+          habit.next = this.elapsed + 1.1;
+          return;
+        }
+        if (habit.air > 0.55 && dy > 1 && a.vy < 0 && b.ground && r < 0.72) {
+          this.axis = clamp((gap + a.vx * 0.17) * 0.45, -1, 1);
+          if (dist < 3.6 && !this.attack) {
+            b.vertical = 1;
+            b.strike();
+            this.attack = 0.4;
+          } else if (h === 2) b.jump();
+          habit.next = this.elapsed + 0.42;
+          return;
+        }
+        if (
+          habit.approach > 0.49 &&
+          b.ground &&
+          dist > 3.4 &&
+          Math.abs(b.x) < 7 * b.arenaWidth &&
+          r < 0.57
+        ) {
+          this.axis = -dir;
+          if ((h === 3 || h === 4) && !b.skillLock && dist < 6)
+            b.direction(-dir, 0);
+          habit.next = this.elapsed + 0.73;
+          return;
+        }
+        if (
+          h === 2 &&
+          !b.ground &&
+          dy < -1 &&
+          dy > -3.6 &&
+          dist < 3.45 &&
+          !b.skillLock &&
+          b.element < 0.7 &&
+          r < 0.65
+        ) {
+          b.direction(0, -1);
+          habit.next = this.elapsed + 0.74;
+          return;
+        }
+      }
     }
     // Keep the ice wall for grounded approaches. Cover a glide without committing to a jump.
     if (
@@ -1773,7 +2097,7 @@ export class Duel {
       if (
         h === 2 &&
         b.ground &&
-        dist > 3.7 &&
+        dist > 4.6 &&
         dist < 7.8 &&
         dy > -0.5 &&
         r < 0.41
@@ -1959,9 +2283,8 @@ export class Duel {
   }
   radius(a: Fighter) {
     return (
-      (a.size - 1) * 1.6 +
       (a.relic === 1 ? 0.64 : 0) +
-      timing(a.action)[0] +
+      timing(a.action)[0] * a.size +
       (a.hero === 1 ? 0.06 : 0) +
       0.19 * a.smash
     );
@@ -1988,7 +2311,7 @@ export class Duel {
         1.31 * b.size,
       ],
       [lean * 0.48, 1.17 * b.size - low - crouch * 0.52, 0.94 * b.size],
-      [-Math.sign(gap) * 0.47, 0.44, 0.52],
+      [-Math.sign(gap) * 0.47 * b.size, 0.44 * b.size, 0.52 * b.size],
     ];
   }
   target(a: Fighter) {
@@ -2107,6 +2430,7 @@ export class Duel {
     a.waveY = point[1] - origin[1];
     [a.ix, a.iy] = origin;
     a.flash = 0;
+    a.contactForce = 0;
     if (b.guard && (b.guardTime < 0.16 || !big)) {
       a.flash = -1;
       const parry = b.guardTime < 0.16;
@@ -2114,22 +2438,44 @@ export class Duel {
       b.counter = 0.41;
       if (b.guardTime <= 0.084) {
         b.riposte = 0.235;
+        if (b.hero === 2) {
+          b.element = Math.max(0, b.element - 0.22);
+          b.airTurn = false;
+        }
+        if (b.hero === 4) {
+          b.element = Math.max(0, b.element - 0.22);
+          b.overheat = Math.max(0, b.overheat - 0.52);
+        }
         if (b.hero === 3) {
           b.element = Math.max(0, b.element - 2.5);
           b.stamina = Math.min(1.19, b.stamina + 0.29);
           b.riposte = 0.32;
         }
+        if (b.hero === 1 && b.ground) {
+          b.element = clamp(b.element + 0.19);
+          // A planted perfect guard is a shorter path to Fury's countercharge.
+          b.riposte = 0.32;
+          b.skillLock = Math.max(0, b.skillLock - 0.42);
+        }
         b.perform("braceHit", 0.21);
         b.sound("perfect");
       }
       b.blockSpark = 0.19;
-      b.stamina -= 0.19;
+      // Timed counters reward precision. A held guard takes extra strain on a smash.
+      b.stamina = Math.max(
+        0,
+        b.stamina - (b.guardTime <= 0.084 ? 0.08 : 0.19 + 0.16 * a.smash),
+      );
+      const broken = b.stamina <= 0;
+      if (broken) b.breakGuard();
       this.freeze = 0.042;
       a.cancel();
       a.storm = -1;
       a.lock = parry ? 0.36 : 0.23;
       a.vx = -direction * 3;
-      this.announce(parry ? "PERFECT BLOCK" : "BLOCK");
+      this.announce(
+        broken ? "SHIELD BREAK" : parry ? "PERFECT BLOCK" : "BLOCK",
+      );
       b.sound("block");
       return;
     }
@@ -2196,7 +2542,7 @@ export class Duel {
     if (a.hero === 4 && !a.overheat && !big) {
       a.element = Math.min(1, a.element + 0.245);
       if (a.element >= 1) {
-        a.overheat = 1.52;
+        a.overheat = 1.28;
         this.announce("OVERHEAT");
       }
     }
@@ -2221,7 +2567,7 @@ export class Duel {
           bonus +
           (surge ? 7 : 0) +
           (a.hero === 4 && !a.overheat ? Math.floor(6 * a.element) : 0) +
-          (a.hero === 2 && a.airborne && !big ? 3 : 0)) *
+          (a.hero === 2 && a.airborne && !big ? 4 : 0)) *
         (1 + 0.85 * a.smash) *
         (a.boss ? 1.16 : 1) *
         (enraged ? 1.23 : 1),
@@ -2448,18 +2794,10 @@ export class Duel {
       this.slow = a.precision ? 0.108 : 0.059;
       a.sound(a.precision ? "sync" : "link");
     }
+    b.launchPending = false;
     if (finisher || skill) {
-      const theta =
-        clamp(b.stick * (-b.vy / 24) + (b.vertical * b.vx) / 19, -1, 1) * 0.235;
-      b.deflect = theta;
-      const x = b.vx,
-        y = b.vy;
-      b.vx = (x * Math.cos(theta) - y * Math.sin(theta)) * stale;
-      b.vy = (x * Math.sin(theta) + y * Math.cos(theta)) * stale;
-    }
-    if (finisher || skill) {
-      b.vx /= b.mass;
-      b.vy /= Math.sqrt(b.mass);
+      b.vx *= stale / b.mass;
+      b.vy *= stale / Math.sqrt(b.mass);
     }
     if (shatter) {
       b.ice = 0;
@@ -2477,7 +2815,7 @@ export class Duel {
       b.vx *= 1 + 0.4 * a.plasma;
     }
     if (a.hero === 4 && finisher && !a.overheat) b.vx *= 1.14;
-    if (a.hero === 3 && finisher) {
+    if (a.hero === 3 && finisher && shatter) {
       b.vx *= 1.06;
     }
     if (
@@ -2501,7 +2839,7 @@ export class Duel {
       a.pursuit = Math.max(a.pursuit, 0.3);
       a.element = Math.max(0, a.element - 0.14);
     }
-    if (big && a.hero === 3) b.ice = 0.72;
+    if (big && a.hero === 3) b.ice = 0.59;
     if (!big && b.juggle >= 4) {
       b.lock = Math.min(b.lock, 0.14);
       b.safe = 0.21;
@@ -2510,12 +2848,78 @@ export class Duel {
     }
     if (big && a.hero === 1) a.rage = 3.9;
     if (big && a.hero === 2) a.safe = 2;
+    // Rewards are gated by movement, positioning or a resource.
+    if (!big && finisher) {
+      if (a.hero === 0 && a.sweet && a.element >= 1) {
+        a.dashLock = 0;
+        a.pursuit = Math.max(a.pursuit, 0.36);
+      }
+      if (a.hero === 1 && wasGround && enraged) {
+        b.vy += 2.2;
+        b.vx *= 1.08;
+      }
+      if (a.hero === 2 && a.airborne && !a.ground) {
+        a.airTurn = false;
+        a.vy = Math.max(5.4, a.vy);
+      }
+      if (a.hero === 3 && shatter) {
+        a.skillLock *= 0.45;
+      }
+      if (a.hero === 4 && a.sweet && !a.overheat)
+        a.element = Math.max(0, a.element - 0.18);
+    }
+    // Early contact transfers momentum. Late active frames still connect
+    // but spend less time frozen and impart a softer launch.
+    let transfer = 1;
+    if (!big && a.punch >= 0 && (finisher || skill)) {
+      const [first, span] = clip(a);
+      const late = smooth((a.punch * 60 - first) / Math.max(1, span - 1));
+      const approach = clamp((a.vx * direction - 3) / 11);
+      transfer = 1 - 0.083 * late + 0.052 * approach * (1 - late);
+      b.vx *= transfer;
+      b.vy *= 1 + (transfer - 1) * 0.64;
+    }
+    if (a.arenaWidth > 1 && !big && skill && a.signatureTime > 0) {
+      if (a.hero === 2 && a.action === "quake") {
+        a.vy = 13.6;
+        a.ground = false;
+        a.airTurn = false;
+        a.element = Math.max(0, a.element - 0.3);
+        b.vy = wasGround ? 11.8 : -20;
+      }
+      if (a.hero === 1 && a.action === "quake") {
+        b.vy += 2.1;
+        b.dust = 0.51;
+        b.dustX = b.x;
+        b.dustY = b.y;
+      }
+    }
+    if (finisher || skill) {
+      // Preserve a fraction of the approach speed along the launch normal.
+      if (!big && a.arenaWidth > 1) {
+        const speed = clamp((a.vx - b.vx * 0.12) * direction, -5, 12);
+        b.vx += (direction * speed * 0.095) / b.mass;
+        if (a.airborne && a.vy < -6 && b.vy < 0)
+          b.vy -= Math.min(2, -a.vy * 0.1);
+      }
+      b.launchX = b.vx;
+      b.launchY = b.vy;
+      b.launchPending = true;
+      b.adjustLaunch(b.stick);
+    }
+    a.contactDir = direction;
+    a.contactRise = Math.atan2(b.vy, Math.abs(b.vx));
+    a.contactForce = clamp((dmg + Math.hypot(b.vx, b.vy) * 0.48) / 32, 0.2, 1);
     this.freeze = clamp(
       (0.018 +
         dmg * 0.0028 +
         (finisher ? 0.034 : 0) +
-        (a.hero === 1 ? 0.009 : 0)) *
-        (big ? 1 : stop) *
+        (a.hero === 1 ? 0.014 : 0) +
+        (a.sweet ? 0.008 : 0) +
+        (a.arenaWidth > 1 && finisher
+          ? 0.009 * clamp(Math.abs(a.vx) / 10)
+          : 0)) *
+        (big ? 1 : stop * transfer * (a.hero === 0 && !finisher ? 0.92 : 1)) *
         (a.sweet ? 1.24 : 1),
       0.033,
       0.123,
@@ -2579,14 +2983,16 @@ export class Duel {
   }
   ringOut(a: Fighter) {
     a.mine = a.burstTime = a.shard = a.breakIce = 0;
+    a.launchPending = false;
+    a.contactForce = 0;
     a.wallSprint = a.throwLink = a.gateLock = 0;
     a.airTurn = false;
     a.ledgeFatigue = 0;
     a.vaultUsed = a.chaseSpent = false;
     a.third = false;
-    a.ward = a.lava = a.blink = a.overheat = 0;
+    a.signatureTime = a.ward = a.lava = a.blink = a.overheat = 0;
     a.gliding = a.jumpHeld = false;
-    a.hitPause = a.runCharge = 0;
+    a.hitPause = a.stopLength = a.runCharge = 0;
     a.element = 0;
     a.dodged = a.wallUsed = a.recovered = a.launched = false;
     a.lives--;
@@ -2657,6 +3063,7 @@ export class Duel {
     const n = f.throwAxis || f.dir,
       up = n === 2,
       down = n === -2;
+    const reverse = !up && !down && n !== f.dir;
     if (!up && !down) f.dir = n;
     f.perform(up ? "tossUp" : down ? "tossDown" : "toss", 0.32);
     v.x = f.x + f.dir * 2.36;
@@ -2666,6 +3073,27 @@ export class Duel {
     if (f.arenaWidth > 1 && (up || down)) {
       f.throwLink = 0.38;
       v.vx += clamp(input, -1, 1) * [4.3, 2.8, 4.9, 3.6, 3.2][f.hero];
+    }
+    // Each throw has a positional reward. Keep release and tech timing shared.
+    if (f.arenaWidth > 1) {
+      if (reverse) {
+        v.vx *= 1.09;
+        v.vy *= 0.87;
+        f.perform("pivotStop", 0.21);
+      }
+      if (up && f.hero === 2) {
+        f.element = Math.max(0, f.element - 0.22);
+        f.throwLink = 0.48;
+        v.vy += 1.6;
+      }
+      if (down && f.hero === 3) {
+        f.element = Math.max(0, f.element - 1.4);
+        v.slip = 0.28;
+      }
+      if (reverse && f.hero === 4 && !f.overheat) {
+        f.element = clamp(f.element + 0.18, 0, 0.99);
+      }
+      if (up && f.hero === 0) f.element = Math.min(3, f.element + 1);
     }
     if (down && f.hero === 1) {
       f.dust = 0.4;
@@ -2794,12 +3222,13 @@ export class Duel {
       const v = this.player;
       if (
         this.freeze <= 0 &&
-        v.launched &&
+        (v.launched || v.launchPending) &&
         v.hurt &&
         !v.grapple &&
         v.rival.flash === 0
       ) {
         v.adjustLaunch(axis);
+        v.launchPending = false;
       }
       return;
     }

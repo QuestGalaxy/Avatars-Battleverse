@@ -50,6 +50,7 @@ export class Lab {
   private last = -3;
   private count = 0;
   private record = 0;
+  private best = 0;
   private won = false;
   private idle = 0;
   private key = "";
@@ -115,6 +116,8 @@ export class Lab {
     this.key = "links28." + d.player.hero;
     try {
       this.record = Number(localStorage.getItem(this.key)) & 15;
+      this.best =
+        Number(localStorage.getItem(this.key + "." + this.task + ".best")) || 0;
     } catch {
       this.record = 0;
     }
@@ -178,8 +181,13 @@ export class Lab {
     if (!this.demo && !this.won && a.completed === this.task && a.completions) {
       this.won = true;
       this.record |= 1 << this.task;
+      this.best = Math.max(this.total, this.best);
       try {
         localStorage.setItem(this.key, String(this.record));
+        localStorage.setItem(
+          this.key + "." + this.task + ".best",
+          String(this.best),
+        );
       } catch {}
     }
     if (
@@ -227,13 +235,17 @@ export class Lab {
     label(
       "resultLab",
       this.won
-        ? "✓ Complete · +" + this.total + "% ›"
+        ? "✓ +" + this.total + "% · Best " + this.best + "% ›"
         : a.confirmed === 2 && !good
-          ? "Switch sides"
-          : this.streak +
-            (this.streak === 1 ? " hit +" : " hits +") +
-            this.total +
-            "%",
+          ? "Try " + instructions[this.task]
+          : !this.demo && a.confirmed === 1 && a.chain > 0
+            ? "Now · " + instructions[this.task]
+            : !this.demo && good && a.confirmed === 2
+              ? "Finish · Hit"
+              : this.streak +
+                (this.streak === 1 ? " hit +" : " hits +") +
+                this.total +
+                "%",
     );
     label(
       "frameNo",

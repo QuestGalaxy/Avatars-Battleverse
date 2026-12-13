@@ -1,3 +1,4 @@
+import shots from "./shots.json";
 import type { Entity } from "playcanvas";
 import { cam, load, light, flashLight } from "./render";
 import { effects, back, front } from "./fx";
@@ -12,6 +13,7 @@ const { PI, cos, sin } = Math;
 const paths = ["nova", "rage", "heaven", "zero", "sun"];
 const relics: Entity[] = [];
 const loading = new Map<number, Promise<void>>();
+export const ready = (id: number) => !!relics[id];
 export function prepare(id: number) {
   if (!loading.has(id))
     loading.set(
@@ -119,6 +121,13 @@ export function movie(a: Actor, b: Actor, quality: number) {
     s = hero.dir,
     tint = glow[id],
     m = relics[id];
+  const frame = t * 192,
+    first = Math.floor(frame),
+    last = Math.min(first + 1, 192);
+  const path = shots[id];
+  const sample = (axis: number) =>
+    path[first][axis] +
+    (path[last][axis] - path[first][axis]) * (frame - first);
   const open = smooth(t / 0.12),
     wide = smooth((t - 0.21) / 0.2),
     gather = smooth((t - 0.13) / 0.32),
@@ -176,12 +185,12 @@ export function movie(a: Actor, b: Actor, quality: number) {
     ([8, -7, 4, -5, 7][id] * sin(PI * wide) + [3, -4, 1, 2, -3][id] * shock);
   const curtain = smooth((t - 0.816) / 0.184);
   const cut = [0.88, 0.74, 1, 0.85, 0.7][id] * curtain;
-  cam.camera!.orthoHeight = h - 0.83 * cut;
+  cam.camera!.orthoHeight = h - 0.83 * cut + (sample(2) - 8) * 0.105;
   const yaw =
       s * ([17, -14, 21, -17, 16][id] * (1 - wide) - cut * 25) * (1 - shock),
     pitch = [-5, 6, -8, 4, -6][id] * (1 - wide),
-    ox = cx + (x - cx) * cut * 0.56,
-    oy = cy - 0.57 * cut;
+    ox = cx + (x - cx) * cut * 0.56 + s * sample(0) * 0.52,
+    oy = cy - 0.57 * cut + sample(1) * 0.53;
   cam.setEulerAngles(pitch, yaw, tilt);
   cam.setPosition(ox, oy, 0);
   cam.translateLocal(0, 0, 30);
@@ -213,8 +222,8 @@ export function movie(a: Actor, b: Actor, quality: number) {
   sky.style.transform = "scale(" + (1.18 - wide * 0.14) + ")";
   const u = front.canvas.height / (2 * cam.camera!.orthoHeight),
     w = h * aspect,
-    originX = front.canvas.width / 2 - (cx + (x - cx) * cut * 0.56) * u,
-    originY = front.canvas.height / 2 + (cy - 0.57 * cut) * u;
+    originX = front.canvas.width / 2 - ox * u,
+    originY = front.canvas.height / 2 + oy * u;
   for (const c of [front, back]) {
     c.save();
     c.setTransform(u, 0, 0, -u, originX, originY);

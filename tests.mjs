@@ -320,7 +320,7 @@ import { tip } from "./src/motion.ts";
 test("Blender timelines and mirrored collision samples", () => {
   for (const id of [0, 1, 2, 3, 4]) {
     const a = bout(id).player;
-    assert.equal(Object.keys(bank[id]).length, 100);
+    assert.equal(Object.keys(bank[id]).length, 120);
     for (const [action, [frame, len, rows]] of Object.entries(bank[id])) {
       assert.ok(
         rows.every((row) => row.length === 93 && row.every(Number.isFinite)),

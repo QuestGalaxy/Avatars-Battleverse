@@ -12,7 +12,9 @@ export function speak(key: string) {
   const t = ac.currentTime,
     rank = key.startsWith("skill")
       ? 1
-      : key === "perfect" || key.startsWith("taunt")
+      : key === "perfect" ||
+          key.startsWith("counter") ||
+          key.startsWith("taunt")
         ? 2
         : key.startsWith("super")
           ? 3
@@ -30,12 +32,14 @@ export function speak(key: string) {
   line.buffer = bank;
   const gain = ac.createGain();
   gain.gain.value = rank === 4 ? 0.73 : 0.56;
-  line.connect(gain).connect(ac.destination);
+  line.connect(gain).connect(master);
   line.start(t, offset, duration);
   priority = rank;
   end = t + duration;
 }
 let ac: AudioContext | undefined;
+let master: DynamicsCompressorNode,
+  duckUntil = 0;
 export let enabled = true;
 export function toggle() {
   enabled = !enabled;
@@ -48,7 +52,16 @@ export function toggle() {
 }
 export function unlock() {
   if (enabled && window.AudioContext) {
-    ac ??= new AudioContext();
+    if (!ac) {
+      ac = new AudioContext();
+      master = ac.createDynamicsCompressor();
+      master.threshold.value = -11;
+      master.knee.value = 9;
+      master.ratio.value = 5;
+      master.attack.value = 0.004;
+      master.release.value = 0.16;
+      master.connect(ac.destination);
+    }
     if (!bank && !loading) {
       loading = true;
       const ctx = ac;
@@ -116,7 +129,7 @@ export function play(name: string) {
     gain.gain.setValueAtTime(0.001, now);
     gain.gain.exponentialRampToValueAtTime(level, now + 0.012);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + d);
-    osc.connect(gain).connect(ac.destination);
+    osc.connect(gain).connect(master);
     osc.start();
     osc.stop(now + d);
   }
@@ -163,8 +176,8 @@ function note(
   if (pan && ac.createStereoPanner) {
     const stereo = ac.createStereoPanner();
     stereo.pan.value = pan;
-    g.connect(stereo).connect(ac.destination);
-  } else g.connect(ac.destination);
+    g.connect(stereo).connect(master);
+  } else g.connect(master);
   o.start(t);
   o.stop(t + d);
 }
@@ -184,7 +197,7 @@ export function music(stage: number, urgent: boolean) {
     [65.41, 55, 49, 73.42, 61.74][stage] * 2 ** (changes[stage][bar] / 12);
   const motif = themes[stage][bar % 4][i],
     lead = parseInt(motif, 36);
-  const v = ac.currentTime < end ? 0.54 : 1;
+  const v = ac.currentTime < end ? 0.54 : ac.currentTime < duckUntil ? 0.65 : 1;
   if (drums[stage][i] === "1" || (urgent && i % 2 === 0)) {
     note(155, 42, 0.2, 0.115 * v, "sine");
     note(root, root, gap * 1.6, 0.09 * v, "triangle");
@@ -209,9 +222,57 @@ export function music(stage: number, urgent: boolean) {
   if (i % 2 || urgent) texture(8300, 5520, 0.052, 0.041 * v);
   if (urgent || i === 6) note(root * 2, root, 0.15, 0.043 * v, "triangle");
   if (i === 7 && bar % 2) texture(4170, 6280, 0.52, 0.054 * v);
+  if (bar % 4 === 3 && i % 2 === 0) {
+    // Each arena answers the lead at the end of a four-bar phrase.
+    const interval = [
+      [12, 16, 19, 23],
+      [10, 7, 5, 3],
+      [0, 7, 12, 10],
+      [19, 17, 14, 12],
+      [7, 10, 14, 17],
+    ][stage][i / 2];
+    const response = 2 * root * 2 ** (interval / 12);
+    note(
+      response,
+      response,
+      gap * 1.88,
+      0.039 * v,
+      stage === 3 ? "sine" : "triangle",
+      gap * 0.28,
+      0.37,
+    );
+  }
+  // A second rhythm enters on the last stock, split across the stereo field.
+  if (urgent && (i === 3 || i === 7)) {
+    const subdivision = gap / [3, 4, 3, 2, 4][stage];
+    for (let j = 0; j < gap / subdivision - 0.01; j++) {
+      const pitch = root * 2 ** ([7, 10, 12, 15][j] / 12);
+      note(
+        pitch * 2,
+        pitch * 1.99,
+        subdivision * 0.9,
+        0.038 * v,
+        "triangle",
+        j * subdivision,
+        j % 2 ? 0.42 : -0.42,
+      );
+    }
+  }
   beat++;
 }
 export function voice(id: number, event: string) {
+  if (ac && enabled && ["heavy", "hit", "ko", "sync"].includes(event)) {
+    duckUntil = ac.currentTime + (event === "ko" ? 0.48 : 0.15);
+    const tone = [1240, 190, 620, 1950, 98][id];
+    note(
+      tone,
+      tone * [0.62, 0.31, 1.5, 1.02, 0.39][id],
+      0.135,
+      0.043,
+      "triangle",
+      0.022,
+    );
+  }
   if (event === "link" || event === "sync") {
     const pitch = [659, 196, 784, 988, 330][id];
     note(95, 33, 0.32, 0.095, "sine", 0.042);
@@ -264,6 +325,15 @@ export function voice(id: number, event: string) {
   if (event === "hit" || event === "heavy" || event === "thunder") {
     const heavy = event !== "hit";
     texture(4400, 381, 0.074, 0.29);
+    if (heavy)
+      texture(
+        [214, 146, 385, 540, 179][id] ?? 202,
+        55,
+        id === 1 ? 0.31 : 0.16,
+        0.21,
+        2.8,
+      );
+    if (id === 1) texture(170, 68, 0.16, 0.105, 3.6);
     texture(id === 1 ? 460 : 960, 94, heavy ? 0.39 : 0.18, heavy ? 0.52 : 0.33);
     if (id < 2)
       vocal(
@@ -323,7 +393,7 @@ function texture(from: number, to: number, d: number, v: number, q = 0.75) {
   g.gain.setValueAtTime(0.0001, t);
   g.gain.linearRampToValueAtTime(v, t + 0.008);
   g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-  source.connect(filter).connect(g).connect(ctx.destination);
+  source.connect(filter).connect(g).connect(master);
   source.start(t, Math.random() * 0.35, d);
 }
 function vocal(
@@ -353,7 +423,7 @@ function vocal(
     filter.Q.value = 4.1;
     src.connect(filter).connect(g);
   }
-  g.connect(ac.destination);
+  g.connect(master);
   src.start(t);
   src.stop(t + d);
 }
@@ -409,7 +479,7 @@ function chord(root: number, gap: number, stage: number, minor: boolean) {
     g.gain.setValueAtTime(0.0001, t);
     g.gain.linearRampToValueAtTime(0.021, t + 0.2);
     g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-    filter.connect(g).connect(ac.destination);
+    filter.connect(g).connect(master);
     for (const cents of [-6, 6]) {
       const o = ac.createOscillator();
       o.type = stage === 3 ? "triangle" : "sawtooth";
@@ -423,6 +493,7 @@ function chord(root: number, gap: number, stage: number, minor: boolean) {
 }
 export function cue(id: number, phase: number) {
   if (!enabled || !ac) return;
+  duckUntil = ac.currentTime + 0.68;
   const f = [220, 123, 392, 293, 98][id];
   if (phase === 0) {
     speak("super" + id);
@@ -498,4 +569,92 @@ export function pickup(kind: number) {
   const hz = [165, 493, 261, 587, 330, 196, 440, 130, 659, 392][kind];
   note(hz * 0.65, hz, 0.13, 0.048, "triangle");
   note(hz * 1.5, hz * 2, 0.31, 0.027, "sine", 0.085);
+}
+
+// Crowd swells follow stock losses. Breaths use the local hero's register.
+let serial = 0,
+  lastTime = -1,
+  nextBreath = 0,
+  lastStock = false;
+export function atmosphere(
+  time: number,
+  ko: number,
+  id: number,
+  damage: number,
+  lives: number,
+  count: number,
+  timed: boolean,
+) {
+  if (time <= 0 || time < lastTime - 0.5) {
+    serial = 0;
+    nextBreath = 2;
+    lastStock = false;
+  }
+  lastTime = time;
+  if (!ac || !enabled || document.hidden) return;
+  if (serial !== ko) {
+    serial = ko;
+    if (!timed && lives === 1 && !lastStock) {
+      lastStock = true;
+      speak("last");
+    }
+    const gain = 0.12 + Math.min(count, 6) * 0.013;
+    for (const [i, hz] of [340, 620, 960, 1700].entries()) {
+      texture(hz, hz * 1.6, 1.48, gain * 0.55, 1.7);
+      note(
+        hz * 0.7,
+        hz * 0.98,
+        0.74,
+        0.016,
+        "sine",
+        0.08 * i,
+        i % 2 ? 0.68 : -0.68,
+      );
+    }
+  }
+  if (!lives || time < nextBreath || damage < 76 || ac.currentTime < end)
+    return;
+  nextBreath = time + (damage > 115 ? 1.36 : 2.22);
+  const pitch = [143, 220, 268, 122, 104][id];
+  vocal(pitch, pitch * 0.68, 0.26, 0.022, [430, 980, 1640]);
+  texture(1070, 330, 0.31, 0.058, 1.1);
+}
+
+export function contact(id: number, move: string, force: number, dir: number) {
+  if (!enabled || !ac || !force) return;
+  const attack = [
+    "jab",
+    "cross",
+    "upper",
+    "sweep",
+    "rush",
+    "smash",
+    "surge",
+    "quake",
+    "vault",
+    "reversal",
+    "finish",
+    "meteor",
+    "air",
+    "dive",
+    "heel",
+    "riposte",
+    "linkSky",
+    "linkFloor",
+    "linkPulse",
+    "linkRush",
+  ].indexOf(move);
+  const pitch = [434, 185, 588, 723, 207][id] * 2 ** (((attack + 1) % 12) / 12);
+  const v = 0.022 + 0.047 * force;
+  note(
+    pitch,
+    pitch * 0.48,
+    0.067 + 0.1 * force,
+    v,
+    "triangle",
+    0.012,
+    dir * 0.35,
+  );
+  if (force > 0.63)
+    note(pitch * 0.29, 36, 0.21, v * 1.35, "sine", 0.037, -dir * 0.22);
 }

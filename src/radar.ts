@@ -1,10 +1,19 @@
 import type { Brawl } from "./brawl";
-export function radar(q: Brawl, c: CanvasRenderingContext2D, inks: string[]) {
+export function radar(
+  q: Brawl,
+  c: CanvasRenderingContext2D,
+  inks: string[],
+  focus: number,
+  halfView: number,
+) {
   const h = c.canvas.height,
     w = c.canvas.width;
   const center = w * 0.5,
     base = h * 0.956,
-    s = Math.min((w * 0.24) / (18.42 * q.width + 4), h * 0.0075);
+    s = Math.min(
+      (w * 0.24) / (18.42 * q.width + 4),
+      (h * 0.115) / (q.stage!.ceiling - 6),
+    );
   const px = (x: number) => center + (x + 0.54 * q.width) * s;
   c.save();
   c.fillStyle = "#061132ba";
@@ -16,6 +25,22 @@ export function radar(q: Brawl, c: CanvasRenderingContext2D, inks: string[]) {
   panel(center - w * 0.133, base - h * 0.134, w * 0.266, h * 0.164, h * 0.026);
   c.fill();
   c.stroke();
+  const a = px(Math.max(-9.75 * q.width, focus - halfView)),
+    b = px(Math.min(8.67 * q.width, focus + halfView));
+  c.fillStyle = "#47d6ff22";
+  c.fillRect(a, base - h * 0.123, b - a, h * 0.139);
+  c.strokeStyle = "#b5f6ff90";
+  c.strokeRect(a, base - h * 0.123, b - a, h * 0.139);
+  if (q.stage!.live) {
+    c.fillStyle = "#e8aaff";
+    for (const side of [-1, 1])
+      c.fillRect(
+        px(q.stage!.center + side * q.stage!.gate) - h * 0.003,
+        base - h * 0.017,
+        h * 0.006,
+        h * 0.017,
+      );
+  }
   c.fillStyle = "#c7e7ffae";
   for (const [a, b, y] of q.stage!.surfaces)
     c.fillRect(px(a), base - y * s, (b - a) * s, h * 0.004);
@@ -40,7 +65,7 @@ export function radar(q: Brawl, c: CanvasRenderingContext2D, inks: string[]) {
     c.beginPath();
     c.arc(
       px(f.x),
-      base - Math.min(16, f.y + 1.5) * s,
+      base - Math.min(q.stage!.ceiling - 6, f.y + 1.5) * s,
       i === q.local ? h * 0.013 : h * 0.008,
       0,
       Math.PI * 2,

@@ -8,6 +8,7 @@ from math import radians as rad,sin,cos,pi
 from pathlib import Path
 root=Path.cwd()
 tracks=[]
+cameras=[]
 joints='Hip Chest Head ArmR ElbowR HandR ArmL ElbowL HandL ThighR BootR ThighL BootL'.split()
 # windup frames, hold frames, recovery frames, lateral reach, elevation, shoulder turn, lead limb
 moves={
@@ -37,6 +38,7 @@ moves.update({
  'linkFloor':(6,4,14,2.67,1.26,51,'BootR'),
  'linkRush':(6,4,16,2.91,1.61,49,'HandL')})
 moves['riposte']=(4,5,14,2.87,1.76,42,'HandR')
+exec((root/"art/impact.py").read_text())
 for id,name in enumerate(['volt','fury','aero','ion','blaze']):
  fury=id==1
  b.ops.wm.open_mainfile(filepath=str(root/'art'/f'{name}.blend'))
@@ -108,8 +110,13 @@ for id,name in enumerate(['volt','fury','aero','ion','blaze']):
    recover+=[-2,1,0,2,1][id];wind+=[-1,1,0,0,1][id]
   wind=max(3,wind)
   end=wind+hold+recover;start(label)
-  for i,drive,coil,drag in [(0,0,0,0),(wind-2,0,1,0),(wind-1,.38,.43,-.7),(wind,1,0,0),(wind+hold-1,1,0,.45),(wind+hold+2,.64,0,1),(end-3,.04,.11,.23),(end,0,0,0)]:
+  for i,drive,coil,drag in strike_beats(wind,hold,end):
    reset()
+   # Break the linear pullback. Fury coils low, Volt snaps back to guard.
+   if i>wind+hold-1:
+    drag*=[.57,1.27,.9,.7,1.11][id]
+    drive*=[.74,1.18,.9,.8,1.07][id]
+   if i==wind-2: coil*=[.8,1.14,.92,.72,1.03][id]
    lean=(10 if kick else [14,21,9,11,23][id])*drive-(20 if fury else 12)*coil+4*drag
    dip=(.195 if fury else .104)*coil+(.15 if label in ('sweep','crush') else .035)*drive
    impulse=[.24,.19,.18,.12,.26][id]
@@ -179,6 +186,17 @@ for id,name in enumerate(['volt','fury','aero','ion','blaze']):
    rear='L' if tip[-1]=='R' else 'R'
    p=bones['Elbow'+rear];p.rotation_euler.x+=rad([17,-22,32,-14,28][id]*drive-16*coil)
    bones['Head'].rotation_euler.y+=rad([4,8,-6,2,7][id]*drag)
+   accent(label,coil,drive,drag,lead,rear)
+   # Transfer from the planted heel through the spine before solving contact.
+   load=weight*(coil-.54*push)
+   hip.location.z-=.042*load
+   chest.rotation_euler.x+=rad([7,12,-6,4,9][id]*load)
+   bones['Arm'+rear].rotation_euler.z+=rad(lead*([12,-21,26,8,-16][id]*coil+12*drag))
+   bones['Elbow'+rear].rotation_euler.y+=rad(-lead*18*(push-drag))
+   bones['Hand'+rear].rotation_euler.x+=rad(16*settle-11*coil)
+   if not kick:
+    bones['ThighL'].rotation_euler.x-=rad(9*load)
+    bones['ThighR'].rotation_euler.y+=rad(lead*6*load)
    if drive:
     b.context.view_layer.update()
     # Aim in camera space. Distribute the extension along the chain.
@@ -188,6 +206,16 @@ for id,name in enumerate(['volt','fury','aero','ion','blaze']):
     for n,f in ([('ThighR',.42),('BootR',.58)] if kick else [('Arm'+tip[-1],.14),('Elbow'+tip[-1],.57),(tip,.29)]):
      p=bones[n];p.location+=p.parent.matrix.to_3x3().inverted()@(delta*f)
      p.scale=(1+drive*(.32 if n==tip and fury else .22 if n==tip else .065),)*3
+    if wind<=i<wind+hold:
+     # Scaling the upper chain changes its endpoint. Solve after evaluation.
+     b.context.view_layer.update()
+     p=bones[tip]
+     arc=(i-wind)/max(1,hold-1)
+     target.x+=(.09+.04*sin(pi*arc))*cos(pi/5)
+     target.y-=(.09+.04*sin(pi*arc))*sin(pi/5)
+     target.z+=.068
+     p.location+=p.parent.matrix.to_3x3().inverted()@(target-p.head)
+   plant_support(label,tip,drive,coil)
    key(i)
   bake(label,end,tip,wind,hold)
  # Additive motion layers. Values at compression, recoil and settle beats.
@@ -378,6 +406,9 @@ for id,name in enumerate(['volt','fury','aero','ion','blaze']):
     pose('Arm'+side,drive*(24 if step else 7),turn*.34,sign*weight*(3+4*load),0,.034*weight*load,0)
     pose('Elbow'+side,drag*10,0,sign*drag*6)
     pose('Hand'+side,drag*6,0,-sign*drag*8)
+   if step:
+    bones['Chest'].rotation_euler.x+=rad([6,9,2,3,8][id]*load)
+    bones['Head'].location.z+=.026*sin(2*t-.56)*weight
    key(round(length*j/8))
   bake(label,length)
  # 3.2 s, 60fps. Close-up, gather, anticipation, release, follow-through.
@@ -401,8 +432,34 @@ for id,name in enumerate(['volt','fury','aero','ion','blaze']):
    pose('Hand'+k,knee*.53,0,-s*lift*.32,0,0,0,1+knee*.006)
    pose('Thigh'+k,s*knee,0,s*abs(x)*23)
    pose('Boot'+k,-s*knee*.56,0,-s*abs(x)*12)
+  # A secondary arc carries the off-hand and gaze through the release.
+  release=sin(pi*max(0,min(1,(frame-70)/87)))
+  gather=sin(pi*min(1,frame/90))
+  bones['Head'].rotation_euler.x+=rad([9,13,-7,6,11][id]*(gather-release))
+  bones['Chest'].rotation_euler.z+=rad([12,-15,19,-8,23][id]*release)
+  bones['ElbowL'].rotation_euler.x+=rad([-23,28,-35,19,26][id]*release)
+  bones['HandR'].location.z+=[.15,.21,.07,.18,.11][id]*gather
+  # Character-specific pose accents at the cut and the release.
+  reach=sin(pi*max(0,min(1,(frame-88)/62)))
+  bones['Chest'].location.z+=[.04,-.12,.27,.08,-.07][id]*gather
+  bones['Head'].rotation_euler.z+=rad([12,-6,-14,10,6][id]*(gather-reach))
+  for k,sg in [('R',1),('L',-1)]:
+   bones['Arm'+k].rotation_euler.y+=rad(sg*[17,28,39,-21,31][id]*reach)
+   bones['Hand'+k].location.x+=sg*[.09,.12,.18,.05,.12][id]*reach
   key(frame)
  bake('ultimate',192)
+ # Local orthographic shot relative to the midpoint between both fighters.
+ cam=b.data.objects.new('Finisher camera',b.data.cameras.new('Cinematic'))
+ scene.collection.objects.link(cam);scene.camera=cam;cam.data.type='ORTHO'
+ for frame,x,z,scale in [(0,0,0,16),(27,-.42,.4,12),(78,[-.55,-.33,-.18,-.45,-.26][id],[.48,.22,1.16,.51,.71][id],[9,10,11,9.6,10.7][id]),([106,111,119,108,113][id],.04,.1,12.8),(136,.21,.24,17.4),(192,0,0,16)]:
+  cam.location=(x,-40,z+2.5);cam.rotation_euler=(pi/2,0,0);cam.data.ortho_scale=scale
+  cam.keyframe_insert(data_path="location",frame=frame+1)
+  cam.data.keyframe_insert(data_path="ortho_scale",frame=frame+1)
+ path=[]
+ for frame in range(193):
+  scene.frame_set(frame+1)
+  path.append([round(cam.location.x,4),round(cam.location.z-2.5,4),round(cam.data.ortho_scale/2,4)])
+ cameras.append(path)
  for label,frames in {
   'awaken':[(0,36,-23,-10,0),(12,34,-8,-14,5),(27,16,6,22,18),(46,0,0,0,0)],
   'ascend':[(0,0,0,0,0),(12,21,-14,-24,18),(18,-19,17,81,10),(37,-7,8,48,4),(54,0,0,0,0)],
@@ -429,7 +486,64 @@ for id,name in enumerate(['volt','fury','aero','ion','blaze']):
     pose('Elbow'+k,-32*lift)
    key(frame)
   bake(label,30)
+ # Additional action arcs. Angles are additive over the procedural stance.
+ # lean, yaw, open arm, elbow flex, knee, stride, head tilt, hand spread
+ arcs={
+ 'burstStart':(24,-24,-31,46,25,33,-13,13),
+ 'brakeHard':(-31,32,53,18,36,-29,18,9),
+ 'toeOff':(14,-13,-25,30,48,26,-16,18),
+ 'doubleRise':(-17,39,74,22,60,33,-19,23),
+ 'apex':(-9,14,51,16,24,-14,12,16),
+ 'diveFast':(29,-8,-13,19,18,-25,14,-12),
+ 'airBank':(21,39,42,27,36,31,-8,21),
+ 'touchSoft':(16,11,32,27,31,8,16,11),
+ 'touchHeavy':(32,-26,45,41,54,22,21,23),
+ 'slipBack':(-23,42,34,44,37,-27,12,12),
+ 'shieldSnap':(22,-22,33,64,27,17,18,6),
+ 'shieldBreak':(-33,8,81,16,27,20,-29,32),
+ 'wakeRoll':(27,58,34,40,44,32,-23,24),
+ 'edgeKick':(-14,45,53,20,60,44,-21,18),
+ 'shockHigh':(-25,26,48,26,16,17,-36,22),
+ 'shockBody':(32,-35,13,58,38,18,22,8),
+ 'shockLow':(12,27,64,29,56,-31,14,21),
+ 'spinOut':(-37,66,71,23,44,-37,-25,26),
+ 'chargeStep':(17,-34,17,56,25,31,-16,7),
+ 'airBreak':(14,58,33,65,55,-34,-15,13)}
+ for label,(lean,yaw,openArm,elbow,knee,stride,nod,spread) in arcs.items():
+  start(label)
+  force=[.92,1.13,.87,.78,1.04][id]
+  react=label.startswith('shock') or label in ('spinOut','shieldBreak','touchHeavy','touchSoft','shieldSnap')
+  hold=label in ('apex','diveFast','airBank','chargeStep')
+  keys=[(0,.78,.06),(4,1,.82),(9,.58,1),(14,.19,.32),(21,0,0)] if react else [(0,0,0),(4,-.16,.12),(8,1,.56),(13,.75,1),(18,.21,.43),(23,0,0)]
+  if hold:keys=[(0,.25,.19),(5,.78,.35),(11,1,.84),(18,.8,1),(24,.32,.5)]
+  for frame,u,v in keys:
+   reset()
+   a=u*force;follow=v*force
+   turn=yaw*a;scale=[.93,1.14,1.04,.94,1.09][id]
+   pose('Chest',a*lean,turn,-a*lean*.38,0,-.0011*knee*a,0)
+   pose('Head',nod*follow,-turn*.56,-lean*.25*follow,0,-.024*follow,0)
+   for k,s in [('R',1),('L',-1)]:
+    swing=stride*s*a
+    pose('Arm'+k,-elbow*.52*a+swing*.58,s*spread*follow,s*openArm*a*scale,0,.022*follow,0)
+    pose('Elbow'+k,-elbow*(a*.63+follow*.37),0,s*spread*.45*follow)
+    pose('Hand'+k,elbow*.27*follow,0,-s*openArm*.27*follow,0,0,0,1+.053*follow)
+    leg=knee*.46*a+swing
+    pose('Thigh'+k,leg,0,s*knee*.27*a)
+    pose('Boot'+k,-leg*.74,0,-s*knee*.23*a,0,.001*knee*follow,0)
+   reaction_beats(label,a,follow)
+   if react:
+    # Late wrist snap and a receding chin distinguish the impact zones.
+    side=-1 if label=='shockLow' else 1
+    bones['Head'].rotation_euler.x+=rad(side*8*(follow-a))
+    bones['Chest'].location.z-=.043*abs(a)
+    for k,sg in [('L',-1),('R',1)]:
+     bones['Hand'+k].rotation_euler.z+=rad(23*sg*(follow-a))
+     bones['Elbow'+k].rotation_euler.y+=rad(9*sg*follow)
+   key(frame)
+  bake(label,keys[-1][0])
  anim.action=b.data.actions[name.upper()+' • ultimate'];scene.frame_set(1);scene.frame_end=193
  b.context.preferences.filepaths.save_version=0
- b.ops.wm.save_as_mainfile(filepath=str(root/'art'/f'{name}-motion.blend'))
+ if id<2 or not os.getenv("LEADS_ONLY"):b.ops.wm.save_as_mainfile(filepath=str(root/'art'/f'{name}-motion.blend'))
 (root/'src'/'baked.ts').write_text('// Blender output. Regenerate with art/motion.py\nexport const joints='+json.dumps(joints)+';\nexport const bank:Record<string,[number,number,number[][]]>[]=JSON.parse(\''+json.dumps(tracks,separators=(',',':'))+'\');\n')
+
+(root/"src"/"shots.json").write_text(json.dumps(cameras,separators=(",",":"))+"\n")

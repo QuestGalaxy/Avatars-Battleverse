@@ -110,7 +110,7 @@ Pause a local match and choose Move controls. Drag each control or use the arrow
 
 Use Node 24, run `npm ci`, then `npm run build` and `npm run online`. Open http://127.0.0.1:5110 and choose **Battle → Online**. To share a match on a trusted LAN, set HOST to the computer's LAN address before starting the server. Static hosting alone supports local battles.
 
-For a private match, set the arena and number of fighters first. Choose Team Battle for even teams of four or more. Share the room code with the other players. Each slot uses the next hero in roster order. The room starts when every slot has loaded. Ranked matches pair two players on the same server. Arena events and relics are disabled online. The match continues when a player opens the menu.
+For a private match, set the arena and number of fighters first. Choose Team Battle for even teams of four or more. Share the room code with the other players. Each player picks a hero before opening Online. Mirror matches are supported. The room starts when every slot has loaded. Ranked matches pair two players on the same server. Ratings start at 1000 and change with opponent strength. Bronze is below 1000, Silver starts at 1000, Gold at 1150, Diamond at 1350 and Master at 1600. Arena events and relics are disabled online. The match continues when a player opens the menu.
 
 The server uses a 120 Hz simulation, 30 Hz state updates and up to 12 ticks of input rollback. The ladder uses anonymous browser identities and stores results in .ratings.json (override with RANK_FILE). An active match holds a disconnected slot for 15 seconds while the page attempts to reconnect. Leaving the match ends the room. Use Ranked profile to save or restore a private key. Anyone with this key controls the ranked profile. Share only the room invite. There is no email recovery or dedicated anti-cheat service. Cosmetic progression and daily rewards live on the device.
 
@@ -119,3 +119,22 @@ Run `node online-tests.mjs` for isolated 8-player, 4-player and ranked protocol 
 The Cloudflare deployment uses worker7.mjs and one Durable Object with SQLite for ranked results. Active matches are in memory and can end during deployments. Use Wrangler dev after building for local worker testing. Run net7.mjs, room7.mjs, review7.mjs and offline7.mjs with URL set to the server origin for browser, protocol and offline checks. The connection tests create private rooms.
 
 After generating the base models, run Blender in background mode with art/atelier.py to export rigged trim for all five fighters. Run art/expressions.py with Blender to regenerate the eleven face clips per fighter. Rebuild the client after asset changes.
+
+
+## Combat and progression
+
+Local two-player Battle matches play a skippable cinematic on a confirmed Ultimate. Online and larger matches keep every fighter in control. Reduced motion bypasses the cinematic.
+
+| Fighter | Directional special in Battle |
+| --- | --- |
+| VOLT | Forward with two sparks reduces the next special cooldown. |
+| FURY | Down on the ground with at least 75% rage triggers armor and rage. |
+| AERO | Down in the air with at least 30% flight remaining rebounds on impact. |
+| ION | Back turns an existing ice shelf into a temporary wall. |
+| BLAZE | Back while overheated vents heat and leaves a fire patch. |
+
+Open **Battle → Mastery** to change cosmetics and see daily goals, hero levels and personal KO records. Daily goals reset at local midnight. Winning a tournament awards 180 bonus XP. Top KO replays do not grant additional XP. Mastery is stored on this browser. Ranked points belong to the server profile.
+
+## Combat checks
+
+Run `node league.mjs` for five seeded batches of 200 matches. It writes frame samples, event logs and match results in `proof/seven/league`. The simulator checks every 120 Hz tick. To review the controlled cinematic captures, run Vite on port 5214, then run `node seven-cinema.mjs`, `node seven-reel.mjs` and `node seven-flow.mjs` with Playwright Chromium installed. These tests inject their starting positions into the local test page only.

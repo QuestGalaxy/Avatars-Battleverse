@@ -1,3 +1,5 @@
+import { realmFragment } from "./realms";
+import { courtVertex, courtFragment } from "./sunCourt";
 import * as pc from "playcanvas";
 const vertexGLSL = `
 attribute vec3 vertex_position;
@@ -23,14 +25,14 @@ vec4 world=m*vec4(P,1.);
  depthZ=world.z;
  gl_Position=matrix_viewProjection*world;
  // Push elevated scenery behind the fighters in depth only.
- if(stageDepth>.5 && (m*vec4(P,1.)).y>1.) gl_Position.z+=.009*gl_Position.w;
+ if(stageDepth>.5 && world.z > -3. && world.y>1.) gl_Position.z+=.009*gl_Position.w;
 }`;
 const fragmentGLSL = `
 varying float depthZ;
 varying vec3 N;
 varying vec3 P;
 uniform vec3 tint;
-uniform vec4 surface;
+uniform vec4 surface;uniform float localRim;
 uniform float island;uniform float flow;uniform float breeze;
 uniform float power;
 uniform vec3 skyLight;
@@ -149,12 +151,28 @@ c=mix(c,tint*1.14,glow);
  if(silk>.23)c+=vec3(.16,.14,.18)*grain*ao+vec3(.34,.3,.36)*pow(max(0.,dot(n,normalize(vec3(.34,.91,-.17)))),6.);
  if(silk>.11&&silk<.2)c*=.98+.033*sin(P.y*122.)*sin(P.x*137.);
  if(metal>0.)c+=vec3(.52,.68,.92)*pow(max(0.,1.-abs(R.y-.24)),28.);
+ float fiber=dot(P,vec3(67.,-93.,46.));
+ if(silk>.1)c+=silk*(.14+.08*sin(fiber)*(1.-smoothstep(.6,3.,fwidth(fiber))))*vec3(.66,.86,1.)*pow(1.-abs(n.z),2.);
+ if(lens>.1)c+=vec3(.7,.96,1.)*pow(max(0.,dot(n,normalize(vec3(-.23,.5,.86)))),145.);
+ if(metal>.4)c+=vec3(.29,.14,.065)*pow(max(0.,1.-abs(R.y+.36)),17.);
+ c=mix(c,vec3(.02,.07,.21),localRim*.53*(1.-smoothstep(.26,.53,abs(n.z))));
+ c=mix(c,vec3(.21,1.19,1.32),localRim*(1.-smoothstep(.13,.33,abs(n.z))));
  #else
  if(island>.5)c+=stageFlash*(.07+.19*max(n.y,0.));
  #endif
  c+=skyLight*(.09+.58*rim+.12*max(n.y,0.))*(island<-.5?.31:1.);
  #ifndef SKIN
- if(flow>.5)c+=vec3(.13,.25,.33)*pow(.5+.5*sin(P.y*4.1+P.x*6.+breeze*12.),4.);
+ if(flow>1.5){float current=sin(P.y*3.+breeze*6.+sin(P.x*11.)*2.);c=tint*(1.24+.21*current)+vec3(.09,.06,.035)*pow(.5+.5*sin(P.x*46.+current),3.);}
+ else if(flow>.5)c+=vec3(.13,.25,.33)*pow(.5+.5*sin(P.y*4.1+P.x*6.+breeze*12.),4.);
+ if(island<-.5 && depthZ < -4.){
+  float mist=.31+.38*smoothstep(4.,15.,-depthZ);
+  float diffuseLight=.68+.24*smoothstep(-1.,10.,P.y)+.12*sin(P.x*.86+P.y*.17);
+  float bevel=pow(max(0.,dot(n,normalize(vec3(.62,.41,.63)))),12.);
+  c=c*diffuseLight + vec3(.23,.18,.14)*bevel+grain*.045;
+  vec3 air=vec3(.38,.395,.58)+.34*skyLight;
+  c=mix(c*.82,air,mist);
+  c+=glow*tint*.16*(.84+.16*sin(breeze*2.+P.y));
+ }
  if(island==0. && depthZ < -2.){
  float haze=smoothstep(2.,6.,-depthZ)*.42+smoothstep(6.,15.,-depthZ)*.39;
  c=mix(c,vec3(.38,.505,.805)+.06*skyLight,haze);
@@ -192,10 +210,32 @@ export async function load(name: string, echo = false) {
     asset.resource as pc.ContainerResource
   ).instantiateRenderEntity();
   app.root.addChild(model);
+  if (name === "sanctuary")
+    app.graphicsDevice.scope.resolve("sunrise").setValue(0);
   for (const render of model.findComponents("render") as pc.RenderComponent[]) {
     for (const mi of render.meshInstances) {
       const orig = mi.material as pc.StandardMaterial,
         k = orig.name;
+      if (k === "SunCourt" || /^Realm[1-4]$/.test(k)) {
+        const realm = k !== "SunCourt";
+        if (realm) app.graphicsDevice.scope.resolve("weather").setValue(0);
+        const mat = new pc.ShaderMaterial({
+          uniqueName: k,
+          vertexGLSL: realm ? "#define REALM\n" + courtVertex : courtVertex,
+          fragmentGLSL: realm
+            ? realmFragment(Number(k.slice(-1)))
+            : courtFragment,
+          attributes: {
+            vertex_position: pc.SEMANTIC_POSITION,
+            vertex_normal: pc.SEMANTIC_NORMAL,
+            vertex_color: pc.SEMANTIC_COLOR,
+          },
+        });
+        mat.cull = pc.CULLFACE_NONE;
+        mi.material = mat;
+        mi.cull = true;
+        continue;
+      }
       const mat = new pc.ShaderMaterial({
         uniqueName: echo ? "VoltEcho" : "Storm",
         vertexGLSL,
@@ -218,7 +258,11 @@ export async function load(name: string, echo = false) {
       );
       mat.setParameter(
         "flow",
-        name === "story-skyfall" && k === "neonPool" ? 1 : 0,
+        k === "cascade"
+          ? 2
+          : name === "story-skyfall" && k === "neonPool"
+            ? 1
+            : 0,
       );
       mat.cull = pc.CULLFACE_NONE;
       if (echo) {
@@ -261,22 +305,29 @@ export async function load(name: string, echo = false) {
             variant === 0
               ? original
               : new Float32Array(
-                  variant === 2
+                  variant === 3
                     ? gold
-                      ? [1, 0.72, 0.18]
+                      ? [1, 0.92, 0.45]
                       : hair
-                        ? [0.49, 0.14, 0.82]
-                        : [0.11, 0.04, 0.21]
-                    : gold
-                      ? [0.18, 1, 1]
-                      : hair
-                        ? [0.22, 0.51, 0.9]
-                        : [0.85, 0.91, 1],
+                        ? [1, 0.37, 0.1]
+                        : [0.35, 0.025, 0.065]
+                    : variant === 2
+                      ? gold
+                        ? [1, 0.72, 0.18]
+                        : hair
+                          ? [0.49, 0.14, 0.82]
+                          : [0.11, 0.04, 0.21]
+                      : gold
+                        ? [0.18, 1, 1]
+                        : hair
+                          ? [0.22, 0.51, 0.9]
+                          : [0.85, 0.91, 1],
                 ),
           );
         if (!dyes.has(model)) dyes.set(model, []);
         dyes.get(model)!.push(set);
       }
+      mat.setParameter("localRim", 0);
       mat.setParameter(
         "surface",
         new Float32Array([
@@ -333,6 +384,10 @@ export function shadow() {
 }
 
 const dyes = new WeakMap<pc.Entity, ((v: number) => void)[]>();
+export function highlight(model: pc.Entity, amount: number) {
+  for (const render of model.findComponents("render") as pc.RenderComponent[])
+    for (const mi of render.meshInstances) mi.setParameter("localRim", amount);
+}
 export function costume(model: pc.Entity, v: number) {
   dyes.get(model)?.forEach((set) => set(v));
 }

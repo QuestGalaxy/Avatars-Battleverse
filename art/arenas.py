@@ -27,18 +27,21 @@ def gear(x,y,z,sz):
   t=tau*i/12
   poly('steel',[(x+sz*u*cos(t+v),y+sz*u*sin(t+v)) for u,v in [(.8,-.13),(1.24,-.09),(1.24,.09),(.8,.13)]],z,.24)
   if i%3==0:pipe('gold',[(x,y,z-.03),(x+sz*cos(t),y+sz*sin(t),z-.03)],sz*.084,5)
+exec(Path("art/districts.py").read_text())
 for id,(name,base,top,trim,light,fill) in enumerate([
  ('sanctuary','624993','fff3ba','f8a943','8fffff','2955b1'),
  ('factory','34263c','c28057','ffae34','ff4d47','a83249'),
  ('magma','241a33','853e39','b23419','ffbd25','ff3308'),
  ('frozen','214383','c5f6ff','94b6fe','b5ffff','55bfff'),
  ('citadel','16275c','6988cb','ffd670','68ffff','325bfc')]):
+ if os.getenv('ONLY_ARENA') and name not in os.getenv('ONLY_ARENA').split(','):continue
+ if id:random.seed(77+id)
  reset();palette()
  for k,c in [('base',base),('cap',top),('steel',trim),('core',fill)]:mat(k,c)
  m=mats['neon'];m.diffuse_color=tuple((v/255)**2.2 for v in bytes.fromhex(light))+(1,)
  m.node_tree.nodes.get("Principled BSDF").inputs[0].default_value=m.diffuse_color
  for j,(x,y,w) in enumerate([[-.54,0,9.21]]+plans[id]):
-  d=2.32 if not j else .92;s=1 if not j else .49
+  d=2.42 if not j else 1.19;s=1.21 if not j else .66
   slab('cap',w,0,.15*s,d);slab('steel',w-.04,-.15*s,.17*s,d-.02,.12)
   slab('base',w-.12,-.32*s,.93*s,d-.13,w*.14)
   slab('core',w*.86,-1.25*s,.14*s,d-.26,w*.11)
@@ -59,9 +62,9 @@ for id,(name,base,top,trim,light,fill) in enumerate([
       for k in range(8):
        orb('grass2' if k%2 else 'grass',(u+.038*sin(k),-k*.135*s,d+.09),(.09,.165,.063),n=7,h=4)
     if id in (2,3):
-     for k in range(3):
+     for k in range(1 if id==3 else 3):
       a=u+r(-.32,.32);size=r(.71,2.39)*s*(1-.48*n/count)
-      if id==3:gem(a,-.7*s,d-.01,.29*s,size)
+      if id==3:gem(a,-.7*s,d-.01,.26*s,size*.78)
       else:
        poly('base' if k else 'cap',[(a-.27,-.34*s),(a+.31,-.34*s),(a+.15,-size),(a-.22,-.84*size)],d+.01*k,.85)
        if k%2:pipe('core',[(a,-.31*s,d+.12),(a-.13,-.66*s,d+.14),(a+.14,-.83*s,d+.11),(a-.09,-size,d+.1)],.032,6)
@@ -96,15 +99,40 @@ for id,(name,base,top,trim,light,fill) in enumerate([
    if id in (0,4):
     gem(0,-1.32,1.99,.46,2.36)
     ring('gold',(0,-2.23,1.88),1.06,.067,pi*.44)
-  ring('gold' if id!=3 else 'chrome',(0,-.95*s,d+.31),.87*s,.086*s)
-  ring('neon',(0,-.95*s,d+.32),.68*s,.033*s)
-  orb('base',(0,-.95*s,d+.2),(.77*s,.77*s,.094),n=32,h=12)
-  if id==4:bolt(0,-.96*s,d+.48,.61*s)
-  elif id==1:gear(0,-.96*s,d+.48,.5*s)
-  else:gem(0,-.89*s,d+.51,.43*s,1.09*s)
+  if not j:
+   ring('gold' if id!=3 else 'chrome',(0,-.95*s,d+.31),.87*s,.086*s)
+   ring('neon',(0,-.95*s,d+.32),.68*s,.033*s)
+   orb('base',(0,-.95*s,d+.2),(.77*s,.77*s,.094),n=32,h=12)
+   if id==4:bolt(0,-.96*s,d+.48,.61*s)
+   elif id==1:gear(0,-.96*s,d+.48,.5*s)
+   else:gem(0,-.89*s,d+.51,.43*s,1.09*s)
+  else:
+   # Keep floating islands visually distinct from the main deck.
+   if id==0:
+    for k in range(5):block('cap',(k-2)*w*.32,-.57,w*.30,.41,d+.08,.38,.055)
+    arch('gold',0,-.57,d+.15,.42,.12,pi,tau,9)
+    gem(0,-.55,d+.2,.16,.61)
+   elif id==1:
+    for k in [-1,0,1]:block('neon',k*.24,-.43,.1,.33,d+.24)
+   elif id==2:shard('core',0,-1.46,.33,1.24,d+.25)
+   elif id==3:gem(0,-.53,d+.19,.31,1.22)
+   else:bolt(0,-.6,d+.22,.49)
   if not j:
    for k in range(3):pipe('steel' if k!=1 else 'neon',[(w*(.84+.043*k)*cos(tau*l/96),.023,(d-.17*k)*sin(tau*l/96)) for l in range(96)],.02,6,True)
-  part('Deck' if not j else 'Lift'+str(j-1),x,y)
+  # Paired enamel panels with bevels below the walkable rim.
+  for sign in (-1,1):
+   for a0,a1 in ((.32,.58),(.61,.84)):
+    for m,inset,z in [('steel',0,.04),('core',.025,.065)]:
+     poly(m,[(sign*w*u,-s*v) for u,v in [(a0+inset,.48+inset),(a1-inset,.48+inset),(a1-.066-inset,1.04-inset),(a0+.045+inset,1.04-inset)]],d+z,.042)
+   pipe('neon',[(sign*w*.38,-s*.64,d+.088),(sign*w*.52,-s*.64,d+.088)],.022,5)
+  part('Deck'  if not j else 'Lift'+str(j-1),x,y)
+ mat('cascade',['66eaff','ff7637','ff530f','69ebff','52baff'][id])
+ if id==0:exec(Path('art/temple.py').read_text())
+ else:
+  random.seed(113+id)
+  buttress();vista();relic();crown()
+  exec(Path('art/realms.py').read_text())
+ exec(Path('art/bake.py').read_text())
  b.context.preferences.filepaths.save_version=0
  b.ops.wm.save_as_mainfile(filepath=str(Path.cwd()/'art'/(name+'.blend')))
- b.ops.export_scene.gltf(filepath=str(Path.cwd()/'public'/(name+'.glb')),export_animations=False,export_texcoords=False)
+ b.ops.export_scene.gltf(filepath=str(Path.cwd()/'public'/(name+'.glb')),export_animations=False,export_texcoords=False,export_vertex_color='ACTIVE')

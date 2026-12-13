@@ -19,12 +19,17 @@ const timeout = setTimeout(() => {
 }, 35000);
 try {
   await once(child.stdout, "data");
+  assert.equal(
+    (await fetch("http://127.0.0.1:5119/not-present.ico")).status,
+    404,
+  );
   async function match(n, ranked) {
     let code,
       ended = false,
       rewinds = 0,
       playing = 0;
     const sockets = [];
+    const changes = [];
     for (let i = 0; i < n; i++) {
       const s = new WebSocket("ws://127.0.0.1:5119/battle");
       sockets.push(s);
@@ -34,9 +39,15 @@ try {
         if (m.type === "room") code = m.code;
         if (m.type === "start") {
           assert.equal(m.slot, i);
+          assert.deepEqual(
+            m.settings.picks,
+            Array.from({ length: n }, (_, j) => (ranked ? 2 : j % 5)),
+          );
           playing++;
           send({ type: "ready" });
         }
+        if (m.type === "identity" && m.change !== undefined)
+          changes.push(m.change);
         if (m.type === "state") {
           rewinds = Math.max(rewinds, m.rewinds);
           assert.equal(m.frames.length, n);
@@ -52,11 +63,17 @@ try {
         teams: true,
         count: n,
         token: randomUUID(),
+        hero: ranked ? 2 : i % 5,
       });
       await once(s, "message");
     }
-    while (!(ranked ? ended : rewinds > 1))
+    while (!(ranked ? ended && changes.length === 2 : rewinds > 1))
       await new Promise((r) => setTimeout(r, 80));
+    if (ranked)
+      assert.deepEqual(
+        changes.sort((a, b) => a - b),
+        [-16, 16],
+      );
     assert.equal(playing, n);
     assert.ok(rewinds > 0);
     sockets.forEach((s) => s.close());
