@@ -1,0 +1,213 @@
+#arenaInfo :is(#train, #labStart, #stagePlay) {
+  width: 30%;
+  margin: 1dvh 0.7%;
+  padding: 0 0.4em;
+  min-height: 44px;
+  height: 10dvh;
+  vertical-align: middle;
+  font-size: clamp(11px, 3dvh, 19px);
+}
+#arenaInfo #labStart {
+  background: linear-gradient(#72fbff, #04b1f4);
+  color: #142249;
+  border: 2px solid #affaff;
+  box-shadow: 0 0.7dvh #036dbb;
+}
+#lab[hidden] {
+  display: none;
+}
+#lab {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  font-size: clamp(10px, 2.68dvh, 20px);
+}
+#lab button {
+  pointer-events: auto;
+  min-height: 44px;
+  min-width: 44px;
+}
+#drill,
+#tools28 {
+  position: absolute;
+  left: 49%;
+  transform: translateX(-50%);
+  background: linear-gradient(155deg, #121f53f5, #0b1137ed);
+  border: 1px solid #87daffc9;
+  box-shadow: 0 3px 12px #0b0c4073;
+}
+#drill {
+  top: 12%;
+  left: 50%;
+  padding: 0.9dvh 2dvh;
+  border-radius: 2.6dvh;
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  gap: 0.65dvh 1.75dvh;
+}
+#lesson {
+  color: #79f8ff;
+  text-align: left;
+}
+#recipe {
+  grid-column: span 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.1dvh;
+  color: #9eade8;
+}
+#recipe b {
+  display: block;
+  padding: 0.35em 0.88em;
+  border-radius: 2em;
+  background: #434f81;
+  color: white;
+}
+#recipe[data-n="0"] b:first-child,
+#recipe[data-n="1"] #cmd,
+#recipe[data-n="2"] b:last-child {
+  background: #ffd340;
+  color: #172144;
+  animation: guidebeat 0.72s ease-in-out infinite alternate;
+}
+#recipe[data-n="3"] b,
+#recipe:not([data-n="0"]) b:first-child,
+#recipe[data-n="2"] #cmd {
+  background: #51ffe9;
+  color: #102359;
+}
+#tools28 {
+  bottom: max(2dvh, env(safe-area-inset-bottom));
+  left: 47%;
+  border-radius: 3dvh;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+}
+#tools28 button {
+  font-size: inherit;
+  box-shadow: none;
+  padding: 0.55em 0.7em;
+  background: #29396e;
+  border: 1px solid #7087bf;
+  white-space: nowrap;
+}
+#tools28 button[aria-pressed="true"] {
+  background: #63f6f9;
+  color: #0e1e41;
+}
+#tools28 #step,
+#tools28 #resetLab {
+  font: 900 18px Arial;
+  padding: 0;
+}
+#tools28 #frameNo {
+  position: absolute;
+  bottom: 105%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #0f1747db;
+  border-radius: 12px;
+  padding: 3px 12px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+main:has(#lab:not([hidden])) #callout {
+  display: none;
+}
+@keyframes guidebeat {
+  to {
+    box-shadow: 0 0 11px #ffde65b8;
+    transform: scale(1.045);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #lab #recipe b {
+    animation: none;
+  }
+}
+@media (max-aspect-ratio: 17/10) {
+  #tools28 button {
+    padding: 0.28em;
+  }
+  #tools28 {
+    left: 46%;
+  }
+}
+#playModes {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5dvh;
+}
+#arenaInfo #playModes button {
+  flex: 1 1 0;
+  display: block;
+  width: auto;
+  min-width: 0;
+  margin: 0.45dvh 0 1dvh;
+  min-height: 44px;
+  height: 10dvh;
+  padding: 0 0.3em;
+  font-size: clamp(11px, 3dvh, 19px);
+  line-height: 1.1;
+}
+#arenaInfo #playModes #stagePlay {
+  font-size: 3.8dvh;
+}
+@media (max-height: 390px) {
+  #arenaInfo #arenaHint {
+    margin: 0.45dvh auto 1dvh;
+  }
+}
+#showLink {
+  position: absolute;
+  top: 1dvh;
+  right: 60%;
+  color: #9efffa;
+  padding: 0 0.85em;
+  background: #121c4ae8;
+  border-color: #82cffe;
+}
+@media (max-aspect-ratio: 16/10) {
+  #showLink {
+    top: 14%;
+    right: 75%;
+  }
+}
+#lab button[inert] {
+  opacity: 0.5;
+}
+#readyRow {
+  display: flex;
+  align-items: center;
+  gap: 4%;
+  width: 96%;
+  margin: 5.5dvh 0 0 -4%;
+}
+#lobby #readyRow #ready {
+  margin: 0;
+  width: 66%;
+  font-size: min(8dvh, 3.9vw);
+}
+#lobby #learn {
+  background: linear-gradient(150deg, #294a93, #0d1946);
+  border: 1px solid #67edff;
+  box-shadow:
+    inset 0 0 1.2dvh #21cff56e,
+    0 0.75dvh #0b153f;
+  color: #aff8ff;
+  width: 30%;
+  border-radius: 3.3dvh;
+  font-size: min(3.7dvh, 1.87vw);
+  min-height: 44px;
+  height: 13dvh;
+  line-height: 1.03;
+}
+#lobby[aria-busy="true"] #learn {
+  pointer-events: none;
+}

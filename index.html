@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Avatars Battleverse</title>
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <link rel="manifest" href="/app.webmanifest" />
+    <link rel="icon" href="/icon-192.png" />
+    <link rel="apple-touch-icon" href="/icon-180.png" />
+    <meta name="theme-color" content="#0c1035" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
+  </head>
+  <body>
+    <div id="sky"></div>
+    <canvas id="game"></canvas><canvas id="fx"></canvas>
+    <main hidden>
+      <div id="lab" hidden><button id="showLink" aria-label="Combo demo">▶ Watch</button>
+       <button id="drill" aria-label="Next combo"><span id="lesson"></span><span id="resultLab" aria-live="polite"></span>
+       <span id="recipe"><b>Hit</b> › <b id="cmd"></b> › <b>Hit</b></span></button>
+       <div id="tools28"><span id="frameNo"></span><button id="dummy" aria-label="Change opponent behavior"></button>
+       <button id="speed"></button><button id="step" aria-label="Advance one frame">▸Ⅰ</button><button id="zones" aria-label="Hitboxes">Hitboxes</button><button id="resetLab" aria-label="Reset positions">↻</button></div>
+      </div>
+      <div id="board" hidden></div><div id="signal" role="status" hidden></div>
+      <section class="panel left">
+        <img src="/volt.webp" alt="" />
+        <div><span>VOLT</span><strong id="energy">100%</strong></div>
+        <i id="dots"></i><b class="gauge" hidden></b>
+      </section>
+      <button id="pause" aria-label="Pause">
+        <span>00:00</span><b>Ⅱ</b>
+      </button>
+      <section class="panel right">
+        <img src="/drone.webp" alt="" />
+        <div><span>DRONE</span><strong id="damage">0%</strong></div>
+        <i></i><b class="gauge" hidden></b>
+      </section>
+      <div id="pad"><span>◀</span><span>▶</span><b></b></div>
+      <button id="jump" class="action" aria-label="Jump">
+        <svg viewBox="0 0 60 60">
+          <path
+            d="M12 29V18L30 4L48 18V29L30 15ZM12 49V38L30 24L48 38V49L30 35Z"
+          />
+        </svg>
+      </button>
+      <button id="strike" class="action" aria-label="Punch">
+        <svg viewBox="0 0 80 80">
+          <g transform="rotate(34 40 40)">
+            <rect x="11" y="13" width="12" height="13" rx="4" />
+            <rect x="26" y="9" width="12" height="17" rx="4" />
+            <rect x="41" y="11" width="12" height="25" rx="5" />
+            <rect x="56" y="16" width="12" height="20" rx="5" />
+            <path
+              d="M11 33Q11 29 16 29H34Q39 29 39 34Q39 40 33 40H24V44H31Q38 44 41 39Q49 43 55 37Q61 42 68 38V44L60 58V69Q60 72 56 72H20Q16 72 16 69V58L11 51Z"
+            />
+          </g>
+        </svg>
+      </button>
+      <button id="special" class="action" aria-label="Heartstorm">
+        <svg viewBox="0 0 60 60">
+          <path d="M35 2L10 34H27L23 58L50 25H31Z" />
+        </svg>
+      </button>
+      <button
+        class="action"
+        id="guard"
+        aria-label="Block or move to dodge"
+        hidden
+      >
+        <svg viewBox="0 0 48 48">
+          <path
+            d="M24 3L43 10C43 26 38 37 24 45C10 37 5 26 5 10ZM24 10V37Q36 29 36 15Z"
+            fill-rule="evenodd"
+          />
+        </svg>
+      </button>
+      <div id="callout" hidden></div>
+    </main>
+    <section id="outcome" hidden aria-label="Match result">
+      <div>
+        <small id="ending"></small>
+        <h2 id="score" role="status"></h2>
+        <p id="numbers"></p>
+        <button id="again">REMATCH</button><button id="leave">Main menu</button>
+      </div>
+    </section>
+    <aside hidden>
+      <select aria-label="Clip"></select
+      ><button id="play">Ⅱ</button
+      ><select id="rate" aria-label="Speed">
+        <option>1</option>
+        <option>0.5</option>
+        <option>0.25</option></select
+      ><input
+        aria-label="Frame"
+        type="range"
+        min="0"
+        max="240"
+        value="0"
+      /><output></output><a href="/">Arena</a>
+    </aside>
+    <dialog id="pauseMenu" aria-label="Settings">
+      <h2>VOLT</h2>
+      <section id="moves" hidden>
+        <h3>MOVES</h3>
+        <p><b>Block at the last moment → hit</b> Perfect counter</p>
+        <p><b>Hit → back + shield</b> Retreat</p>
+        <p><b>Air hit → jump</b> Chase your opponent</p>
+        <p><b>Shield + punch</b> Grab, then aim to throw</p>
+        <p>
+          <b>Direction + ⚡</b> Dash, counter, rise or slam
+        </p>
+        <p><b>MAX + ⚡</b> Release the stick to use your Ultimate</p>
+        <p><b>Hold punch</b> Charge and release</p>
+        <p><b>↑ + punch</b> Launch your opponent</p>
+        <p><b>↓ + punch</b> Sweep on the ground or slam in midair</p>
+        <p><b>Direction + shield</b> Dodge on the ground or in midair</p>
+        <p><b>Shield while falling</b> Recover just before landing</p>
+        <p><b>At the edge, ↑ + jump</b> Vault back onstage</p>
+        <p><b>After the first hit</b> Chain into a jump or direction + ⚡</p>
+        <p><b>On your second air hit</b> Move sideways + shield near the end (52%).</p>
+        <p id="trait"></p>
+        <button id="sensitivity" type="button">Sensitivity · Normal</button>
+      </section>
+      <button id="resume">Resume</button
+      ><button id="restart">Restart</button
+      ><button id="sound">Sound on</button><button id="full">Fullscreen</button
+      ><button id="fps">Performance off</button>
+      <button id="toHome">Main menu</button>
+    </dialog>
+    <section id="lobby" hidden>
+      <div id="splash">
+        <img class="brand" src="/logo.webp" alt="Avatars Battleverse" />
+        <button id="enter" class="primary">
+          <span>START</span> <svg><use href="#go" /></svg>
+        </button>
+      </div>
+      <div id="home" hidden>
+        <button class="profile" id="profile" aria-label="Choose hero">
+          <img src="/volt-face.webp" alt="" /><span>VOLT</span
+          ><small>Duel · Normal</small>
+        </button>
+        <div class="options">
+          <button id="mute" aria-label="Sound">
+            <svg><use href="#speaker" /></svg>
+          </button>
+          <button id="settings" aria-label="Settings">
+            <svg><use href="#gear" /></svg>
+          </button>
+        </div>
+        <div id="menu">
+          <img class="brand" src="/logo.webp" alt="Avatars Battleverse" />
+          <button id="brawl" class="primary"><svg><use href="#triangle"/></svg>BATTLE</button>
+          <button id="story">STORY</button>
+          <div class="links">
+            <button id="battle">Duel</button>
+            <button id="heroes">Heroes</button>
+            <button id="stage">Arena</button>
+          </div>
+          <button id="arcade">★ ARCADE</button>
+        </div>
+      </div>
+      <div id="selectHero" hidden>
+        <button id="back" aria-label="Back">
+          <svg><use href="#go" /></svg>
+        </button>
+        <h1>CHOOSE HERO</h1>
+        <button id="skin">Skin</button>
+        <button id="prev" aria-label="Previous hero">
+          <svg><use href="#go" /></svg>
+        </button>
+        <button id="next" aria-label="Next hero">
+          <svg><use href="#go" /></svg>
+        </button>
+        <div class="choice">
+          <div class="heroTitle" aria-live="polite">
+            <span>VOLT</span><svg><use href="#bolt" /></svg>
+          </div>
+          <div id="className"></div>
+          <div class="powers">
+            <button aria-label="Punch"><svg viewBox="0 0 80 80"></svg></button>
+            <button id="showUltimate" aria-label="Try Ultimate">
+              <small>TRY</small>
+              <svg><use href="#heart" /></svg>
+            </button>
+            <button aria-label="Double jump">
+              <svg viewBox="0 0 60 60"></svg>
+            </button>
+          </div>
+          <div id="roster" role="group" aria-label="Heroes"></div>
+          <div id="readyRow"><button id="learn">Combo<br>School</button><button id="ready" class="primary">
+            READY <svg><use href="#go" /></svg>
+          </button></div>
+        </div>
+      </div>
+    </section>
+    <button id="replay" hidden aria-label="Skip final hit replay"><strong>FINAL HIT</strong><small>REPLAY &nbsp; ● &nbsp; SKIP ›</small></button>
+    <button id="skipMovie" hidden aria-label="Skip Ultimate cinematic">
+      <strong></strong><small>SKIP ›</small>
+    </button>
+    <button id="intro" hidden aria-label="Skip intro">
+      <span id="pair"></span><strong id="count"></strong
+      ><small id="track"></small>
+    </button>
+    <dialog id="tour" aria-labelledby="cup">
+      <h2 id="cup">ARCADE</h2>
+      <div id="path"></div>
+      <p id="prize"></p>
+      <button id="advance"></button><button id="exitCup">Back</button>
+    </dialog>
+    <dialog id="match" aria-labelledby="matchTitle">
+      <header><button id="matchBack" aria-label="Back">‹</button><h2 id="matchTitle">BATTLE</h2><span id="matchSize"></span></header>
+      <form id="matchForm">
+        <fieldset id="rules"><legend>Mode</legend></fieldset>
+        <p id="ruleText" role="status"></p>
+        <div class="matchRow"><fieldset id="rosterSize"><legend>Fighters</legend></fieldset>
+        <label>Bot skill<select id="botSkill"><option>Easy</option><option>Normal</option><option>Hard</option></select></label></div>
+        <fieldset id="pickHero"><legend>Your hero</legend></fieldset>
+        <fieldset id="pickArena"><legend>Arena</legend></fieldset>
+        <footer><label><input type="checkbox" id="matchLive"> Arena events</label><button type="submit" id="launch">FIGHT ›</button></footer>
+      </form>
+    </dialog>
+    <dialog id="arenaInfo" aria-labelledby="stageName">
+      <h2 id="stageName">SKY TEMPLE</h2>
+      <button id="stageClose" aria-label="Close">×</button>
+      <div id="worlds" role="group" aria-label="Arena"></div>
+      <div id="difficulty" aria-label="Difficulty" role="group">
+        <button>Easy</button><button>Normal</button><button>Hard</button>
+      </div>
+      <label
+        >Opponent
+        <select id="enemy"></select
+      ></label>
+      <button id="hazards"></button><p id="arenaHint"></p>
+      <div id="playModes"><button id="stagePlay">DUEL</button
+      ><button id="labStart">Combo School</button><button id="train">Train with a bot</button></div>
+    </dialog>
+    <svg class="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="go" viewBox="0 0 32 32">
+        <path d="M6 2H16L29 16L16 30H6L19 16Z" />
+      </symbol>
+      <symbol id="triangle" viewBox="0 0 32 32">
+        <path d="M5 5Q5 0 10 3L29 14Q32 16 29 19L10 30Q5 32 5 27Z" />
+      </symbol>
+      <symbol id="bolt" viewBox="0 0 32 32">
+        <path d="M24 0L4 19H13L8 32L29 12H19Z" />
+      </symbol>
+      <symbol id="heart" viewBox="0 0 32 32">
+        <path
+          d="M16 28L4 16C-4 6 8 -1 16 8C24 -1 36 6 28 16Z"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.5"
+        />
+      </symbol>
+      <symbol id="speaker" viewBox="0 0 32 32">
+        <path d="M2 11H8L16 4V28L8 21H2Z" />
+        <path
+          d="M20 10Q26 16 20 22M24 5Q35 16 24 27"
+          stroke="currentColor"
+          stroke-width="3"
+          fill="none"
+        />
+      </symbol>
+      <symbol id="gear" viewBox="0 0 32 32">
+        <path
+          fill-rule="evenodd"
+          d="M13 1H19L20 5L24 7L28 6L31 11L28 14V18L31 21L28 26L24 25L20 27L19 31H13L12 27L8 25L4 26L1 21L4 18V14L1 11L4 6L8 7L12 5ZM11 16A5 5 0 1 0 21 16A5 5 0 1 0 11 16"
+        />
+      </symbol>
+      <symbol id="mask" viewBox="0 0 32 32">
+        <path
+          fill-rule="evenodd"
+          d="M1 16C1 -2 31 -2 31 16L28 24L23 23L20 29H12L9 23L4 24ZM4 15Q8 15 15 18Q8 25 4 15M28 15Q24 15 17 18Q24 25 28 15"
+        />
+      </symbol>
+      <symbol id="planet" viewBox="0 0 32 32">
+        <circle cx="16" cy="16" r="11" />
+        <ellipse
+          cx="16"
+          cy="16"
+          rx="16"
+          ry="5"
+          transform="rotate(-28 16 16)"
+          stroke="currentColor"
+          stroke-width="2"
+          fill="none"
+        />
+      </symbol>
+    </svg>
+
+    <div id="stats" hidden></div>
+    <button id="rotate">
+      <img src="/logo.webp" alt="Avatars Battleverse" /><span
+        >↻ &nbsp; Tap for landscape</span
+      >
+    </button>
+    <div id="hint" role="status" hidden></div>
+    <div id="loading">
+      <img src="/logo.webp" alt="Avatars Battleverse" /><i></i>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

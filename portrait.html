@@ -1,0 +1,8 @@
+<style>body{margin:0}</style><canvas id="game"></canvas><script type="module">
+import {cam,load,app,light} from './src/render.ts'
+const model=await load(location.search.slice(1))
+cam.setPosition(0,2.61,10)
+cam.camera.orthoHeight=1.55
+light(.87);app.start()
+app.once('frameend',()=>document.body.dataset.done='1')
+</script>

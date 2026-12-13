@@ -1,0 +1,39 @@
+{
+  "name": "volt-arena",
+  "version": "1.0.0",
+  "description": "A 3D platform fighter for the browser with up to eight fighters and a ten-world campaign",
+  "scripts": {
+    "test": "node --test tests.mjs story-tests.mjs brawl-tests.mjs",
+    "build": "tsc --noEmit && vite build && node cache.mjs",
+    "start": "node serve.mjs",
+    "lan": "./restart.sh",
+    "dev": "vite",
+    "validate": "node validate.mjs",
+    "model": "blender -b -t 4 -P art/build.py",
+    "preview": "vite preview"
+  },
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "@fontsource/montserrat": "5.3.1",
+    "playcanvas": "2.24.4",
+    "qrcode": "1.5.4"
+  },
+  "devDependencies": {
+    "@ffmpeg-installer/ffmpeg": "1.1.0",
+    "@gltf-transform/functions": "4.5.1",
+    "gltf-validator": "2.0.0-dev.3.10",
+    "jsqr": "1.4.0",
+    "playwright": "1.66.0",
+    "prettier": "^3.10.2",
+    "sharp": "0.35.6",
+    "typescript": "7.0.2",
+    "vite": "8.4.2"
+  },
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/QuestGalaxy/Avatars-Battleverse.git"
+  },
+  "homepage": "https://volt-arena-kappa.vercel.app/"
+}

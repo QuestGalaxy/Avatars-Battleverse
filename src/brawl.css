@@ -1,0 +1,278 @@
+#lobby #menu #brawl {
+  grid-column: 1/-1;
+  width: 96%;
+  height: 13dvh;
+  font-size: min(7dvh, 3.75vw);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1vw;
+  margin-bottom: 1.6dvh;
+}
+#brawl svg {
+  width: 5.5dvh;
+  height: 5.5dvh;
+  fill: currentColor;
+}
+#lobby #menu #story {
+  grid-column: auto;
+  grid-row: 3;
+  width: 95%;
+  height: 9.4dvh;
+  font-size: min(3.5dvh, 1.6vw);
+  margin: 0;
+  padding: 0;
+  background: linear-gradient(#28bff7, #1762bf);
+  color: white;
+}
+#story small {
+  font-size: min(2.6dvh, 1.28vw);
+}
+#lobby #menu .links button {
+  flex: 1;
+  font-size: min(3.4dvh, 1.64vw);
+  padding: 0 !important;
+  width: auto;
+  min-width: 0;
+}
+#match {
+  width: min(94vw, 178dvh);
+  padding: 3dvh 4dvh;
+  margin: auto;
+  color: white;
+  border: 1px solid #88d9ffad;
+  border-radius: 5dvh;
+  background: linear-gradient(125deg, #141942f7, #11295af7 50%, #301b53f7);
+  box-shadow: 0 3dvh 10dvh #090d38cc;
+  max-height: 98dvh;
+}
+#match::backdrop {
+  background: #07092888;
+  backdrop-filter: blur(5px);
+}
+#match form {
+  display: grid;
+  gap: 1.4dvh;
+}
+#match header,
+#match footer,
+.matchRow,
+#match fieldset {
+  display: flex;
+  align-items: center;
+  gap: 1vw;
+}
+#match header {
+  margin-bottom: 1dvh;
+}
+#match h2 {
+  margin: 0;
+  font-size: 5.3dvh;
+}
+#matchBack {
+  font: 900 6dvh/0.7 Arial;
+  width: 9dvh;
+  height: 9dvh;
+  padding: 0;
+}
+#matchSize {
+  margin-left: auto;
+  color: #8efffb;
+  font-size: 3dvh;
+}
+#match fieldset {
+  padding: 0;
+  min-width: 0;
+  border: 0;
+  flex: 1;
+  margin: 0;
+}
+#match legend,
+.matchRow > label {
+  font-size: 2.55dvh;
+  color: #bbeaff;
+  padding: 0 0 0.65dvh;
+  letter-spacing: 0.04em;
+}
+#match fieldset label {
+  position: relative;
+  flex: 1;
+  cursor: pointer;
+}
+#match fieldset input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+#match fieldset span,
+#botSkill {
+  background: #0e143cd9;
+  border: 1px solid #94b1e577;
+  border-radius: 2dvh;
+  height: 8.5dvh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5vw;
+  font-size: min(3dvh, 1.65vw);
+  white-space: nowrap;
+  pointer-events: none;
+}
+#match fieldset input:checked + span {
+  color: #fff6bd;
+  border-color: #ffe469;
+  box-shadow:
+    inset 0 0 0 0.27dvh #ffd559,
+    0 0 1.7dvh #ffc62a66;
+  background-color: #435484;
+}
+#match fieldset input:focus-visible + span {
+  outline: 3px solid cyan;
+}
+#match fieldset input:disabled + span {
+  opacity: 0.3;
+}
+#match #pickHero span {
+  height: 10dvh;
+}
+#match #pickHero img {
+  height: 8.2dvh;
+}
+#match #pickArena span {
+  height: 12dvh;
+  align-items: end;
+  padding-bottom: 1.3dvh;
+  background-image: linear-gradient(transparent, #080d35f5), var(--art);
+  background-size: cover;
+  font-size: min(2.7dvh, 1.5vw);
+  text-shadow: 0 1px 3px black;
+}
+#ruleText {
+  font: 600 min(3.15dvh, 1.82vw)/1.25 Arial;
+  text-align: center;
+  margin: 0;
+  color: #ebf4ff;
+}
+.matchRow > label {
+  width: 22%;
+  padding-bottom: 0;
+}
+#botSkill {
+  pointer-events: auto;
+  color: white;
+  font: inherit;
+  display: block;
+  width: 100%;
+  margin-top: 0.65dvh;
+  padding-left: 1vw;
+}
+#match footer {
+  justify-content: space-between;
+  padding-top: 1dvh;
+}
+#match footer label {
+  display: flex;
+  gap: 1vw;
+  align-items: center;
+  font-size: 3dvh;
+}
+#matchLive {
+  width: 5dvh;
+  height: 5dvh;
+  accent-color: #38f2ff;
+}
+#match #launch {
+  background: linear-gradient(#fff586, #ffba03);
+  color: #111841;
+  border-color: #fff7b8;
+  width: 45%;
+  font-size: 4.6dvh;
+  height: 10dvh;
+  box-shadow: 0 0.75dvh #c36b07;
+}
+main.brawl .panel,
+main.brawl.out #pad,
+main.brawl.out .action {
+  display: none;
+}
+main.brawl #pause {
+  font-size: 3.5dvh;
+  min-width: 0;
+  padding: 0 1.3dvh;
+}
+main.brawl #pause b {
+  font-size: 3dvh;
+  padding-left: 1dvh;
+  margin-left: 0.8dvh;
+}
+#board {
+  position: absolute;
+  inset: 2.3% 2.1% auto;
+  display: flex;
+  justify-content: center;
+  gap: 0.4vw;
+  pointer-events: none;
+}
+#board > div {
+  flex: 1;
+  max-width: 14vw;
+  background: #0a1037eb;
+  border-bottom: 0.65dvh solid var(--ink);
+  border-radius: 1.7dvh;
+  text-align: center;
+  font-size: min(1.52vw, 3.1dvh);
+  padding: 0.7dvh 0;
+  color: white;
+  white-space: nowrap;
+}
+#board small {
+  display: block;
+  font-size: min(1.33vw, 2.8dvh);
+  color: var(--ink);
+}
+#board i {
+  width: 15vw;
+}
+#board .gone {
+  opacity: 0.48;
+}
+#signal {
+  position: absolute;
+  top: 15%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0.85dvh 2dvh;
+  background: #091034d9;
+  border-radius: 3dvh;
+  color: #fff1a6;
+  font-size: 3.5dvh;
+  white-space: nowrap;
+  pointer-events: none;
+}
+#match #matchBack,
+#match #launch {
+  margin: 0;
+}
+#match #matchBack {
+  min-width: 36px;
+  min-height: 36px;
+}
+#match footer {
+  padding: 1.5dvh 0;
+}
+#board.odd:after {
+  content: "";
+  flex: 1;
+  max-width: 14vw;
+}
+main.brawl.waiting :is(.action, #pad) {
+  pointer-events: none;
+}
+#board > div:first-child {
+  background: linear-gradient(#035d7c, #14163d);
+  outline: 1px solid #55faff;
+}

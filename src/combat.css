@@ -1,0 +1,249 @@
+#arenaInfo {
+  width: min(95vw, 98dvh);
+  padding: 3.4dvh 5dvh;
+  overflow: auto;
+  touch-action: pan-y;
+  background: linear-gradient(135deg, #18295b, #101433);
+  box-shadow: 0 1dvh 8dvh #080a36aa;
+}
+#arenaInfo h2 {
+  font-size: 5dvh;
+  color: #fff5d7;
+}
+#arenaInfo .scenery {
+  aspect-ratio: 5;
+  display: grid;
+  place-content: center;
+  text-shadow:
+    0 0.55dvh 0.7dvh #111442,
+    0 0 1dvh #1a1a54;
+  font-size: 4.1dvh;
+}
+#arenaInfo #stageClose {
+  position: absolute;
+  right: 2dvh;
+  top: 1.7dvh;
+  width: 8dvh;
+  height: 8dvh;
+  line-height: 1;
+  padding: 0;
+  margin: 0;
+  font: 700 5dvh Arial;
+}
+#arenaInfo label,
+#difficulty {
+  display: flex;
+  gap: 1.3dvh;
+  align-items: center;
+  justify-content: center;
+  margin: 1.9dvh 0;
+}
+#difficulty button {
+  margin: 0;
+  padding: 1.7dvh 0;
+}
+#difficulty [aria-pressed="true"] {
+  background: #24dffa;
+  color: #13173b;
+}
+#enemy {
+  padding: 1dvh 4dvh;
+}
+#arenaInfo p {
+  font: 600 2.85dvh/1.32 system-ui;
+  margin: 1.5dvh auto;
+  max-width: 82dvh;
+  color: #dfebff;
+  touch-action: pan-y;
+}
+#arenaInfo #stagePlay,
+#outcome #again {
+  background: linear-gradient(#fffa91, #ffd323 36%, #ffb104);
+  color: #19173d;
+  font-size: 4.75dvh;
+  box-shadow: 0 0.66dvh #c36b19;
+}
+#guard {
+  --d: 13dvh;
+  left: 76.9%;
+  top: 64%;
+  background: linear-gradient(#74ffd4, #00a39e 70%, #036689);
+}
+#guard:after {
+  content: "";
+  position: absolute;
+  inset: -0.85dvh;
+  border-radius: 50%;
+  background: conic-gradient(#9bffed var(--guard, 100%), transparent 0);
+  mask: radial-gradient(transparent 62%, black 64%);
+  pointer-events: none;
+}
+@media (max-aspect-ratio: 19/10) {
+  #guard {
+    left: 71.5%;
+    top: 63%;
+  }
+}
+main.duel .panel i {
+  width: auto;
+  height: auto;
+  letter-spacing: 0.02em;
+  bottom: 6.6dvh;
+  right: 1.6dvh;
+  box-shadow: none !important;
+  background: none;
+  color: var(--color);
+  font: 900 2.96dvh Arial;
+  text-shadow: 0 0 1dvh currentColor;
+  white-space: nowrap;
+}
+main.duel .right i {
+  left: 1.6dvh;
+  right: auto;
+}
+main.duel .panel div span {
+  font-size: 3.15dvh;
+}
+#callout {
+  position: absolute;
+  top: 14%;
+  left: 50%;
+  transform: translateX(-50%) skew(-9deg);
+  color: #fff393;
+  text-shadow:
+    0 0.55dvh #63315d,
+    0 0.8dvh 1.4dvh #110b3c;
+  font-size: 5.45dvh;
+  white-space: nowrap;
+  pointer-events: none;
+}
+#outcome {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  align-items: center;
+  padding-left: max(5vw, env(safe-area-inset-left));
+  background: linear-gradient(95deg, #050930ed, transparent 72%);
+}
+#outcome div {
+  width: 42vw;
+  text-align: center;
+  filter: drop-shadow(0 1dvh 1.3dvh #0c0c46);
+}
+#outcome small {
+  color: #8df9ff;
+  letter-spacing: 0.13em;
+}
+#outcome h2 {
+  font-size: min(12dvh, 7.2vw);
+  letter-spacing: -0.05em;
+  color: #fff2c5;
+  text-shadow: 0 0.7dvh #c27324;
+  line-height: 1.3;
+  margin: 1dvh 0;
+}
+#outcome p {
+  font-size: 3.3dvh;
+}
+#outcome button {
+  width: 72%;
+  display: block;
+  margin: 3dvh auto 0;
+  height: 10dvh;
+}
+#outcome #again {
+  height: 13dvh;
+  font-size: 6dvh;
+}
+#special[data-type="1"] {
+  background: linear-gradient(#ffb3b6, #e20050 72%, #940042);
+}
+#special[data-type="2"] {
+  background: linear-gradient(#ffe496, #ea8d04);
+}
+#special[data-type="3"] {
+  background: linear-gradient(#9cffff, #1168bb);
+}
+#special[data-type="4"] {
+  background: linear-gradient(#ffa11e, #e63514);
+}
+#arenaInfo .scenery {
+  height: 13dvh;
+  width: 100%;
+  aspect-ratio: auto;
+}
+#arenaInfo #train {
+  padding: 1.1dvh;
+  margin-bottom: 0;
+}
+#arenaInfo p {
+  font-size: 2.72dvh;
+}
+#arenaInfo button {
+  touch-action: manipulation;
+}
+#skipMovie {
+  position: fixed;
+  inset: 0;
+  border: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 4;
+  background: linear-gradient(#030517 0 4%, transparent 18% 75%, #030517 96%);
+  color: white;
+  touch-action: none;
+}
+#skipMovie strong,
+#skipMovie small {
+  position: absolute;
+  bottom: 6%;
+  font:
+    italic 900 5.3vh Montserrat,
+    sans-serif;
+  letter-spacing: -0.04em;
+}
+#skipMovie strong {
+  left: max(6%, env(safe-area-inset-left));
+  padding: 0.26em 1em 0.26em 0.52em;
+  clip-path: polygon(3% 0, 100% 0, 93% 100%, 0 100%);
+  background: linear-gradient(
+    105deg,
+    var(--accent) 5%,
+    #0b1433ec 5.4%,
+    #101932b0
+  );
+  border-bottom: 0.08em solid var(--accent);
+}
+#skipMovie small {
+  right: max(6%, env(safe-area-inset-right));
+  font-size: 2.8vh;
+  bottom: 8%;
+  letter-spacing: 0.04em;
+}
+#showUltimate {
+  position: relative;
+}
+#showUltimate small {
+  position: absolute;
+  bottom: -13%;
+  left: 50%;
+  transform: translateX(-50%);
+  font:
+    italic 900 2.42dvh Montserrat,
+    sans-serif;
+  color: #161c42;
+  background: linear-gradient(#fff7ac, #ffc220);
+  border-radius: 1.7dvh;
+  padding: 0.3dvh 1.7dvh;
+  box-shadow: 0 0.5dvh 1dvh #100928aa;
+}
+#special.fullPower {
+  box-shadow:
+    0 0 2vh #ffe58a,
+    0 0 4vh #ff4274,
+    inset 0 0 2vh #fff;
+}
+#pauseMenu #moves p {
+  margin: 1.12dvh 0;
+  font-size: min(2.72dvh, 1.64vw);
+}

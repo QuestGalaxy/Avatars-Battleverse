@@ -1,0 +1,13 @@
+* text=auto
+*.blend binary
+*.glb binary
+*.png binary
+*.wav binary
+*.webp binary
+*.jpg binary
+*.sh text eol=lf
+src/baked.ts linguist-generated=true
+src/expressions.ts linguist-generated=true
+src/cast.ts linguist-generated=true
+src/warden.json linguist-generated=true
+src/platformData.ts linguist-generated=true

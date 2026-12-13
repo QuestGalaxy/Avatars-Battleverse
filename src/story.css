@@ -1,0 +1,483 @@
+body[data-page="home"] #sky {
+  background-image: var(--homeStory);
+}
+#lobby #menu {
+  top: 15%;
+  width: 36%;
+  grid-template-columns: 1fr 1fr;
+  gap: 2dvh 1vw;
+}
+#menu .brand,
+#menu .links,
+#menu #story {
+  grid-column: 1/-1;
+  margin: 0;
+}
+#menu .brand {
+  width: 91%;
+}
+#menu #story {
+  width: 96%;
+  font-size: 6.7dvh;
+  height: 13dvh;
+  display: flex;
+  justify-content: space-evenly;
+  align-items: center;
+  margin-bottom: 1.6dvh;
+}
+#story small {
+  font-size: 2.65dvh;
+}
+#menu #battle,
+#lobby #menu #arcade {
+  margin: 0;
+  height: 9.4dvh;
+  width: 95%;
+  font-size: min(3.45dvh, 1.58vw);
+  padding: 0;
+}
+#menu #battle {
+  background: linear-gradient(#36ddff, #1684ee);
+  border-color: #afffff;
+  box-shadow:
+    inset 0 0 1dvh #fff,
+    0 0.65dvh #174789;
+  color: white;
+  text-shadow: 0 0.28dvh #15366f;
+}
+#menu .links {
+  grid-row: 4;
+}
+#atlas,
+#journey {
+  color: white;
+  position: fixed;
+  margin: auto;
+  inset: 0;
+  max-height: none;
+  max-width: none;
+  width: 100vw;
+  height: 100dvh;
+  font:
+    italic 900 3dvh Montserrat,
+    Arial,
+    sans-serif;
+  text-shadow: 0 0.4dvh 0.8dvh #0a1039;
+  box-sizing: border-box;
+}
+#atlas {
+  padding: 3dvh max(4vw, env(safe-area-inset-left), env(safe-area-inset-right));
+  border: 0;
+  border-radius: 0;
+  background:
+    linear-gradient(100deg, #090d35e8, #14134755 48%, #090c2aee),
+    var(--land) center/cover;
+  overscroll-behavior: contain;
+}
+#atlas::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: #101331;
+}
+#atlas button,
+#journey button {
+  font: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  text-shadow: inherit;
+  border: 1px solid #cce7ff80;
+  box-shadow:
+    inset 0 0.4dvh 1dvh #fff2,
+    0 0.65dvh 1dvh #03082370;
+  background: linear-gradient(#344177ef, #111836fa);
+  border-radius: 3dvh;
+  min-height: 8dvh;
+  width: auto;
+  margin: 0;
+  padding: 0.7dvh 2.6dvh;
+}
+#atlas button:active,
+#journey button:active {
+  filter: brightness(1.4);
+  scale: 0.96;
+}
+#atlas button:disabled {
+  opacity: 0.51;
+}
+#atlas header,
+#atlas nav,
+#atlas section,
+#atlas footer,
+.portraits,
+.skillset,
+#paths {
+  display: flex;
+  align-items: center;
+  gap: 1.6dvh;
+}
+#atlas header {
+  height: 10dvh;
+}
+#atlas h1,
+#atlas h2,
+#summary h2 {
+  font-size: min(5.3dvh, 3.3vw);
+  margin: 0;
+  line-height: 1.08;
+}
+#atlas header div {
+  margin-left: auto;
+  color: #ffeab2;
+}
+#atlas #leave {
+  font-size: 6dvh;
+  border-radius: 50%;
+  width: 9dvh;
+  height: 9dvh;
+}
+#atlas nav {
+  height: 13dvh;
+}
+#atlas nav button {
+  min-width: 12vw;
+}
+#atlas [aria-pressed="true"] {
+  color: #fff4aa;
+  border-color: #fff6b7;
+  box-shadow:
+    0 0 1.55dvh #ffb000,
+    inset 0 0 1.8dvh #ffb83799;
+}
+#atlas section {
+  height: 61dvh;
+}
+.constellation {
+  width: 64%;
+  height: 100%;
+  position: relative;
+}
+.constellation svg {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 0 4px #3cf);
+}
+#atlas .constellation button {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border: solid 0.55dvh #9defff;
+  border-radius: 50%;
+  background:
+    linear-gradient(#11225347, #0d163990),
+    var(--sky) center/cover;
+  width: min(11dvh, 6.5vw);
+  height: min(11dvh, 6.5vw);
+  padding: 0;
+  box-shadow:
+    inset 0 0 1dvh #fff9,
+    0 0 2dvh #27c6ff;
+  transition: filter 0.15s;
+}
+#atlas .constellation .sealed {
+  filter: saturate(0.25) brightness(0.7);
+}
+#atlas .constellation [aria-pressed="true"] {
+  filter: none;
+  border-color: #ffee94;
+  box-shadow:
+    0 0 2dvh #ffcf40,
+    0 0 0 0.65dvh #ffa82a;
+  z-index: 1;
+}
+#atlas article,
+.rack,
+#summary {
+  padding: 3dvh;
+  background: linear-gradient(130deg, #182456ec, #0d0d30f7);
+  border: 1px solid #cdeaff90;
+  border-radius: 4dvh;
+  box-shadow: 0 1.4dvh 4dvh #050a3566;
+}
+#atlas article {
+  width: 36%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+#atlas article small,
+#atlas strong,
+#summary small {
+  color: var(--tone, #78f5ff);
+  font-size: 2.63dvh;
+}
+#atlas article h2 {
+  font-size: min(4.3dvh, 2.68vw);
+}
+#atlas p,
+#summary p {
+  font:
+    600 min(3dvh, 1.7vw)/1.3 Arial,
+    sans-serif;
+  color: #f5f8ff;
+  margin: 0.8dvh 0;
+}
+#paths button {
+  flex: 1;
+  font-size: 2.6dvh;
+  padding: 0.3dvh;
+  min-height: 6.6dvh;
+}
+#atlas .sun,
+#journey .sun {
+  color: #181437;
+  background: linear-gradient(#fff395, #ffc70a 60%, #ffaa05);
+  border-color: #fff7ac;
+  box-shadow:
+    0 0.7dvh #dc7805,
+    inset 0 0 1dvh #fff;
+  text-shadow: none;
+  font-size: 3.6dvh;
+}
+#atlas footer {
+  height: 10dvh;
+  justify-content: end;
+  color: #ffeca8;
+  font-size: 2.52dvh;
+}
+.rack {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  align-content: space-evenly;
+}
+.portraits button,
+.skillset button {
+  flex: 1;
+}
+#atlas .portraits button {
+  padding: 0.6dvh;
+  font-size: 2.53dvh;
+}
+.portraits img {
+  height: 8dvh;
+  border-radius: 50%;
+  margin-right: 0.6dvh;
+}
+.skillset button {
+  flex-direction: column;
+}
+.skillset progress {
+  max-width: 18vw;
+  accent-color: #61edff;
+}
+.inSaga #lobby {
+  display: none;
+}
+#journey {
+  inset: 0;
+  padding: 0;
+  pointer-events: none;
+}
+#journey button {
+  pointer-events: auto;
+}
+#journey #camp,
+#life,
+#goal,
+#sHint,
+#powers,
+#film,
+#summary,
+#line,
+#fast {
+  position: absolute;
+}
+#camp {
+  top: 4%;
+  right: max(3vw, env(safe-area-inset-right));
+}
+#life,
+#goal {
+  top: 3.5%;
+  background: #0b103add;
+  border: 1px solid #73eaff;
+  border-radius: 4dvh;
+  padding: 0.9dvh 2.5dvh;
+}
+#life {
+  left: max(3vw, env(safe-area-inset-left));
+  display: flex;
+  align-items: center;
+  gap: 1dvh;
+}
+#life img {
+  width: 10dvh;
+  border-radius: 50%;
+  margin-left: -2dvh;
+}
+#life meter {
+  display: block;
+  height: 3dvh;
+  width: 15vw;
+  accent-color: #3cfcdf;
+}
+#goal,
+#sHint,
+#line {
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+}
+#goal {
+  color: #ffe895;
+  border-color: #ffe298;
+  white-space: nowrap;
+  font-size: min(3dvh, 1.8vw);
+}
+#goal small {
+  display: block;
+  color: #fff;
+}
+#sHint {
+  bottom: 11%;
+  max-width: 40vw;
+  color: #fff5ad;
+  font-size: 2.75dvh;
+  background: #151237ce;
+  border-radius: 3dvh;
+  padding: 1dvh 2dvh;
+}
+#sHint:empty {
+  display: none;
+}
+#powers {
+  top: 18%;
+  left: 4%;
+  color: #fff5ad;
+}
+#film {
+  inset: 0;
+  border-block: 7dvh solid #070a1c;
+  background: linear-gradient(transparent 67%, #070a1cde);
+}
+#journey #fast {
+  right: 5%;
+  top: 4%;
+  font-size: 2.6dvh;
+}
+#line {
+  bottom: 3%;
+  width: 80%;
+}
+#summary {
+  right: 5%;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 42%;
+  padding: 5dvh;
+}
+#summary p {
+  margin: 3dvh 0;
+}
+#summary button {
+  margin-block: 1dvh;
+}
+@media (prefers-reduced-motion: reduce) {
+  #atlas .constellation button {
+    transition: none;
+  }
+}
+#journey #goal {
+  --fill: linear-gradient(90deg, #23bcff, #56ffe0);
+  width: min(38vw, 67dvh);
+  border-radius: 3dvh;
+  border-color: #87e9ff;
+  background: linear-gradient(145deg, #132c5bf7, #100e33ed);
+  box-shadow: 0 0.65dvh 1.6dvh #0b093a66;
+  padding: 1.25dvh 2.6dvh;
+}
+#journey #goal.boss {
+  --fill: linear-gradient(90deg, #ff377e, #ffa16b);
+  border-color: #ff9d97;
+}
+#goal #routeName {
+  color: #b9f5ff;
+  font-size: min(2.7dvh, 1.54vw);
+}
+#goal.boss #routeName {
+  color: #ffd4b5;
+}
+#goal #task {
+  display: block;
+  color: white;
+  font-size: min(3.6dvh, 1.92vw);
+  line-height: 1.35;
+}
+#distance {
+  display: block;
+  appearance: none;
+  border: 0;
+  width: 100%;
+  height: 1.1dvh;
+  margin-top: 0.6dvh;
+  background: #425382;
+  overflow: clip;
+  border-radius: 3dvh;
+}
+#distance::-webkit-progress-bar {
+  background: transparent;
+}
+#distance::-webkit-progress-value {
+  background: var(--fill);
+  border-radius: 3dvh;
+}
+#distance::-moz-progress-bar {
+  background: var(--fill);
+  border-radius: 3dvh;
+}
+#atlas #paths button[aria-current] {
+  border-color: #57ffe7;
+  color: #82ffef;
+  background: #0b4861;
+}
+#atlas #paths button {
+  min-height: 8.7dvh;
+}
+#atlas #paths button:disabled {
+  opacity: 0.47;
+}
+#journey #life meter::-webkit-meter-optimum-value {
+  background: #56f7ac;
+}
+#journey #life meter + meter::-webkit-meter-optimum-value {
+  background: #ffe544;
+}
+
+main.expedition > :not(.action):not(#pad) {
+  display: none !important;
+}
+main.expedition .action,
+main.expedition #pad {
+  min-width: 44px;
+  min-height: 44px;
+}
+main.expedition {
+  pointer-events: none;
+}
+main.expedition :is(.action, #pad) {
+  pointer-events: auto;
+}
+main.expedition #special em {
+  display: none;
+}
+#journey #camp {
+  min-height: 44px;
+  min-width: 44px;
+}
+#journey #goal {
+  max-width: 43vw;
+  white-space: normal;
+  text-wrap: balance;
+}
