@@ -30,6 +30,8 @@ import "./style.css";
 
 import { Duel, styles } from "./duel";
 import "./lobby.css";
+import "./title.css";
+import { title, prepareTitle, leaveTitle } from "./title";
 import "./combat.css";
 import "./tour.css";
 import "./lab.css";
@@ -457,6 +459,7 @@ function showPage(next: Page) {
   skyLight(0);
   $("#outcome").hidden = true;
   lag = 0;
+  if (page === "splash" && next !== "splash") leaveTitle();
   page = next;
   since = 0;
   document.body.dataset.page = page;
@@ -510,9 +513,10 @@ async function choose(i: number, next: Page) {
       $<HTMLImageElement>(sel + " img").src = "/" + name + "-face.webp";
     }
     showPage(next);
-    if (next === "home") {
+    if (next === "home" || next === "splash") {
+      if (next === "splash") costume(current.model, 0);
       const other = await getHero(i === 1 ? 0 : 1);
-      if (mine === ticket && page === "home") {
+      if (mine === ticket && page === next) {
         partner = other;
         costume(partner.model, 0);
         partner.model.enabled = true;
@@ -2309,26 +2313,21 @@ addEventListener("pointermove", (e) => {
 for (const event of ["pointerup", "pointercancel"])
   addEventListener(event, () => (orbitPointer = -1));
 function showcase(dt: number) {
+  if (page === "splash")
+    return title(dt, current, partner, podium, shadows, quality);
   const motion = !matchMedia("(prefers-reduced-motion: reduce)").matches;
   clock += motion ? dt : 0;
   since += dt;
-  const opening = page === "splash",
-    homePage = page === "home",
+  const homePage = page === "home",
     aspect = innerWidth / innerHeight;
-  const h = opening
-    ? Math.max(2.5, 4.66 / aspect)
-    : homePage
-      ? Math.max(2.72, 5.02 / aspect)
-      : 3.04;
-  const x =
-    2 * h * aspect * ((opening ? 0.725 : homePage ? 0.543 : 0.284) - 0.5);
-  const pitch = opening ? 0 : 8 + 0.65 * Math.sin(clock * 0.64);
+  const h = homePage ? Math.max(2.72, 5.02 / aspect) : 3.04;
+  const x = 2 * h * aspect * ((homePage ? 0.543 : 0.284) - 0.5);
+  const pitch = 8 + 0.65 * Math.sin(clock * 0.64);
   cam.camera!.orthoHeight = h;
   cam.setEulerAngles(-pitch, 0, 0);
   cam.setPosition(
     0,
-    h * (opening ? 0.82 : homePage ? 0.72 : 0.594) +
-      30 * Math.sin((pitch * Math.PI) / 180),
+    h * (homePage ? 0.72 : 0.594) + 30 * Math.sin((pitch * Math.PI) / 180),
     30 * Math.cos((pitch * Math.PI) / 180),
   );
   idle.hero = choice;
@@ -2337,8 +2336,8 @@ function showcase(dt: number) {
   idle.preview = motion && page === "selectHero" && since < 1.12 ? "taunt" : "";
   idle.phase = since / 1.12;
   idle.punch = homePage ? 0.016 : -1;
-  idle.storm = opening ? 0.721 : -1;
-  idle.dir = idle.face = opening ? -1 : 1;
+  idle.storm = -1;
+  idle.dir = idle.face = 1;
   const turn = motion
     ? Math.sin(clock * 1.4) * 4 -
       24 * Math.exp(-since * 8) +
@@ -2346,12 +2345,8 @@ function showcase(dt: number) {
         ? 360 * smooth(clamp((since - 2.2) / 3.1)) + orbitAngle
         : 0)
     : 0;
-  current.animate(idle, true, (opening ? -26 : homePage ? 19 : 21) + turn);
-  current.model.setPosition(
-    x,
-    opening ? 0.14 + 0.09 * Math.sin(clock * 3) : 0,
-    0,
-  );
+  current.animate(idle, true, (homePage ? 19 : 21) + turn);
+  current.model.setPosition(x, 0, 0);
   const both = homePage && partner !== current;
   if (both) {
     sidekick.t = clock + 0.42;
@@ -2376,7 +2371,7 @@ function showcase(dt: number) {
   }
   light(1.22 + 0.26 * Math.sin(clock * 4));
   effects(idle, 0, 0, h, quality, true);
-  lobbyFX(clock, x, h, opening, homePage, colors[choice]);
+  lobbyFX(clock, x, h, homePage, colors[choice]);
 }
 
 addEventListener("click", () => audio.unlock(), { capture: true });
@@ -3289,8 +3284,13 @@ app.on("update", (dt: number) => {
   last = now;
 });
 size();
+if (page === "splash") prepareTitle();
 await choose(
-  inspect ? Math.max(0, names.indexOf(params.get("hero") || "")) : selected,
+  inspect
+    ? Math.max(0, names.indexOf(params.get("hero") || ""))
+    : page === "splash"
+      ? 0
+      : selected,
   page,
 );
 if (params.get("play") === "1" && !inspect) startRound();

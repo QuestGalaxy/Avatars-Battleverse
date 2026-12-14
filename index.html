@@ -344,11 +344,20 @@
     </svg>
 
     <div id="stats" hidden></div>
-    <button id="rotate">
-      <img src="/logo.webp" alt="Avatars Battleverse" /><span
-        >↻ &nbsp; Tap for landscape</span
-      >
+    <button id="rotate" aria-label="Rotate your phone or tap for landscape">
+      <img class="brand" src="/logo.webp" alt="Avatars Battleverse">
+      <i class="deviceDemo" aria-hidden="true">
+        <i class="ghostPhone"></i>
+        <i class="goldPhone"></i>
+        <svg viewBox="0 0 300 300" fill="none">
+          <path d="M77 33 Q198 -13 252 79" stroke="#55faff" stroke-width="5" stroke-linecap="round"/>
+          <path d="M77 33 Q198 -13 252 79" stroke="white" stroke-width="2"/>
+          <path d="M225 68 L260 96 264 53 250 72Z" fill="#92ffff" stroke="white" stroke-width="2"/>
+        </svg>
+      </i>
+      <strong>ROTATE YOUR PHONE</strong><b>Tap for landscape</b>
     </button>
+    <button id="titleMotion" aria-label="Pause animation">Ⅱ</button>
     <div id="hint" role="status" hidden></div>
     <div id="loading">
       <img src="/logo.webp" alt="Avatars Battleverse" /><i></i>

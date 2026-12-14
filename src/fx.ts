@@ -592,46 +592,17 @@ export function lobbyFX(
   time: number,
   x: number,
   h: number,
-  opening: boolean,
   home: boolean,
   color: string,
 ) {
   const u = fx.height / (2 * h);
-  const y = fx.height * (opening ? 0.91 : home ? 0.86 : 0.797);
+  const y = fx.height * (home ? 0.86 : 0.797);
   c = back;
   c.setTransform(u, 0, 0, -u, fx.width / 2 + u * x, y);
   c.globalCompositeOperation = "lighter";
   const seed = Math.floor(time * 19);
   flare(0, 3.34, 2.44, 0, 0.59);
   if (home) flare(2.31, 2.74, 1.78, 1, 0.77);
-  if (opening) {
-    for (let i = 0; i < 4; i++)
-      arc(
-        (t) => {
-          const b = t * 2 * PI;
-          return [
-            -0.21 + 2.43 * sin(b) ** 3,
-            2.46 +
-              0.152 *
-                (13 * cos(b) - 5 * cos(2 * b) - 2 * cos(3 * b) - cos(4 * b)),
-          ];
-        },
-        140,
-        0.016,
-        seed + i,
-        0.069,
-      );
-    for (let j = 0; j < 41; j++) {
-      const b = j * 2.4,
-        R = 2.56 + ((j * 5.728 - ((time * 3) % 1)) % 2.7);
-      c.beginPath();
-      c.moveTo(R * cos(b), 2.2 + R * sin(b));
-      c.lineTo(R * 2 * cos(b), 2.2 + R * 2 * sin(b));
-      c.strokeStyle = "#a3ecff33";
-      c.lineWidth = 0.006 + (j % 4) * 0.004;
-      c.stroke();
-    }
-  }
   if (Math.sin(time * 4) > -0.64) {
     for (let j = 0; j < 2; j++)
       arc(
