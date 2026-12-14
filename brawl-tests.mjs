@@ -750,3 +750,58 @@ for (let id = 0; id < 5; id++) {
     assert.ok(f.signatureTime < 0.54);
   });
 }
+
+import { drive, releaseSeat, vector } from "./src/party.ts";
+import { frameParty, frameBattle as singleFrame } from "./src/framing.ts";
+test("Couch seats keep duplicate hero picks, independent controls and bot boundaries", () => {
+  const seats = [3, 3, 1, 2].map((hero, i) => ({ hero, device: i - 1 }));
+  const q = new Brawl({
+    hero: 3,
+    mode: 1,
+    count: 8,
+    arena: 0,
+    level: 1,
+    live: false,
+    party: { seats, points: [0, 0, 0, 0], cup: false, round: 1 },
+  });
+  assert.deepEqual(
+    q.fighters.slice(0, 4).map((f) => f.hero),
+    [3, 3, 1, 2],
+  );
+  assert.equal(q.side(0), q.side(2));
+  assert.notEqual(q.side(0), q.side(1));
+  q.countdown = 0;
+  q.brains[1].axis = -1;
+  q.brains[2].axis = 0.7;
+  q.brains[3].axis = -0.6;
+  for (let i = 0; i < 24; i++) q.tick(1);
+  assert.deepEqual(
+    q.fighters.slice(0, 4).map((f) => f.stick),
+    [1, -1, 0.7, -0.6],
+  );
+  drive(q.fighters[1], 0, true);
+  assert.ok(q.fighters[1].jumpHeld);
+  assert.ok(!q.player.jumpHeld);
+  releaseSeat(q.fighters[1]);
+  assert.ok(!q.fighters[1].jumpHeld);
+  assert.equal(q.player.stick, 1);
+});
+test("Analog deadzone rescales and clamps diagonals", () => {
+  assert.deepEqual(vector(0.05, 0.08, 0.18), [0, 0]);
+  assert.deepEqual(vector(1, 0, 0.18), [1, 0]);
+  assert.ok(Math.abs(Math.hypot(...vector(1, 1, 0.18)) - 1) < 1e-8);
+});
+test("Party framing keeps separated humans visible on all screen ratios", () => {
+  const q = game(0, 8);
+  const humans = q.fighters.slice(0, 4);
+  humans[0].x = -43;
+  humans[1].x = 46;
+  humans[2].y = 24;
+  for (const r of [4 / 3, 16 / 10, 16 / 9, 21 / 9]) {
+    const f = frameParty(humans, r, singleFrame(q.player, q.fighters, r));
+    for (const actor of humans) {
+      assert.ok(Math.abs(f.x - actor.x) + 1.6 < f.height * r);
+      assert.ok(Math.abs(f.y - actor.y - 1.7) + 1.7 < f.height);
+    }
+  }
+});

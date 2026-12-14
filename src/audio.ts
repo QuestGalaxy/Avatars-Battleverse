@@ -40,6 +40,12 @@ export function speak(key: string) {
 let ac: AudioContext | undefined;
 let master: DynamicsCompressorNode,
   duckUntil = 0;
+let output: GainNode | undefined,
+  volume = 1;
+export function setVolume(v: number) {
+  volume = Math.max(0, Math.min(v, 1));
+  if (output && ac) output.gain.setTargetAtTime(volume, ac.currentTime, 0.02);
+}
 export let enabled = true;
 export function toggle() {
   enabled = !enabled;
@@ -60,7 +66,9 @@ export function unlock() {
       master.ratio.value = 5;
       master.attack.value = 0.004;
       master.release.value = 0.16;
-      master.connect(ac.destination);
+      output = ac.createGain();
+      output.gain.value = volume;
+      master.connect(output).connect(ac.destination);
     }
     if (!bank && !loading) {
       loading = true;

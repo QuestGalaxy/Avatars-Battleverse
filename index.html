@@ -21,7 +21,7 @@
   <body>
     <div id="sky"></div>
     <canvas id="game"></canvas><canvas id="fx"></canvas>
-    <main hidden>
+    <main id="mainHud" hidden>
       <div id="lab" hidden><button id="showLink" aria-label="Combo demo">▶ Watch</button>
        <button id="drill" aria-label="Next combo"><span id="lesson"></span><span id="resultLab" aria-live="polite"></span>
        <span id="recipe"><b>Hit</b> › <b id="cmd"></b> › <b>Hit</b></span></button>
@@ -107,8 +107,8 @@
       /><output></output><a href="/">Arena</a>
     </aside>
     <dialog id="pauseMenu" aria-label="Settings">
-      <h2>VOLT</h2>
-      <section id="moves" hidden>
+      <h2>VOLT</h2><p id="reconnect" role="alert" hidden></p>
+      <section id="moves" hidden><div id="bindings"></div>
         <h3>MOVES</h3>
         <p><b>Block at the last moment → hit</b> Perfect counter</p>
         <p><b>Hit → back + shield</b> Retreat</p>
@@ -129,7 +129,7 @@
         <p id="trait"></p>
         <p>Battle · Hold ↑ at the wall to run. Jump to kick off. After a light hit, forward + shield cancels into a dash. Jump after a vertical throw to chase.</p><button id="arrange">Move controls</button><button id="sensitivity" type="button">Sensitivity · Normal</button>
       </section>
-      <button id="resume">Resume</button
+      <button id="configure">Controls &amp; graphics</button><button id="resume">Resume</button
       ><button id="restart">Restart</button
       ><button id="sound">Sound on</button><button id="full">Fullscreen</button
       ><button id="fps">Performance off</button>
@@ -142,7 +142,7 @@
           <span>START</span> <svg><use href="#go" /></svg>
         </button>
       </div>
-      <div id="home" hidden>
+      <div id="home" hidden><div id="deviceBar"></div>
         <button class="profile" id="profile" aria-label="Choose hero">
           <img src="/volt-face.webp" alt="" /><span>VOLT</span
           ><small>Duel · Normal</small>
@@ -216,11 +216,36 @@
       <button id="advance"></button><button id="exitCup">Back</button>
     </dialog>
     <div id="versus" hidden></div>
+<dialog id="station" class="console" aria-labelledby="stationTitle">
+<header><h2 id="stationTitle">CONTROL ROOM</h2><button id="stationDone" aria-label="Close">Done</button></header>
+<section>
+<div><h3>Keyboard &amp; gamepad</h3><small id="bindNote" role="status"></small><div id="assign"></div></div>
+<div><h3>Display &amp; input</h3>
+<label>Graphics<select id="quality"><option value="0">Adaptive</option><option value="1">Performance</option><option value="2">High</option><option value="3">Ultra</option></select></label>
+<label>Camera shake<select id="shake"><option value="0">Off</option><option value="1">On</option></select></label>
+<label>Stick deadzone<select id="dead"><option value="8">8%</option><option value="12">12%</option><option value="18">18%</option><option value="25">25%</option><option value="35">35%</option></select></label>
+<label>Volume<select id="volume"><option value="0">Mute</option><option value="25">25%</option><option value="50">50%</option><option value="75">75%</option><option value="100">100%</option></select></label>
+<label>Pad vibration<input id="rumble" type="checkbox"></label>
+<h3>Touch controls</h3>
+<label>Movement<select id="hand"><option value="0">Left hand</option><option value="1">Right hand</option></select></label>
+<label>Button size<select id="scale"><option value="75">Small</option><option value="90">Medium</option><option value="100">Default</option><option value="110">Large</option></select></label>
+<label>Opacity<select id="opacity"><option value="45">45%</option><option value="65">65%</option><option value="85">85%</option><option value="100">100%</option></select></label>
+<button id="resetKeys">Restore defaults</button>
+</div></section></dialog>
+<dialog id="join" class="console" aria-labelledby="joinTitle">
+<header><button id="joinBack" aria-label="Close">‹ Back</button><h2 id="joinTitle">COUCH BATTLE</h2><strong id="partyStatus"></strong></header>
+<p>Press any pad button to join. ◀ ▶ or A / D to choose. Select to leave. Start to fight.</p>
+<div id="seats"></div>
+<footer><button id="addKeys">+ Keyboard</button>
+<label>Mode<select id="partyMode"><option value="0">Last Standing</option><option value="1">Team Battle</option><option value="2">KO Rush</option><option value="3">Mayhem</option><option value="4">Giant Battle</option><option value="5">King of the Hill</option><option value="6">Sudden Death</option><option value="cup">Couch Cup · 3 rounds</option></select></label>
+<label>Fighters<select id="partyCount"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label>
+<button id="partyStart">FIGHT ›</button></footer>
+</dialog>
 <dialog id="layout" aria-label="Move controls"><div id="placements"></div><header>DRAG CONTROLS<button id="layoutReset">Default</button><button id="layoutClose">Cancel</button><button id="layoutSave">Save</button></header></dialog>
 <dialog id="scout" aria-labelledby="scoutTitle"><header><strong id="scoutTitle"></strong><button id="scoutClose">Done</button></header><canvas width="1000" height="400" id="routeView"></canvas><p id="scoutHint"></p></dialog>
 <dialog id="career"></dialog>
     <dialog id="match" aria-labelledby="matchTitle">
-      <header><button id="matchBack" aria-label="Back">‹</button><h2 id="matchTitle">BATTLE</h2><button id="wire" type="button">Online</button><button id="collection" type="button">★ Mastery</button><span id="matchSize"></span></header>
+      <div id="previewHero" hidden></div><header><button id="matchBack" aria-label="Back">‹</button><h2 id="matchTitle">BATTLE</h2><button id="couch" title="2–4 local players with gamepads" type="button">Couch</button><button id="wire" type="button">Online</button><button id="collection" type="button">★ Mastery</button><span id="matchSize"></span></header>
       <section id="multiplayer" hidden>
   <h3>ONLINE BATTLE</h3><p>Playing as <b id="onlineHero"></b>. Switch to Local to change hero. Invite friends or compete in Ranked 1v1.</p>
   <button id="hostRoom">Create room</button><button id="ranked">Ranked 1v1</button>

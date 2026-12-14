@@ -148,22 +148,53 @@ export function recap(q: Brawl, names: string[]) {
     " falls";
 }
 export function controls() {
-  const ids = ["pad", "jump", "strike", "guard", "special"],
-    key = "battle-controls-7";
+  const ids = ["pad", "jump", "strike", "guard", "special"];
+  let key = "battle-controls-7";
   const dialog = $("layout") as HTMLDialogElement;
   const board = $("placements");
   let saved: Record<string, number[]> = {};
-  try {
-    saved = JSON.parse(localStorage.getItem(key) || "{}") ?? {};
-  } catch {}
-  const apply = () =>
-    ids.forEach((id) => {
-      const el = $(id),
-        p = saved[id];
-      for (const [i, k] of ["left", "top"].entries())
-        if (p) el.style.setProperty(k, p[i] + "%", "important");
-        else el.style.removeProperty(k);
+  function apply() {
+    const mirror = document.documentElement.dataset.hand === "1";
+    key =
+      "battle-controls-7" +
+      (Math.min(innerWidth, innerHeight) >= 620
+        ? innerWidth / innerHeight < 1.5
+          ? "-tablet"
+          : "-wide"
+        : "") +
+      (mirror ? "-right" : "");
+    try {
+      saved = JSON.parse(localStorage.getItem(key) || "{}") ?? {};
+    } catch {
+      saved = {};
+    }
+    ids.forEach((id, i) => {
+      const el = $(id);
+      el.style.removeProperty("left");
+      el.style.removeProperty("top");
+      const point =
+        saved[id] ??
+        (mirror
+          ? [
+              [89, 77],
+              [11, 55],
+              [10, 78],
+              [23, 63],
+              [24, 84],
+            ][i]
+          : undefined);
+      if (!point) return;
+      const margin = el.offsetWidth / 2 + 6;
+      for (const [j, k] of ["left", "top"].entries())
+        el.style.setProperty(
+          k,
+          "clamp(" + margin + "px," + point[j] + "%,100% - " + margin + "px)",
+          "important",
+        );
     });
+  }
+  window.addEventListener("resize", apply);
+  window.addEventListener("layoutchange", apply);
   apply();
   $("arrange").onclick = () => {
     const draft = structuredClone(saved);
@@ -231,10 +262,10 @@ export function controls() {
     });
     function finish(next: typeof draft) {
       saved = next;
-      apply();
       try {
         localStorage.setItem(key, JSON.stringify(next));
       } catch {}
+      apply();
       dialog.close();
     }
     $("layoutReset").onclick = () => finish({});

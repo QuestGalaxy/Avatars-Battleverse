@@ -34,7 +34,7 @@ varying vec3 P;
 uniform vec3 tint;
 uniform vec4 surface;uniform float localRim;
 uniform float island;uniform float flow;uniform float breeze;
-uniform float power;
+uniform float power;uniform float ultra;
 uniform vec3 skyLight;
 uniform vec3 stageFlash;
 float hash(vec3 v){
@@ -127,6 +127,15 @@ c=mix(c,tint*1.14,glow);
  if(tint.r>.65&&tint.g<.4&&tint.b>.18&&glow==0.)c+=vec3(.12,.025,.011)*max(0.,-l);
  float facing=clamp(n.z,0.,1.);
  float fres=pow(1.-facing,3.);
+ if(ultra>.5){
+   // Filter subpixel fabric at a distance to avoid shimmering on moving rigs.
+   vec2 weave=vec2(P.x+P.z,P.y)*310.;
+   float vis=1.-smoothstep(.7,3.,length(fwidth(weave)));
+   c+=silk*vis*vec3(.09,.12,.16)*sin(weave.x)*cos(weave.y);
+   vec3 kicker=normalize(vec3(-.64+.15*sin(breeze*.82),.58,.47));
+   c+=vec3(.37,.66,1.)*(.075+metal*.34+lens*.32)*pow(max(dot(R,kicker),0.),48.);
+   c+=(.13+.15*silk)*fres*mix(skyLight,vec3(.98,.54,.32),max(n.x,0.));
+ }
  // A cool edge on the shaded side and warm overhead bounce separate overlapping rigs.
  c+=fres*mix(vec3(.022,.089,.135),vec3(.14,.06,.027),smoothstep(-.6,.7,n.x))*(.53+.47*ao);
  c+=max(n.y,0.)*vec3(.036,.023,.012)*(.35+silk);
@@ -195,7 +204,23 @@ cam.addComponent("camera", {
   orthoHeight: 2.45,
   clearColor: new pc.Color(0, 0, 0, 0),
 });
-export function resize(dpr = 1.5) {
+export function resize(dpr = 1.5, ultra = false) {
+  app.graphicsDevice.scope.resolve("ultra").setValue(ultra ? 1 : 0);
+  if (ultra) {
+    // Supersample standard displays, with a 4K pixel budget on high DPI panels.
+    const factor = Math.min(
+      Math.max(1.5, devicePixelRatio),
+      dpr,
+      Math.sqrt(8294400 / (innerWidth * innerHeight)),
+      app.graphicsDevice.maxTextureSize / Math.max(innerWidth, innerHeight),
+    );
+    if (innerWidth && innerHeight)
+      app.graphicsDevice.setResolution(
+        Math.floor(innerWidth * factor),
+        Math.floor(innerHeight * factor),
+      );
+    return;
+  }
   app.graphicsDevice.maxPixelRatio = Math.min(devicePixelRatio, dpr);
   app.graphicsDevice.resizeCanvas(innerWidth, innerHeight);
 }

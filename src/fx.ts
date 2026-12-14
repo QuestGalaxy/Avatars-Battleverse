@@ -70,7 +70,14 @@ export function effects(
 ) {
   const w = innerWidth,
     h = innerHeight,
-    r = Math.min(devicePixelRatio, low ? 1 : 1.5);
+    r =
+      document.documentElement.dataset.graphics === "3"
+        ? Math.min(
+            2,
+            Math.max(1.25, devicePixelRatio),
+            Math.sqrt(8294400 / (w * h)),
+          )
+        : Math.min(devicePixelRatio, low ? 1 : 1.5);
   if (fx.width !== Math.floor(w * r) || fx.height !== Math.floor(h * r)) {
     fx.width = w * r;
     fx.height = h * r;

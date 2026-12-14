@@ -93,3 +93,32 @@ export function labelY(
   }
   return best;
 }
+
+// Reserve room for nameplates and the scoreboard even when players split.
+export function frameParty(
+  players: Fighter[],
+  aspect: number,
+  fallback: ReturnType<typeof frameBattle>,
+) {
+  if (players.length < 2) return fallback;
+  let left = Infinity,
+    right = -Infinity,
+    low = Infinity,
+    high = -Infinity;
+  for (const f of players) {
+    const x = f.x + clamp(f.vx * 0.13, -1.6, 1.6);
+    left = Math.min(left, x, f.x);
+    right = Math.max(right, x, f.x);
+    low = Math.min(low, f.y);
+    high = Math.max(high, f.y + 3.4);
+  }
+  return {
+    x: (left + right) / 2,
+    y: (low + high) / 2 + 0.4,
+    height: Math.max(
+      8.4,
+      (right - left + 6) / (1.76 * aspect),
+      (high - low + 3) / 1.42,
+    ),
+  };
+}

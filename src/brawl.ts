@@ -25,6 +25,7 @@ export type Settings = {
   size?: number;
   items?: boolean;
   round?: number;
+  party?: import("./party.ts").Party;
   humans?: number;
   picks?: number[];
   draw?: number[];
@@ -40,8 +41,14 @@ export function lineup({
   round = 0,
   draw,
   picks,
+  party,
   humans,
 }: Settings) {
+  if (party)
+    return Array.from(
+      { length: count },
+      (_, i) => party.seats[i]?.hero ?? (hero + i) % 5,
+    );
   if (
     humans &&
     picks?.length === count &&
@@ -373,7 +380,9 @@ export class Brawl extends Duel {
       if (!f.lives) continue;
       if (f.hitPause > 0) {
         f.hitPause = Math.max(0, f.hitPause - d);
-        if (i < (this.settings.humans ?? 1)) {
+        if (
+          i < (this.settings.party?.seats.length ?? this.settings.humans ?? 1)
+        ) {
           f.stick = i ? this.brains[i].axis : axis;
           if (
             !f.hitPause &&
@@ -393,7 +402,10 @@ export class Brawl extends Duel {
         f.lock = 0.32;
       }
       const brain = this.brains[i];
-      if (i >= (this.settings.humans ?? 1) && !held) {
+      if (
+        i >= (this.settings.party?.seats.length ?? this.settings.humans ?? 1) &&
+        !held
+      ) {
         brain.elapsed = this.elapsed;
         brain.feintLock -= d;
         const tactic = this.tactics[i],

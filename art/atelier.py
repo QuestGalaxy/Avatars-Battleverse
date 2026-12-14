@@ -42,6 +42,25 @@ for index,name in enumerate(['volt','fury','aero','ion','blaze']):
   for j in range(6):
    a=tau*j/6
    cord([(side*(1.044+.239*cos(a+t)),1.138+.236*sin(a+t),.498) for t in [0,.21,.42,.63]],'Elbow'+k,metal,.012)
+  # Small bevels catch the moving studio light in a hero close-up.
+  if name=='volt':
+   yaw=side*.208
+   def bezel(a,r):
+    x,z=r*cos(a),.191
+    return (side*.556+x*cos(yaw)+z*sin(yaw),2.245+r*sin(a),1.035+z*cos(yaw)-x*sin(yaw))
+   for j in range(8):
+    cord([bezel(tau*(j+.16+.064*t)/8,.425) for t in range(9)],'Head','gold' if j%2==0 else 'edge',.007)
+  elif name=='fury':
+   for j in range(14):
+    a=tau*j/14
+    cord([(side*.406+r*cos(a),2.352+r*sin(a),1.495-.64*(r-.17)) for r in (.17,.208)],'Look'+k,'candy',.006)
+   cord([(side*.406+.036*cos(a),2.289+.015*sin(a),1.549) for a in [tau*i/10 for i in range(11)]],'Look'+k,'glint',.006)
+  else:
+   for j in range(4):
+    u=side*(.08+.055*j)
+    cord([(side*.52+u+t,2.266+side*.29*(u+t)-.011*j,1.324-.28*side*(u+t)-.48*u*u) for t in (-.013,.013)],'Look'+k,'glint',.008)
+   for j in range(3):
+    cord([(.259*sin(a)*side,1+.259*cos(a),.664) for a in [j*1.047+.19+.08*t for t in range(9)]],'Chest',metal,.009)
  bm.to_mesh(mesh);bm.free();mesh.update()
  b.context.preferences.filepaths.save_version=0
  b.ops.wm.save_as_mainfile(filepath=str(root/'art'/(name+'-trim.blend')))

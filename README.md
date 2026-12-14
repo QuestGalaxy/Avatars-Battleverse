@@ -8,7 +8,15 @@ A 3D platform fighter built with PlayCanvas, TypeScript and Blender. Pick Volt, 
 
 ## Play
 
-Use landscape mode on mobile. **Battle** puts one local player against up to seven bots. Choose a hero, arena, bot skill and whether to enable arena events. Larger matches reuse heroes with alternate skins. The dedicated server also offers private rooms and ranked duels.
+Use landscape mode on mobile. **Battle** defaults to one player against up to seven bots. Choose a hero, arena, bot skill and whether to enable arena events. Larger matches reuse heroes with alternate skins. The dedicated server also offers private rooms and ranked duels.
+
+### Shared screen
+
+Open **Battle → Couch**. The first player uses the keyboard or the controller that opened Couch. Press a button on each additional standard gamepad, or press Space to add the keyboard. Choose heroes independently with left/right or A/D. Start launches the match. The fighter count includes bots. Team Battle pairs odd and even seats. Couch Cup awards one point per KO and three per win over three matches.
+
+Use the D-pad to navigate, the bottom button to confirm and the right button to go back. Bumpers cycle focus. On the Battle screen the top button opens Couch. During play use the bottom button to jump, left to hit, right for power, right bumper for shield, top to taunt and Start to pause. If a player disconnects, reconnect or press Start on an unused pad to take that seat.
+
+**Settings → Controls & graphics** saves bindings, volume, stick deadzone, rumble, shake and touch preferences locally. Ultra supersamples at up to 8.3 million pixels. Adaptive adjusts resolution during play. Gamepad detection requires HTTPS or localhost and browser support for standard mapping. Rumble depends on the browser and device.
 
 | Mode | Goal |
 | --- | --- |

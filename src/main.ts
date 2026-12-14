@@ -1,7 +1,7 @@
 import { division } from "./league";
 import { stickVector } from "./stick";
 import { prepareDistrict, buildDistrict } from "./district";
-import { frameBattle, labelY } from "./framing";
+import { frameParty, frameBattle, labelY } from "./framing";
 import {
   routes,
   preview as mapPreview,
@@ -35,6 +35,9 @@ import "./tour.css";
 import "./lab.css";
 import * as story from "./story";
 import "./brawl.css";
+import { station, prefs, vibrate } from "./station";
+import { releaseSeat, standings, type Party } from "./party";
+
 import { drawTraits } from "./traits";
 import { finisher } from "./finisher";
 import { highlight, costume, skyLight, flashLight } from "./render";
@@ -93,6 +96,13 @@ const move = (n: number, y = 0) => {
     "translate(" + axis * 52 + "%," + -vertical * 52 + "%)";
 };
 function clear() {
+  if (duel instanceof Brawl && duel.settings.party) {
+    for (const [i] of duel.settings.party.seats.entries()) {
+      releaseSeat(duel.fighters[i]);
+      duel.brains[i].axis = 0;
+    }
+  }
+
   if (duel) duel.player.chargeHeld = duel.player.jumpHeld = false;
   finger = -1;
   move(0);
@@ -148,6 +158,7 @@ avatar.onkeydown = (e) => {
   }
 };
 function pause() {
+  if (dialog.open && $<HTMLButtonElement>("#resume").disabled) return;
   if (inspect || !$("#outcome").hidden || (duel && duel.winner !== null))
     return;
   if (network.battle) {
@@ -176,7 +187,10 @@ function pause() {
       "Ground hit → forward + shield leaves fire. Back special vents overheat.",
     ][choice];
   if (dialog.open) dialog.close();
-  else dialog.showModal();
+  else {
+    dialog.showModal();
+    $("#resume").focus();
+  }
 }
 type Page = "splash" | "home" | "selectHero" | "fight" | "inspect";
 const params = new URLSearchParams(location.search);
@@ -403,13 +417,19 @@ function handleSound(id: number, event: string) {
     ["hit", "heavy", "thunder", "block"].includes(event) &&
     !matchMedia("(prefers-reduced-motion: reduce)").matches
   )
-    navigator.vibrate?.(
-      event === "block"
-        ? 8
-        : event === "hit"
-          ? [9, 18, 8, 11, 14][id]
-          : [24, 24, 32],
-    );
+    if (
+      document.documentElement.dataset.input === "pad" &&
+      !(duel instanceof Brawl && duel.settings.party)
+    )
+      vibrate(-2, event === "heavy" ? 1.8 : 0.65);
+    else if (document.documentElement.dataset.input === "touch")
+      navigator.vibrate?.(
+        event === "block"
+          ? 8
+          : event === "hit"
+            ? [9, 18, 8, 11, 14][id]
+            : [24, 24, 32],
+      );
 }
 function showPage(next: Page) {
   clearBrawl();
@@ -448,6 +468,8 @@ function showPage(next: Page) {
   $("#pauseMenu h2").textContent =
     page === "fight" ? names[choice].toUpperCase() : "SETTINGS";
 
+  if (page === "home" && document.documentElement.dataset.input !== "touch")
+    $("#brawl").focus({ preventScroll: true });
   if (page === "selectHero")
     $("#roster button[aria-pressed=true]")?.focus({ preventScroll: true });
 }
@@ -755,6 +777,14 @@ $("#again").onclick = () => {
       $("#outcome").hidden = true;
       return home();
     }
+    if (duel.settings.party?.cup) {
+      const party = duel.settings.party;
+      if (party.round >= 3) {
+        party.points.fill(0);
+        party.round = 1;
+      } else party.round++;
+      return startBrawl(duel.settings);
+    }
     if (duel.cup) {
       const q = duel;
       const round = q.nextRound ? (q.settings.round ?? 0) + 1 : 0;
@@ -859,6 +889,95 @@ function dropGear() {
   equipped.clear();
 }
 let relicBank: (typeof hero)[] = [];
+const showroom = matchMedia(
+  "(min-width:1150px) and (min-aspect-ratio: 8/5) and (min-height:560px)",
+);
+const displayPose = new Sim();
+let displayActor: typeof current | undefined,
+  requested = -1,
+  previewTime = 0;
+function stopPreview() {
+  requested = -1;
+  if (!displayActor) return;
+  displayActor.model.enabled = false;
+  displayActor = undefined;
+  current.model.enabled = partner.model.enabled = true;
+  shadows[1].enabled = true;
+  $("#sky").style.backgroundImage = "";
+  $("#previewHero").hidden = true;
+}
+function previewHero(id: number) {
+  if (!showroom.matches || !match.open || requested === id) return;
+  requested = id;
+  void getHero(id)
+    .then((actor) => {
+      if (!match.open || requested !== id) return;
+      if (displayActor) displayActor.model.enabled = false;
+      displayActor = actor;
+      displayPose.hero = id;
+      previewTime = 0;
+      $("#previewHero").textContent =
+        names[id].toUpperCase() + " · " + types[id];
+      $("#previewHero").hidden = false;
+    })
+    .catch(() => {
+      requested = -1;
+    });
+}
+function scenery(id: number) {
+  if (showroom.matches && match.open)
+    $("#sky").style.backgroundImage = "url(/" + worlds[id] + ".webp)";
+}
+for (const name of ["hero", "arena"]) {
+  const update = (id: number) =>
+    name === "hero" ? previewHero(id) : scenery(id);
+  const row = $(name === "hero" ? "#pickHero" : "#pickArena");
+  for (const el of row.querySelectorAll<HTMLInputElement>("input")) {
+    el.onfocus = el.onpointerenter = () => update(+el.value);
+    el.onchange = () => update(+el.value);
+  }
+  row.onpointerleave = () => update(selectedOption(name));
+}
+function displayMatch(dt: number) {
+  if (!showroom.matches) {
+    stopPreview();
+    return;
+  }
+  if (requested < 0) {
+    previewHero(selectedOption("hero"));
+    scenery(selectedOption("arena"));
+  }
+  if (!displayActor) return;
+  const moving = !matchMedia("(prefers-reduced-motion:reduce)").matches;
+  if (moving) previewTime += dt;
+  const h = 3.72,
+    x = -h * (innerWidth / innerHeight) * 0.742;
+  current.model.enabled = partner.model.enabled = shadows[1].enabled = false;
+  displayActor.model.enabled = true;
+  displayActor.model.setLocalScale(1, 1, 1);
+  displayPose.t = previewTime;
+  displayPose.preview = moving && previewTime < 1.12 ? "taunt" : "";
+  displayPose.phase = previewTime / 1.12;
+  displayActor.animate(
+    displayPose,
+    true,
+    18 + Math.sin(1.9 * previewTime) * 11,
+  );
+  displayActor.model.setPosition(x, 0, 0);
+  podium.setPosition(x, 0, 0);
+  podium.setLocalScale(1, 1, 1);
+  shadows[0].setPosition(x, 0.015, 0);
+  cam.camera!.orthoHeight = h;
+  cam.setEulerAngles(-7, 0, 0);
+  cam.setPosition(
+    0,
+    2.28 + 30 * Math.sin((7 * Math.PI) / 180),
+    30 * Math.cos((7 * Math.PI) / 180),
+  );
+  light(1.23 + 0.23 * Math.sin(previewTime * 4));
+  effects(displayPose, 0, 0, h, quality, true);
+}
+
 function showRules() {
   const mode = selectedOption("rules");
   let n = selectedOption("count");
@@ -933,6 +1052,7 @@ $("#matchBack").onclick = () => match.close();
 const onlinePanel = $("#multiplayer");
 function toggleWire(open: boolean) {
   network.cancel();
+  $("#couch").hidden = open;
   onlinePanel.hidden = !open;
   form.hidden = open;
   $("#wire").textContent = open ? "Local" : "Online";
@@ -967,6 +1087,7 @@ $("#wire").onclick = () => {
   toggleWire(!!onlinePanel.hidden);
 };
 match.addEventListener("close", () => {
+  stopPreview();
   if (!network.battle) toggleWire(false);
 });
 for (const [id, type] of [
@@ -1031,6 +1152,43 @@ for (const key of ["strike", "jump", "guard", "special"]) {
       true,
     );
 }
+const extra = new Map<number, ReturnType<typeof getHero>>();
+let squad: Awaited<ReturnType<typeof getHero>>[] = [];
+const shade = [...shadows];
+const palette = [
+  "#4dffff",
+  "#ff7197",
+  "#ffdf57",
+  "#b5f766",
+  "#ff944a",
+  "#cb9bff",
+  "#fff",
+  "#ff91ec",
+];
+let inks: string[] = [],
+  focusX = 0,
+  focusY = 3,
+  focusH = 9;
+let localEntry: { party: Party; count: number; mode: number } | undefined;
+const poll = station(
+  names,
+  () => (duel instanceof Brawl ? duel : undefined),
+  (x, y) => {
+    if (Math.sign(x) !== Math.sign(axis)) duel?.player.flick(Math.sign(x));
+    move(x, y);
+    aim();
+  },
+  () => {
+    quality = [0, 2, 0, 0][prefs.quality];
+    size();
+  },
+  (party, count, mode) => {
+    localEntry = { party, count, mode };
+    form.requestSubmit();
+    localEntry = undefined;
+  },
+);
+quality = [0, 2, 0, 0][prefs.quality];
 for (const name of ["keydown", "keyup"] as const)
   window.addEventListener(
     name,
@@ -1052,23 +1210,6 @@ for (const name of ["keydown", "keyup"] as const)
     },
     true,
   );
-const extra = new Map<number, ReturnType<typeof getHero>>();
-let squad: Awaited<ReturnType<typeof getHero>>[] = [];
-const shade = [...shadows];
-const palette = [
-  "#4dffff",
-  "#ff7197",
-  "#ffdf57",
-  "#b5f766",
-  "#ff944a",
-  "#cb9bff",
-  "#fff",
-  "#ff91ec",
-];
-let inks: string[] = [],
-  focusX = 0,
-  focusY = 3,
-  focusH = 9;
 form.onsubmit = async (e) => {
   e.preventDefault();
   const s: Settings = network.pending ?? {
@@ -1081,6 +1222,8 @@ form.onsubmit = async (e) => {
     live: $<HTMLInputElement>("#matchLive").checked,
     level: $<HTMLSelectElement>("#botSkill").selectedIndex,
   };
+  if (localEntry && !network.pending)
+    Object.assign(s, localEntry, { hero: localEntry.party.seats[0].hero });
   const button = $<HTMLButtonElement>("#launch");
   if (button.disabled) return;
   button.disabled = true;
@@ -1126,6 +1269,7 @@ form.onsubmit = async (e) => {
     ]);
     if (!match.open || mine !== ticket || (s.humans && network.pending !== s))
       return;
+    stopPreview();
     match.close();
     current.model.enabled = partner.model.enabled = false;
     squad = group;
@@ -1161,6 +1305,11 @@ function startBrawl(s: Settings) {
   replay = undefined;
   dropGear();
   const q = new Brawl(s);
+
+  document.documentElement.classList.toggle("party", !!s.party);
+  document.documentElement.classList.toggle("remote", !!s.humans);
+  $("#restart").toggleAttribute("disabled", !!s.party?.cup);
+
   $("#rankChange").textContent = "";
   $("#highlightReplay").hidden = true;
   q.cinematic =
@@ -1225,12 +1374,24 @@ function startBrawl(s: Settings) {
         (i === Math.ceil(s.count / 2) ? "<i></i>" : "") +
         (s.count === 2
           ? `<div style="--ink:${inks[i]}"><img alt="" src="/${names[f.hero]}-face.webp"><small>${names[f.hero].toUpperCase()}</small><b></b><span><em></em></span></div>`
-          : `<div style="--ink:${inks[i]}"><small>${i !== q.local ? "P" + (i + 1) : "YOU"}</small><b></b></div>`),
+          : `<div style="--ink:${inks[i]}"><small>${s.party || i !== q.local ? "P" + (i + 1) : "YOU"}</small><b></b></div>`),
     )
     .join("");
   for (const [i, f] of q.fighters.entries()) {
+    if ((s.party && i < s.party.seats.length) || (!s.party && i === q.local)) {
+      const tag = board.querySelectorAll(":scope > div")[i];
+      const meters = document.createElement("u");
+      meters.className = "stockMeters";
+      meters.setAttribute("aria-label", "Shield and power recharge");
+      tag.append(meters);
+    }
     const model = squad[i].model;
-    highlight(model, i === q.local && s.count > 2 ? 1 : 0);
+    highlight(
+      model,
+      (i === q.local || i < (s.party?.seats.length ?? 0)) && s.count > 2
+        ? 1
+        : 0,
+    );
     model.enabled = true;
     model.setLocalScale(1, 1, 1);
     costume(
@@ -1246,6 +1407,12 @@ function startBrawl(s: Settings) {
             : 0,
     );
     f.sound = (event) => {
+      if (
+        ["hit", "heavy", "thunder", "block"].includes(event) &&
+        i < (s.party?.seats.length ?? 0)
+      )
+        vibrate(s.party?.seats[i].device ?? -2, f.contactForce || 0.6);
+
       if (event === "fight" || event === "win" || event === "lose")
         audio.announce(event);
       else if (i === q.local) {
@@ -1285,7 +1452,11 @@ function startBrawl(s: Settings) {
           '"><img src="/' +
           names[f.hero] +
           '-face.webp" alt="">' +
-          (i === q.local ? "YOU" : names[f.hero].toUpperCase()) +
+          (s.party
+            ? "P" + (i + 1)
+            : i === q.local
+              ? "YOU"
+              : names[f.hero].toUpperCase()) +
           "</span>",
       )
       .join("") +
@@ -1293,6 +1464,8 @@ function startBrawl(s: Settings) {
   drawBrawl(q, 0);
 }
 function clearBrawl() {
+  document.documentElement.classList.remove("party", "remote");
+  $("#restart").toggleAttribute("disabled", false);
   $("#versus").hidden = true;
   $("#recap").textContent = "";
   if (!(duel instanceof Brawl)) return;
@@ -1351,10 +1524,21 @@ function drawBrawl(q: Brawl, dt: number) {
     alive.length,
     q.timed,
   );
+  const shared = q.settings.party
+    ? q.fighters.slice(0, q.settings.party.seats.length).filter((f) => f.lives)
+    : [];
   const follow = hero.lives && !q.countdown;
-  const anchor = follow ? hero : (alive[0] ?? hero);
+  const anchor = follow ? hero : (shared[0] ?? alive[0] ?? hero);
   const ratioSafe = Math.max(1.3, ratio);
-  const framing = frameBattle(anchor, alive, ratio);
+  const framing = frameParty(
+    shared,
+    ratio,
+    frameBattle(
+      anchor,
+      alive,
+      network.battle ? Math.min(ratio, 16 / 9) : ratio,
+    ),
+  );
   const strike = alive.find(
     (f) =>
       f.flash >= 0 &&
@@ -1404,14 +1588,23 @@ function drawBrawl(q: Brawl, dt: number) {
     strike?.hitPause && strike.stopLength
       ? strike.hitPause / strike.stopLength
       : 0;
-  const kick = strike
-    ? lift *
-      strike.contactDir *
-      (strike.hero === 1 ? 0.154 : 0.115) *
-      (compression ? 1 - 1.4 * compression : Math.cos(strike.flash * 102))
-    : 0;
+  const kick =
+    prefs.shake && strike
+      ? lift *
+        strike.contactDir *
+        (strike.hero === 1 ? 0.154 : 0.115) *
+        (compression ? 1 - 1.4 * compression : Math.cos(strike.flash * 102))
+      : 0;
   focusX += kick;
   focusY -= kick * 0.44;
+  if (!q.countdown && shared.length > 1) {
+    for (const f of shared)
+      focusH = Math.max(
+        focusH,
+        (Math.abs(f.x - focusX) + 2) / (ratio * 0.92),
+        (Math.abs(f.y + 1.7 - focusY) + 2.2) / 0.81,
+      );
+  }
   const pitch = 0.105 + pulse * 0.065 + reveal * 0.115 + rise * 0.032;
   cam.camera!.orthoHeight = focusH;
   cam.setEulerAngles((-pitch * 180) / Math.PI, 0, 0);
@@ -1639,13 +1832,14 @@ function drawBrawl(q: Brawl, dt: number) {
   }
   const placed: [number, number][] = [];
   const W = ctx.canvas.width,
-    H = ctx.canvas.height;
+    H = ctx.canvas.height,
+    inset = network.battle ? Math.max(0, (W - (H * 16) / 9) / 2) : 0;
   // Reserve the margin for the closest off-screen threat on each side.
   const flank = [0, 0],
     closest = [Infinity, Infinity];
   for (const f of alive) {
     const dx = (f.x - focusX) * unit;
-    if (Math.abs(dx) > W * 0.5) {
+    if (Math.abs(dx) > W * 0.5 - inset) {
       const side = Number(dx > 0);
       flank[side]++;
       closest[side] = Math.min(closest[side], Math.abs(dx));
@@ -1725,8 +1919,17 @@ function drawBrawl(q: Brawl, dt: number) {
       }
     }
     if (f.relic >= 0) beacon(f.x, f.y, 1.45, "#7afffa");
-    tag.classList.toggle("mine", i === q.local);
-    if (i === q.local || q.fighters.length === 2)
+    const mine = i < (q.settings.party?.seats.length ?? 0) || i === q.local;
+    tag.classList.toggle("mine", mine);
+    if (mine) {
+      const shield = Math.round(100 * clamp(f.stamina)) + "%",
+        power = Math.round(100 * clamp(1 - f.cd / styles[f.hero].cd)) + "%";
+      if (tag.style.getPropertyValue("--shield") !== shield)
+        tag.style.setProperty("--shield", shield);
+      if (tag.style.getPropertyValue("--power") !== power)
+        tag.style.setProperty("--power", power);
+    }
+    if (mine || q.fighters.length === 2)
       tag.style.setProperty("--fill", Math.round(100 * clamp(f.gauge)) + "%");
     const ground = f.surfaces.find(
       ([l, r, y]) => f.x >= l && f.x <= r && f.y >= y - 0.05,
@@ -1735,26 +1938,34 @@ function drawBrawl(q: Brawl, dt: number) {
     if (ground) {
       const altitude = clamp((f.y - ground[2]) / 8),
         spread = f.size * (1 - 0.48 * altitude);
-      shadow.setPosition(f.x - 0.65 * altitude, ground[2] + 0.06, 0.15);
+      shadow.setPosition(
+        f.x -
+          (prefs.quality === 3
+            ? 0.94 + 0.23 * Math.sin(q.elapsed * 0.62)
+            : 0.65) *
+            altitude,
+        ground[2] + 0.06,
+        0.15,
+      );
       shadow.setLocalScale(3.85 * spread, 1, 2.65 * spread);
     }
-    const size = H * (i !== q.local ? 0.028 : 0.031);
+    const size = H * (!mine ? 0.028 : 0.031);
     const px = W / 2 + (f.x - focusX) * unit;
     const py = H / 2 - (f.y + 4.83 * f.size - focusY) * unit;
     const side = Number(px > W),
-      off = px < 0 || px > W;
+      off = px < inset || px > W - inset;
     const grouped = off && flank[side] >= 3 && i !== q.local;
     if (grouped && Math.abs(px - W * 0.5) > closest[side] + 0.001) continue;
     const x = clamp(
       px,
-      (grouped ? 3 : 2.25) * size,
-      W - (grouped ? 3 : 2.25) * size,
+      inset + (grouped ? 3 : 2.25) * size,
+      W - inset - (grouped ? 3 : 2.25) * size,
     );
     let y = clamp(py, H * 0.165, H * 0.93);
     const arrow =
-      px < 0
+      px < inset
         ? "◀"
-        : px > W
+        : px > W - inset
           ? "▶"
           : py + 2.7 * unit < 0
             ? "▲"
@@ -1799,8 +2010,8 @@ function drawBrawl(q: Brawl, dt: number) {
       }
       ctx.restore();
     }
-    if (i === q.local) {
-      ctx.fillStyle = inks[q.local];
+    if (mine) {
+      ctx.fillStyle = inks[i];
       ctx.beginPath();
       ctx.moveTo(x - size * 0.45, y + size * 0.54);
       ctx.lineTo(x + size * 0.45, y + size * 0.54);
@@ -1814,15 +2025,15 @@ function drawBrawl(q: Brawl, dt: number) {
     ctx.textAlign = "center";
     const label = grouped
       ? arrow + " ×" + flank[side]
-      : i !== q.local
+      : q.settings.party || i !== q.local
         ? arrow + "P" + (i + 1)
         : "YOU";
-    if (i === q.local) {
+    if (mine) {
       ctx.fillStyle = "#043054";
       ctx.beginPath();
       ctx.rect(x - size * 1.73, y - size * 1.06, size * 3.46, size * 1.42);
       ctx.fill();
-      ctx.strokeStyle = inks[q.local];
+      ctx.strokeStyle = inks[i];
       ctx.lineWidth = 0.1 * size;
       ctx.stroke();
       ctx.fillStyle = "white";
@@ -1849,7 +2060,7 @@ function drawBrawl(q: Brawl, dt: number) {
   $("#special").style.setProperty("--cd", g.cd ? meter.textContent : "0%");
   $("#special").classList.toggle("fullPower", !g.cd);
   guard.style.setProperty("--guard", q.player.stamina * 100 + "%");
-  hud.classList.toggle("out", !q.player.lives);
+  hud.classList.toggle("out", !shared.length && !q.player.lives);
   hud.classList.toggle("waiting", q.countdown > 0);
   $("#versus").hidden = q.countdown < 0.84;
   const msg = q.countdown
@@ -1858,18 +2069,22 @@ function drawBrawl(q: Brawl, dt: number) {
       ? q.stage!.phenomenon + " · " + Math.ceil(2 - q.stage!.eventTime)
       : q.banner > 0
         ? q.event
-        : !q.player.lives
-          ? "SPECTATING"
-          : q.timed
-            ? q.king
-              ? q.objective
-              : "KO RUSH · " + q.kos[q.local] + " PTS"
-            : q.player.relic >= 0
-              ? traits[q.player.relic] +
-                " · " +
-                Math.ceil(q.player.relicTime) +
-                "s"
-              : q.objective;
+        : q.settings.party?.cup
+          ? "COUCH CUP · ROUND " + q.settings.party.round + " / 3"
+          : q.settings.party && shared.length
+            ? ""
+            : !q.player.lives
+              ? "SPECTATING"
+              : q.timed
+                ? q.king
+                  ? q.objective
+                  : "KO RUSH · " + q.kos[q.local] + " PTS"
+                : q.player.relic >= 0
+                  ? traits[q.player.relic] +
+                    " · " +
+                    Math.ceil(q.player.relicTime) +
+                    "s"
+                  : q.objective;
   signal.hidden = !msg;
   if (signal.textContent !== msg) signal.textContent = msg;
   if (
@@ -1880,6 +2095,7 @@ function drawBrawl(q: Brawl, dt: number) {
     clear();
     hud.hidden = true;
     $("#outcome").hidden = false;
+    $("#again").focus();
     $("#ending").textContent = rules[q.settings.mode] + " · " + stages[active];
     $("#score").textContent =
       q.winner > 0 ? "VICTORY" : q.winner < 0 ? "DEFEAT" : "DRAW";
@@ -1926,6 +2142,52 @@ function drawBrawl(q: Brawl, dt: number) {
         " · " +
         q.kos[q.local] +
         " KOs";
+    const party = q.settings.party;
+    if (party) {
+      const title =
+        q.top < 0
+          ? "DRAW"
+          : q.teams
+            ? q.top
+              ? "RED WINS"
+              : "BLUE WINS"
+            : "P" + (q.top + 1) + " WINS";
+      if (party.cup) {
+        for (const [i] of party.seats.entries())
+          party.points[i] += q.kos[i] + (q.top === i ? 3 : 0);
+        const high = Math.max(...party.points),
+          leader = party.points.indexOf(high);
+        $("#score").textContent =
+          party.round === 3
+            ? leader === party.points.lastIndexOf(high)
+              ? "P" + (leader + 1) + " CHAMPION"
+              : "CUP TIE"
+            : title;
+        $("#numbers").textContent = standings(party);
+        $("#ending").textContent = "Couch Cup · Round " + party.round + " / 3";
+      } else {
+        $("#score").textContent = title;
+        $("#ending").textContent = rules[q.settings.mode] + " · Local";
+        $("#numbers").textContent = party.seats
+          .map(
+            (_, i) =>
+              "P" +
+              (i + 1) +
+              " · " +
+              (q.king ? q.control[i].toFixed(1) + "s" : q.kos[i] + " KO"),
+          )
+          .join("   /   ");
+      }
+      $("#recap").textContent = party.cup
+        ? "1 point per KO · 3 per win"
+        : stages[active];
+      $("#again").textContent = party.cup
+        ? party.round === 3
+          ? "NEW CUP"
+          : "NEXT ROUND"
+        : "REMATCH";
+      return;
+    }
     recap(q, names);
     $("#highlightReplay").hidden = !replay?.canWatch;
     if (q.settings.humans) $("#rankChange").textContent = network.standings;
@@ -2213,7 +2475,8 @@ addEventListener("keydown", (e) => {
     duel instanceof Brawl &&
     duel.countdown > 0 &&
     e.code !== "Escape" &&
-    e.code !== "KeyP"
+    e.code !== "KeyP" &&
+    !/^(Key[WASD]|Arrow)/.test(e.code)
   )
     return;
   if (dialog.open || info.open || tour.open || match.open) return;
@@ -2275,7 +2538,17 @@ addEventListener("keyup", (e) => {
   if (e.code === "KeyJ") duel?.player.unpress();
   if (e.code === "KeyL") duel?.player.release();
 });
-window.onblur = clear;
+window.onblur = () => {
+  clear();
+  if (
+    page === "fight" &&
+    !network.battle &&
+    !dialog.open &&
+    !inspect &&
+    !document.querySelector("dialog[open]")
+  )
+    pause();
+};
 document.onvisibilitychange = () => {
   clear();
   if (
@@ -2287,7 +2560,11 @@ document.onvisibilitychange = () => {
     pause();
 };
 function size() {
-  resize([1.65, 1.3, 1][quality]);
+  document.documentElement.dataset.graphics = String(prefs.quality);
+  resize(
+    prefs.quality === 3 ? 3 : prefs.quality === 2 ? 2 : [1.65, 1.3, 1][quality],
+    prefs.quality === 3,
+  );
 }
 window.onresize = () => {
   if (innerHeight > innerWidth) clear();
@@ -2584,7 +2861,7 @@ function draw(dt = 0) {
         (1 - final) +
       final * 2.86;
   const shake =
-    actor.flash < 0 || reduced || school.active
+    actor.flash < 0 || !prefs.shake || reduced || school.active
       ? 0
       : (actor.impact > 1.3 ? 0.118 : 0.064) *
         actor.impact *
@@ -2863,7 +3140,9 @@ let samples: number[] = [],
   fast = 0,
   slow = 0;
 app.on("update", (dt: number) => {
+  poll();
   if (match.open) {
+    displayMatch(dt);
     last = performance.now();
     return;
   }
@@ -2932,12 +3211,12 @@ app.on("update", (dt: number) => {
         Math.round(fps) + " FPS · p95 " + p95.toFixed(1) + " ms";
       slow = fps < 50 ? slow + 1 : 0;
       fast = fps > 58 && p95 < 20 ? fast + 1 : 0;
-      if (fast >= 8 && quality > 0) {
+      if (!prefs.quality && fast >= 8 && quality > 0) {
         quality--;
         size();
         fast = 0;
       }
-      if (slow >= 2 && quality < 2) {
+      if (!prefs.quality && slow >= 2 && quality < 2) {
         quality++;
         size();
         slow = 0;

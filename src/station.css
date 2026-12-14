@@ -1,0 +1,390 @@
+:root:not([data-input="touch"]) #mainHud :is(.action, #pad),
+.party #mainHud :is(.action, #pad) {
+  display: none !important;
+}
+#mainHud :is(.action, #pad) {
+  opacity: var(--touchOpacity, 1);
+  scale: var(--touchScale, 1);
+  transform-origin: 0 0;
+}
+#mainHud :is(.edgeRight, .edgeLeft) .action {
+  opacity: 0.42;
+}
+#bindings {
+  color: #79faff;
+  font-size: min(1.42vw, 2.4dvh);
+  margin-bottom: 1em;
+  white-space: pre-wrap;
+}
+#pauseMenu.withMoves #moves {
+  max-height: 92%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  padding-right: 1vw;
+}
+#pauseMenu.withMoves #moves * {
+  touch-action: pan-y;
+}
+#pauseMenu #configure {
+  color: #90ffff;
+}
+#pauseMenu button:disabled {
+  opacity: 0.45;
+}
+#match header #couch {
+  color: #ffe586;
+  border-color: #ffd977;
+}
+#match header :is(#couch, #wire, #collection) {
+  font-size: min(2.85dvh, 1.8vw);
+  padding-inline: 1.1vw;
+}
+#match header #matchSize {
+  font-size: min(2.6dvh, 1.6vw);
+}
+dialog.console {
+  width: min(94vw, 158dvh);
+  max-height: 95dvh;
+  overflow: auto;
+  margin: auto;
+  color: #fff;
+  background: linear-gradient(125deg, #102859fa, #111638fa 52%, #331b54fa);
+  border: 1px solid #7cceff;
+  border-radius: 4dvh;
+  padding: 3.6dvh;
+  font-size: min(1.65vw, 2.8dvh);
+  text-align: left;
+  box-shadow: 0 2dvh 8dvh #060b29cc;
+}
+.console,
+.console * {
+  touch-action: pan-y;
+}
+.console::backdrop {
+  background: #030623bd;
+  backdrop-filter: blur(9px);
+}
+.console header,
+.console footer,
+.console label,
+#assign > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1vw;
+}
+.console h2,
+.console h3 {
+  margin: 0.4em 0;
+  color: #79faff;
+}
+.console h2 {
+  font-size: 1.78em;
+}
+.console h3 {
+  font-size: 1em;
+}
+.console section,
+#seats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3vw;
+}
+.console :is(button, select) {
+  background: #192d58;
+  color: white;
+  font: inherit;
+  font-size: 0.91em;
+  border-radius: 1.6dvh;
+  border: 1px solid #99cdff70;
+  padding: 0.45em 0.8em;
+  min-height: 6dvh;
+  margin: 0.34dvh 0;
+  width: auto;
+}
+.console select {
+  max-width: 17vw;
+}
+.console input {
+  width: 2em;
+  height: 2em;
+  accent-color: cyan;
+}
+.console small {
+  color: #fce086;
+}
+#assign > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+}
+#assign button {
+  color: #ffe27c;
+}
+#assign button + button {
+  color: #7cfbff;
+}
+#seats {
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1vw;
+  margin: 3dvh 0;
+}
+#seats article {
+  border: 1px solid #6387cc;
+  border-radius: 2.6dvh;
+  background: linear-gradient(#244270, #101531);
+  display: grid;
+  place-items: center;
+  min-height: 39dvh;
+  padding: 1.6dvh 0;
+  font-size: 0.88em;
+  color: #a3eeff;
+}
+#seats article:nth-child(even) {
+  color: #ff98b0;
+}
+#seats img {
+  width: min(13vw, 22dvh);
+  border-radius: 50%;
+  box-shadow: 0 0 2dvh #5b9dff66;
+}
+#seats span {
+  font-size: 4em;
+}
+.console #partyStart,
+.console #stationDone {
+  background: linear-gradient(#fff17b, #ffbe00);
+  color: #0d1944;
+  padding-inline: 2em;
+}
+.console #partyStart:disabled {
+  opacity: 0.4;
+}
+:root :is(button, select, input):focus-visible,
+[data-input="pad"] :is(button, select, input):focus {
+  outline: 3px solid #79ffff;
+  outline-offset: 2px;
+}
+[data-input="pad"] #match fieldset input:focus + span {
+  outline: 3px solid cyan;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  #lobby button,
+  #match label span,
+  .console button {
+    transition:
+      scale 0.16s,
+      filter 0.16s;
+  }
+  #lobby button:hover,
+  #match label:hover span,
+  .console button:hover {
+    filter: brightness(1.22);
+    scale: 1.04;
+  }
+}
+@media (min-height: 620px) and (orientation: landscape) {
+  #mainHud #pad {
+    --d: min(22dvh, 17vw, 195px);
+    left: 11%;
+    top: 78%;
+  }
+  #mainHud #strike {
+    --d: min(19dvh, 14vw, 170px);
+    left: 91%;
+    top: 78%;
+  }
+  #mainHud #jump,
+  #mainHud #guard,
+  #mainHud #special {
+    --d: min(13dvh, 10vw, 118px);
+  }
+  #mainHud #jump {
+    left: 89%;
+    top: 57%;
+  }
+  #mainHud #guard {
+    left: 78%;
+    top: 65%;
+  }
+  #mainHud #special {
+    left: 77%;
+    top: 84%;
+  }
+  #pauseMenu.withMoves #moves p {
+    font-size: clamp(14px, 1.9dvh, 24px);
+    line-height: 1.36;
+  }
+  #match #pickArena span {
+    height: 14dvh;
+  }
+  #match #pickHero img {
+    transition: scale 0.18s;
+  }
+  #match #pickHero input:checked + span img {
+    scale: 1.14;
+  }
+  .console :is(button, select) {
+    min-height: 42px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #match #pickHero img {
+    transition: none;
+  }
+}
+.console strong {
+  font: inherit;
+  letter-spacing: 0.03em;
+  color: inherit;
+}
+#join #partyStatus {
+  color: #ffdf75;
+}
+#join article {
+  background: radial-gradient(ellipse at 50% 44%, #306599, #12264b 68%);
+  border-top: 3px solid currentColor;
+}
+#join article:nth-child(even) {
+  background: radial-gradient(ellipse at 50% 44%, #873862, #291b48 68%);
+}
+#join article:has(span) {
+  background: #111737;
+  border: 1px dashed #88cfff73;
+  color: #a2b3d3;
+}
+@media (min-width: 1150px) and (min-aspect-ratio: 8/5) and (min-height: 560px) {
+  body:has(#match[open]) #lobby {
+    visibility: hidden;
+  }
+  #match {
+    width: 69vw;
+    margin: auto 2vw auto auto;
+    padding: 2.2dvh 1.8vw;
+  }
+  #match::backdrop {
+    backdrop-filter: none;
+    background: linear-gradient(90deg, #080b2112, #0e10459e 80%);
+  }
+  #previewHero {
+    position: fixed;
+    left: 2vw;
+    width: 25vw;
+    bottom: 11dvh;
+    text-align: center;
+    color: #fff;
+    font-size: 1.85vw;
+    text-shadow: 0 2px 2px #10255a;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      #091337da 15%,
+      #142555ed 85%,
+      transparent
+    );
+    padding: 1.2dvh 0;
+    pointer-events: none;
+  }
+  #match :is(fieldset, .matchRow, footer) {
+    gap: 0.55vw;
+  }
+  #match fieldset span,
+  #match #pickArena span,
+  #match #pickHero span {
+    font-size: min(2.35dvh, 1.22vw);
+  }
+  #match #pickHero img {
+    height: min(4vw, 7dvh);
+  }
+  #match :is(.matchRow label, footer label, #previewMap) {
+    font-size: min(2.5dvh, 1.32vw);
+  }
+  #match #ruleText {
+    font-size: min(2.45dvh, 1.29vw);
+  }
+  #match #pickArena span {
+    height: 13dvh;
+  }
+  #match #pickHero span {
+    gap: 0.15vw;
+  }
+  #match #botSkill,
+  #match #arenaSize {
+    width: 100%;
+    font-size: inherit;
+  }
+}
+.remote body > canvas {
+  clip-path: inset(0 max(0px, 50vw - 88.889dvh));
+}
+#deviceBar {
+  position: absolute;
+  bottom: 2dvh;
+  left: 2vw;
+  font: 700 min(1.18vw, 2.2dvh) system-ui;
+  white-space: pre;
+  background: #081134ca;
+  border-radius: 2em;
+  border: 1px solid #86d9ff77;
+  padding: 0.6em 1.2em;
+}
+[data-input="touch"] #deviceBar {
+  display: none;
+}
+#reconnect {
+  font-size: min(1.6vw, 3dvh);
+  color: #ffdd68;
+}
+#pauseMenu:has(#reconnect:not([hidden])) #restart {
+  display: none;
+}
+#mainHud.edgeRight .action,
+#mainHud.edgeLeft #pad {
+  opacity: 0.38;
+}
+#mainHud #pad,
+#mainHud .action {
+  transform-origin: 0 0;
+}
+#station :is(select, button) {
+  font-size: 0.87em;
+}
+#station #assign button {
+  padding: 0.37em;
+}
+#station label {
+  line-height: 1.2;
+}
+#board > div.mine {
+  position: relative;
+}
+#board .stockMeters {
+  position: absolute;
+  display: flex;
+  gap: 4%;
+  left: 10%;
+  width: 80%;
+  bottom: -1.62dvh;
+  height: 0.67dvh;
+  pointer-events: none;
+}
+#board.headToHead .stockMeters {
+  bottom: -1.2dvh;
+}
+#board .stockMeters:before,
+#board .stockMeters:after {
+  content: "";
+  flex: 1;
+  border-radius: 1em;
+  box-shadow: 0 0 0 1px #101238cc;
+  background: linear-gradient(90deg, #65ffd0 var(--shield, 100%), #161e4a 0);
+}
+#board .stockMeters:after {
+  background: linear-gradient(90deg, #db94ff var(--power, 100%), #161e4a 0);
+}
+[data-input="touch"]:not(.party) #board .stockMeters {
+  display: none;
+}
+#join #addKeys:disabled {
+  opacity: 0.5;
+}
