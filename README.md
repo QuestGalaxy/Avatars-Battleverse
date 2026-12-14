@@ -10,6 +10,10 @@ A 3D platform fighter built with PlayCanvas, TypeScript and Blender. Pick Volt, 
 
 Use landscape mode on mobile. **Battle** defaults to one player against up to seven bots. Choose a hero, arena, bot skill and whether to enable arena events. Larger matches reuse heroes with alternate skins. The dedicated server also offers private rooms and ranked duels.
 
+### Learning the controls
+
+Choose **Controls** on Home, or press **F1** or your controller’s Select / View button to see current bindings, directional powers and combos. Local play pauses while you read. Online matches keep running. Use **Edit bindings** to change the keys. The first solo fight includes five optional steps. Use **Skip** to dismiss them or **Replay tips** in Controls to practice again.
+
 ### Shared screen
 
 Open **Battle → Couch**. The first player uses the keyboard or the controller that opened Couch. Press a button on each additional standard gamepad, or press Space to add the keyboard. Choose heroes independently with left/right or A/D. Start launches the match. The fighter count includes bots. Team Battle pairs odd and even seats. Couch Cup awards one point per KO and three per win over three matches.

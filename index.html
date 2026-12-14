@@ -22,6 +22,8 @@
     <div id="sky"></div>
     <canvas id="game"></canvas><canvas id="fx"></canvas>
     <main id="mainHud" hidden>
+      <div id="keyStrip" hidden></div>
+      <div id="coach" hidden><span id="taskText" role="status"></span><button id="skipTips" aria-label="Skip tutorial">Skip</button></div>
       <div id="lab" hidden><button id="showLink" aria-label="Combo demo">▶ Watch</button>
        <button id="drill" aria-label="Next combo"><span id="lesson"></span><span id="resultLab" aria-live="polite"></span>
        <span id="recipe"><b>Hit</b> › <b id="cmd"></b> › <b>Hit</b></span></button>
@@ -109,7 +111,7 @@
     <dialog id="pauseMenu" aria-label="Settings">
       <h2>VOLT</h2><p id="reconnect" role="alert" hidden></p>
       <section id="moves" hidden><div id="bindings"></div>
-        <h3>MOVES</h3>
+        <h3>MOVES <button id="pauseGuide">Controls &amp; combos</button></h3>
         <p><b>Block at the last moment → hit</b> Perfect counter</p>
         <p><b>Hit → back + shield</b> Retreat</p>
         <p><b>Air hit → jump</b> Chase your opponent</p>
@@ -142,7 +144,7 @@
           <span>START</span> <svg><use href="#go" /></svg>
         </button>
       </div>
-      <div id="home" hidden><div id="deviceBar"></div>
+      <div id="home" hidden><div id="deviceBar"></div><button id="openGuide" aria-keyshortcuts="F1"><span>F1</span> Controls</button>
         <button class="profile" id="profile" aria-label="Choose hero">
           <img src="/volt-face.webp" alt="" /><span>VOLT</span
           ><small>Duel · Normal</small>
@@ -216,6 +218,16 @@
       <button id="advance"></button><button id="exitCup">Back</button>
     </dialog>
     <div id="versus" hidden></div>
+<div id="duelTip" class="startTip"></div><div id="battleTip" class="startTip"></div>
+<dialog id="guide" aria-labelledby="guideHeading">
+  <header><h2 id="guideHeading">CONTROLS</h2><span id="deviceName"></span><button id="closeGuide" aria-label="Close" autofocus>Done</button></header>
+  <p id="onlineNote" hidden>Online match in progress · The clock is still running.</p>
+  <section id="inputMap"><div><div id="moveKeys"></div><span id="moveHint"></span></div><div id="actionKeys"></div></section>
+  <div id="fighterKit"><img id="guideFace" alt=""><h3 id="guideName"></h3><span>Face your opponent · Forward is toward them</span></div>
+  <section id="recipes"><div><h3>POWERS</h3><div id="moveList"></div></div><div><h3>COMBOS · CONNECT EACH HIT</h3><div id="comboList"></div></div></section>
+  <p id="guideNote"></p>
+  <footer><button id="editKeys">Edit bindings</button><button id="keysToggle"></button><button id="stepsToggle"></button></footer>
+</dialog>
 <dialog id="station" class="console" aria-labelledby="stationTitle">
 <header><h2 id="stationTitle">CONTROL ROOM</h2><button id="stationDone" aria-label="Close">Done</button></header>
 <section>

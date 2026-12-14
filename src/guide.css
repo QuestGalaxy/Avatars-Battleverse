@@ -1,0 +1,287 @@
+#lobby #openGuide {
+  position: absolute;
+  bottom: 2dvh;
+  left: 1vw;
+  display: flex;
+  gap: 0.6em;
+  align-items: center;
+  justify-content: center;
+  font-size: min(1.55vw, 3.1dvh);
+  height: max(36px, 7dvh);
+  padding: 0 1em;
+  color: white;
+  background: linear-gradient(#203a75, #081637);
+  border: 1px solid #82eaff;
+}
+#openGuide span,
+kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.8em;
+  padding: 0.18em 0.43em;
+  color: #e6fcff;
+  background: linear-gradient(#344c83, #172854);
+  box-shadow: 0 0.16em #061031;
+  border: 1px solid #91daff9e;
+  border-radius: 0.42em;
+  font: 800 0.95em/1.25 system-ui;
+  white-space: nowrap;
+}
+:root:not([data-input="keyboard"]) #openGuide span {
+  display: none;
+}
+#home #deviceBar {
+  left: auto;
+  right: 1vw;
+  font-size: min(1.05vw, 2.2dvh);
+}
+#guide {
+  margin: auto;
+  width: min(93vw, 144dvh);
+  padding: 3dvh 4dvh;
+  max-height: 96dvh;
+  border-radius: 4dvh;
+  border: 1px solid #72e2ff;
+  color: #fff;
+  background:
+    radial-gradient(ellipse at 0 20%, #214685, transparent 60%),
+    linear-gradient(125deg, #12204b, #101433 60%, #311751);
+  box-shadow: 0 3dvh 12dvh #03062bcc;
+  font-size: min(1.65vw, 2.6dvh);
+  text-align: left;
+  overflow: auto;
+}
+#guide,
+#guide * {
+  touch-action: pan-y;
+}
+#guide::backdrop {
+  background: #040d2eac;
+  backdrop-filter: blur(8px);
+}
+#guide :is(h2, h3, p) {
+  margin: 0;
+}
+#guide header,
+#guide footer,
+#fighterKit,
+#inputMap,
+#actionKeys,
+#recipes > div > div > div,
+#actionKeys span {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+}
+#guide h2 {
+  font-size: 1.9em;
+}
+#guide h3,
+#deviceName {
+  font-size: 1em;
+  color: #7df5ff;
+}
+#guide button,
+#coach button,
+#keyStrip button,
+#pauseMenu.withMoves #pauseGuide {
+  width: auto;
+  min-height: 0;
+  height: auto;
+  padding: 0.5em 0.9em;
+  color: white;
+  border: 1px solid #91bcff7d;
+  border-radius: 0.78em;
+  background: #203664;
+  font: inherit;
+  margin: 0;
+}
+#guide #closeGuide {
+  margin-left: auto;
+  color: #101636;
+  background: linear-gradient(#fffa90, #ffc102);
+  padding-inline: 2em;
+}
+#guide #inputMap {
+  justify-content: space-evenly;
+  border: 1px solid #85baff42;
+  background: #060c2d85;
+  border-radius: 1em;
+  text-align: center;
+  padding: 1em;
+  margin: 1em 0;
+}
+#moveKeys kbd {
+  margin: 0 0.12em 0.3em;
+  min-width: 2.35em;
+  font-size: 1.08em;
+}
+#moveHint,
+#fighterKit span,
+#guideNote,
+#onlineNote {
+  font: 600 0.9em/1.3 system-ui;
+  color: #cfdef7;
+}
+#actionKeys {
+  gap: 1.4em;
+}
+#actionKeys span {
+  flex-direction: column;
+  gap: 0.45em;
+}
+#actionKeys kbd {
+  font-size: 1.24em;
+  min-width: 2.25em;
+}
+#actionKeys span:nth-child(2) kbd {
+  background: linear-gradient(#fff8a5, #ffb820);
+  color: #13183f;
+}
+#actionKeys span:nth-child(3) kbd {
+  background: linear-gradient(#b966ff, #6535ba);
+}
+#actionKeys span:nth-child(4) kbd {
+  background: linear-gradient(#23b7ba, #0f656f);
+}
+[data-input="pad"] #actionKeys kbd {
+  border-radius: 2em;
+}
+#fighterKit img {
+  border-radius: 50%;
+  width: 3.4em;
+  box-shadow: 0 0 0 2px #60ddff;
+}
+#fighterKit h3 {
+  font-size: 1.3em;
+  color: #ffdf65;
+}
+#fighterKit span {
+  margin-left: auto;
+}
+#recipes {
+  display: grid;
+  grid-template-columns: 1fr 1.12fr;
+  gap: 2em;
+  margin: 1em 0;
+}
+#recipes h3 {
+  margin-bottom: 0.35em;
+}
+#recipes > div > div > div {
+  justify-content: space-between;
+  border-bottom: 1px solid #9aacff38;
+  padding: 0.26em 0;
+  font-size: 0.9em;
+}
+#recipes kbd {
+  font-size: 0.88em;
+}
+#guide #guideNote {
+  text-align: center;
+  margin-bottom: 1em;
+}
+#guide footer {
+  justify-content: center;
+}
+#guide #onlineNote {
+  color: #fff380;
+}
+#pauseMenu.withMoves #pauseGuide {
+  font-size: 0.76em;
+  padding: 0.3em 0.65em;
+}
+#keyStrip {
+  position: absolute;
+  bottom: 2.2%;
+  inset-inline: 1%;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+  font: 700 min(1.18vw, 2.12dvh) system-ui;
+}
+#keyStrip div,
+#coach,
+.startTip {
+  padding: 0.56em 0.85em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55em;
+  box-shadow: 0 3px 12px #02042155;
+  background: #080f30e8;
+  border: 1px solid #71cfff77;
+  border-radius: 1.1em;
+}
+#keyStrip button {
+  pointer-events: auto;
+  color: #86faff;
+  padding: 0.26em 0.6em;
+}
+#keyStrip kbd.lit,
+#coach kbd.lit {
+  color: #071432;
+  background: #56ffe6;
+  box-shadow: 0 0 1em #55fbfa;
+  translate: 0 0.1em;
+}
+#coach {
+  position: absolute;
+  left: 2%;
+  top: 19%;
+  font-size: min(1.5vw, 2.74dvh);
+  border-left: 0.25em solid #61f5ff;
+  pointer-events: none;
+}
+#coach small,
+.startTip b {
+  color: #ffe479;
+  margin-right: 0.4em;
+}
+#coach button {
+  pointer-events: auto;
+  padding: 0.38em 0.58em;
+  font: 700 0.85em system-ui;
+}
+.startTip {
+  display: none;
+  position: fixed;
+  bottom: 10%;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  z-index: 12;
+  font-size: min(1.68vw, 3.1dvh);
+  pointer-events: none;
+}
+body:has(#versus:not([hidden])) #battleTip,
+body:has(#intro:not([hidden])) #duelTip {
+  display: flex;
+}
+@media (pointer: coarse) {
+  #guide button {
+    min-height: min(44px, 8dvh);
+  }
+  #coach button {
+    min-width: 44px;
+    min-height: 32px;
+  }
+  #lobby #openGuide {
+    font-size: min(2.3vw, 3.8dvh);
+  }
+}
+@media (max-aspect-ratio: 3/2) {
+  #guide {
+    font-size: 1.85vw;
+  }
+  #actionKeys {
+    gap: 0.9em;
+  }
+  #guide #inputMap {
+    padding: 1em 0.5em;
+  }
+  #keyStrip {
+    font-size: 1.38vw;
+  }
+}

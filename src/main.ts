@@ -35,6 +35,14 @@ import "./tour.css";
 import "./lab.css";
 import * as story from "./story";
 import "./brawl.css";
+import {
+  setupGuide,
+  guideFrame,
+  startGuide,
+  clearKeys,
+  observe,
+  learning,
+} from "./guide";
 import { station, prefs, vibrate } from "./station";
 import { releaseSeat, standings, type Party } from "./party";
 
@@ -96,6 +104,7 @@ const move = (n: number, y = 0) => {
     "translate(" + axis * 52 + "%," + -vertical * 52 + "%)";
 };
 function clear() {
+  clearKeys();
   if (duel instanceof Brawl && duel.settings.party) {
     for (const [i] of duel.settings.party.seats.entries()) {
       releaseSeat(duel.fighters[i]);
@@ -432,6 +441,7 @@ function handleSound(id: number, event: string) {
       );
 }
 function showPage(next: Page) {
+  guideFrame(undefined, false);
   clearBrawl();
   if (echo) echo.model.enabled = false;
   sequence.closeMovie();
@@ -597,6 +607,7 @@ function startRound(foe = -1, cinematic = false) {
   hud.classList.remove("edgeLeft", "edgeRight");
   $("#dots").textContent = $(".right i").textContent = "";
   $("#dots").style.cssText = $(".right i").style.cssText = "";
+  startGuide(choice, !!duel && !school.active && !arcade);
   g = duel?.player ?? new Sim();
   g.hero = choice;
   g.sound = audio.play;
@@ -1170,6 +1181,18 @@ let inks: string[] = [],
   focusY = 3,
   focusH = 9;
 let localEntry: { party: Party; count: number; mode: number } | undefined;
+const guide = $<HTMLDialogElement>("#guide");
+setupGuide(
+  () => (match.open ? selectedOption("hero") : choice),
+  () => {
+    story.resetControls();
+    clear();
+    if (network.battle)
+      for (const key of ["guard", "strike", "jump", "special"])
+        network.input(0, 0, "-" + key);
+  },
+  () => !!network.battle,
+);
 const poll = station(
   names,
   () => (duel instanceof Brawl ? duel : undefined),
@@ -1193,7 +1216,7 @@ for (const name of ["keydown", "keyup"] as const)
   window.addEventListener(
     name,
     (e) => {
-      if (!network.battle || dialog.open) return;
+      if (!network.battle || dialog.open || guide.open) return;
       const key = (
         {
           KeyJ: "strike",
@@ -1437,6 +1460,7 @@ function startBrawl(s: Settings) {
       squad.map((m) => m.model),
       battleIslands,
     );
+  startGuide(choice, !s.humans && !s.party);
   $("#versus").innerHTML =
     "<small>" +
     stages[active].toUpperCase() +
@@ -2457,7 +2481,7 @@ $("#fps").onclick = () => {
   $("#fps").textContent = "Performance " + (stats.hidden ? "off" : "on");
 };
 addEventListener("keydown", (e) => {
-  if (story.blocked()) return;
+  if (story.blocked() || guide.open) return;
   if (school.demo && e.code !== "Escape") return;
   if (school.active && !dialog.open && e.code === "Period") {
     $("#step").click();
@@ -2528,7 +2552,7 @@ addEventListener("keydown", (e) => {
   if (e.code === "KeyT") taunt();
 });
 addEventListener("keyup", (e) => {
-  if (story.blocked()) return;
+  if (story.blocked() || guide.open) return;
   if (e.code === "KeyK" && duel) duel.player.chargeHeld = false;
   keys.delete(e.code);
   if (e.code === "Space") duel?.player.jumpUp();
@@ -3141,6 +3165,10 @@ let samples: number[] = [],
   slow = 0;
 app.on("update", (dt: number) => {
   poll();
+  if (guide.open) {
+    last = performance.now();
+    return;
+  }
   if (match.open) {
     displayMatch(dt);
     last = performance.now();
@@ -3185,7 +3213,27 @@ app.on("update", (dt: number) => {
           if (school.active) school.before(duel);
           if (network.battle) {
             if (!network.battle.countdown) netInput("");
-          } else duel.tick(school.demo ? 0 : axis || key);
+          } else {
+            // Give beginners a few seconds to practice before the first approach.
+            if (
+              learning() &&
+              duel.elapsed < 8 &&
+              !duel.cpu.percent &&
+              !duel.player.percent &&
+              !duel.cpu.outside
+            ) {
+              const brain =
+                duel instanceof Brawl
+                  ? duel.settings.count === 2 && duel.settings.mode === 0
+                    ? duel.brains[1]
+                    : null
+                  : duel;
+              if (brain) brain.decision = Math.max(brain.decision, 0.12);
+            }
+            duel.tick(school.demo ? 0 : axis || key);
+            if (learning() && (!(duel instanceof Brawl) || !duel.countdown))
+              observe(duel.player);
+          }
           if (school.active && school.after(duel, before)) break;
           if (duel.ultimate) {
             const f = duel.ultimate;
@@ -3203,6 +3251,16 @@ app.on("update", (dt: number) => {
       }
     }
     draw(dt);
+    guideFrame(
+      duel?.player,
+      !!duel &&
+        !intro &&
+        !sequence.running &&
+        !school.active &&
+        !hud.hidden &&
+        duel.winner === null &&
+        (!(duel instanceof Brawl) || duel.countdown <= 0),
+    );
     samples.push(now - last);
     if (samples.length === 90) {
       const fps = 90000 / samples.reduce((a, b) => a + b),

@@ -349,7 +349,7 @@ function up(k: string, cancel = false) {
     q.guardPressed = false;
   }
 }
-function resetControls() {
+export function resetControls() {
   for (const k of buttons) up(k, true);
   stickX = stickY = 0;
   el("#pad b").style.transform = "";
@@ -415,7 +415,7 @@ const code = (s: string) =>
           ? "KeyD"
           : s;
 window.addEventListener("keydown", (e) => {
-  if (!q || panel.open || e.repeat) return;
+  if (!q || panel.open || e.repeat || el("#guide").hasAttribute("open")) return;
   if (
     e.target instanceof HTMLButtonElement &&
     ["Enter", "Space"].includes(e.code) &&

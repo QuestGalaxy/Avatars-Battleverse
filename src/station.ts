@@ -46,6 +46,9 @@ const labels = (id: string) =>
     ? ["×", "○", "□", "△", "L1", "R1", "L2", "R2"]
     : ["A", "B", "X", "Y", "LB", "RB", "LT", "RT"];
 const short = (code: string) => code.replace(/^(Key|Digit)/, "");
+export function padKeys() {
+  return labels(pads.find((p) => p.index === lastPad)?.id || "");
+}
 function scheme(s: string) {
   if (root.dataset.input === s) return;
   root.dataset.input = s;
@@ -53,6 +56,7 @@ function scheme(s: string) {
   hints();
 }
 function hints() {
+  window.dispatchEvent(new Event("bindingschange"));
   const pad = root.dataset.input === "pad";
   const label = labels(pads.find((p) => p.index === lastPad)?.id || "");
   get("deviceBar").textContent = pad
@@ -373,6 +377,7 @@ export function station(
     }
   }
   function key(e: KeyboardEvent) {
+    if (e.code === "F1") return;
     if (!e.isTrusted || e.ctrlKey || e.altKey || e.metaKey) return;
     const down = e.type === "keydown";
     const stop = () => {
@@ -477,6 +482,7 @@ export function station(
     owner = -1;
   };
   window.addEventListener("blur", clear);
+  dialog("guide").addEventListener("close", clear);
   dialog("pauseMenu").addEventListener("close", clear);
   dialog("match").addEventListener("close", clear);
   join.addEventListener("close", clear);
@@ -545,8 +551,9 @@ export function station(
       const any = now.some((_, i) => press(i));
       if (any || Math.abs(x) + Math.abs(y) > 0.2) {
         if (lastPad !== id) {
+          const oldLabel = padKeys()[0];
           lastPad = id;
-          hints();
+          if (oldLabel !== padKeys()[0]) hints();
         }
         scheme("pad");
       }
@@ -562,6 +569,10 @@ export function station(
         }
         const b = now.findIndex((_, i) => i < 8 && press(i));
         if (b >= 0) bind(prefs.buttons, b);
+        continue;
+      }
+      if (press(8) && !join.open && !config.open) {
+        window.dispatchEvent(new Event("movesguide"));
         continue;
       }
       if (join.open) {
