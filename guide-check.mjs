@@ -33,6 +33,23 @@ try {
         quality: 92,
       });
     await p.addInitScript(() => {
+      localStorage.setItem(
+        "station-v1",
+        JSON.stringify({
+          keys: [
+            "Space",
+            "KeyJ",
+            "KeyK",
+            "KeyL",
+            "KeyT",
+            "KeyA",
+            "KeyD",
+            "KeyW",
+            "KeyS",
+          ],
+          volume: 75,
+        }),
+      );
       window.pad = {
         index: 0,
         id: "DualSense",
@@ -63,6 +80,15 @@ try {
           e.scrollWidth,
         ]),
     );
+    if (!touch)
+      assert.deepEqual(await p.locator("#actionKeys kbd").allTextContents(), [
+        "Q",
+        "W",
+        "E",
+        "A",
+        "S",
+        "D",
+      ]);
     await act("#closeGuide");
     if (touch) {
       await p.close();
@@ -70,13 +96,23 @@ try {
     }
     await p.keyboard.press("F1");
     await p.click("#editKeys");
+    assert.equal(await p.inputValue("#volume"), "75");
     await p.click("#assign > div:first-child button:first-of-type");
     await p.keyboard.press("h");
     await p.click("#stationDone");
-    assert.equal(
-      await p.innerText("#actionKeys kbd:first-child >> nth=0"),
-      "H",
-    );
+    assert.equal(await p.innerText('#moveKeys [data-bind="0"]'), "H");
+    await p.click("#editKeys");
+    await p.click("#resetKeys");
+    await p.click("#stationDone");
+    assert.equal(await p.innerText("#moveKeys div kbd"), "↑");
+    assert.deepEqual(await p.locator("#actionKeys kbd").allTextContents(), [
+      "Q",
+      "W",
+      "E",
+      "A",
+      "S",
+      "D",
+    ]);
     await p.keyboard.press("F1");
     await p.click("#brawl");
     await p.click('[name=count][value="2"]');
@@ -85,12 +121,12 @@ try {
     await p.waitForSelector("#versus");
     await shot("versus");
     await p.waitForSelector("#coach");
-    await p.keyboard.down("a");
+    await p.keyboard.down("ArrowLeft");
     await wait(250);
     await shot("move");
     assert.ok(await p.isVisible("#keyStrip .lit"));
-    await p.keyboard.up("a");
-    for (const [i, key] of ["h", "j", "l", "k"].entries()) {
+    await p.keyboard.up("ArrowLeft");
+    for (const [i, key] of ["ArrowUp", "a", "d", "s"].entries()) {
       console.log("step", await p.innerText("#taskText"));
       if (i === 1) await wait(750);
       if (i === 2) await wait(500);

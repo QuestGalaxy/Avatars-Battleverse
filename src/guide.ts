@@ -1,7 +1,7 @@
 import { techniques } from "./schools";
 import { titles } from "./links";
 import { styles, type Fighter } from "./duel";
-import { actions, codes } from "./party";
+import { actions, codes, keyLabel } from "./party";
 import { prefs, padKeys } from "./station";
 import "./guide.css";
 
@@ -38,13 +38,13 @@ let hero = 0,
   doneUntil = 0;
 const down = new Set<number>();
 const names = ["volt", "fury", "aero", "ion", "blaze"];
-const arrows = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"];
+
 function legend() {
   if (byInput() === "pad")
     return [...prefs.buttons.map((i) => padKeys()[i]), "←", "→", "↑", "↓"];
   if (byInput() === "touch")
     return ["↑↑", "Hit", "⚡", "Shield", "—", "←", "→", "↑", "↓"];
-  return prefs.keys.map((s) => s.replace(/^(Digit|Key)/, ""));
+  return prefs.keys.map(keyLabel);
 }
 function cap(i: number, labels: string[]) {
   // Key labels come from local preferences, never inject arbitrary markup.
@@ -97,22 +97,41 @@ function draw() {
     : touch
       ? "TOUCH"
       : "KEYBOARD";
-  el("moveKeys").innerHTML = "<div>" + k(7) + "</div>" + k(5) + k(8) + k(6);
+  const keyboard = !pad && !touch;
+  el("moveKeys").innerHTML =
+    "<div>" + k(keyboard ? 0 : 7) + "</div>" + k(5) + k(8) + k(6);
   el("moveHint").textContent = pad
     ? "Left stick or D-pad"
     : touch
       ? "Drag the joystick"
-      : "Move & aim · Arrow keys also work";
-  el("actionKeys").innerHTML = actions
-    .map((name, i) =>
-      touch && i === 4
-        ? ""
-        : "<span>" +
-          k(i) +
-          (touch ? ["Jump", "Strike", "Power", "Block"][i] : name) +
-          "</span>",
-    )
-    .join("");
+      : keys[0] +
+        " Jump · " +
+        keys[5] +
+        " " +
+        keys[6] +
+        " Move · " +
+        keys[8] +
+        " Drop";
+  el("actionKeys").innerHTML = keyboard
+    ? [9, 7, 4, 1, 2, 3]
+        .map(
+          (i, n) =>
+            "<span>" +
+            k(i) +
+            ["Grab", "Aim up", "Taunt", "Strike", "Power", "Shield"][n] +
+            "</span>",
+        )
+        .join("")
+    : actions
+        .map((name, i) =>
+          touch && i === 4
+            ? ""
+            : "<span>" +
+              k(i) +
+              (touch ? ["Jump", "Strike", "Power", "Block"][i] : name) +
+              "</span>",
+        )
+        .join("");
   el("guideName").textContent =
     names[hero].toUpperCase() + " · " + styles[hero].title;
   const img = el("guideFace") as HTMLImageElement;
@@ -140,29 +159,31 @@ function draw() {
     )
     .join("");
   el("guideNote").innerHTML =
-    "Hold " +
-    k(3) +
-    " + " +
-    k(1) +
-    " to grab. At MAX, release direction and press " +
+    (keyboard
+      ? k(9) + " to grab. Hold " + k(7) + " to aim up without jumping."
+      : "Hold " + k(3) + " + " + k(1) + " to grab.") +
+    " At MAX, release direction and press " +
     k(2) +
     " for your Ultimate.";
   el("stepsToggle").textContent = progress >= 5 ? "Replay tips" : "Skip tips";
   el("keysToggle").textContent = showKeys ? "Hide key bar" : "Show key bar";
   el("keysToggle").hidden = touch;
-  const move = type === "keyboard" ? k(7) + k(5) + k(8) + k(6) : "↔";
+  const move = keyboard ? k(5) + k(6) : "↔";
   strip.innerHTML =
     "<div>" +
     move +
     " Move " +
     k(0) +
     " Jump " +
+    (keyboard ? k(8) + " Drop " + k(7) + " Aim" : "") +
+    "</div><div>" +
     k(1) +
-    " Strike</div><div>" +
+    " Strike " +
     k(2) +
     " Power " +
     k(3) +
     " Shield " +
+    (keyboard ? k(9) + " Grab " : "") +
     k(4) +
     ' Taunt <button id="quickGuide">' +
     (pad ? "Select" : "F1") +
@@ -237,9 +258,7 @@ export function setupGuide(
         return;
       }
       if (book.open || !visible) return;
-      const i = arrows.includes(e.code)
-        ? 5 + arrows.indexOf(e.code)
-        : (e.isTrusted ? prefs.keys : codes).indexOf(e.code);
+      const i = (e.isTrusted ? prefs.keys : codes).indexOf(e.code);
       if (i >= 0 && !down.has(i)) {
         down.add(i);
         paint();
@@ -250,9 +269,7 @@ export function setupGuide(
   window.addEventListener(
     "keyup",
     (e) => {
-      const i = arrows.includes(e.code)
-        ? 5 + arrows.indexOf(e.code)
-        : (e.isTrusted ? prefs.keys : codes).indexOf(e.code);
+      const i = (e.isTrusted ? prefs.keys : codes).indexOf(e.code);
       if (down.delete(i)) paint();
     },
     true,

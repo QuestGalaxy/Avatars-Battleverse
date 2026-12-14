@@ -1,6 +1,9 @@
 import {
   actions,
   codes,
+  keyboardDefaults,
+  restoreKeys,
+  keyLabel,
   defaultButtons,
   drive,
   vector,
@@ -10,7 +13,6 @@ import {
 import type { Brawl } from "./brawl";
 import { setVolume } from "./audio";
 import { notify } from "./display";
-import "./station.css";
 
 const get = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
@@ -19,7 +21,7 @@ const select = (id: string) => get<HTMLSelectElement>(id);
 const root = document.documentElement;
 const defaults = {
   buttons: [...defaultButtons],
-  keys: [...codes],
+  keys: [...keyboardDefaults],
   volume: 100,
   dead: 18,
   rumble: true,
@@ -33,6 +35,7 @@ export const prefs = structuredClone(defaults);
 try {
   Object.assign(prefs, JSON.parse(localStorage.getItem("station-v1") || "{}"));
 } catch {}
+prefs.keys = restoreKeys(prefs.keys);
 function save() {
   try {
     localStorage.setItem("station-v1", JSON.stringify(prefs));
@@ -45,7 +48,7 @@ const labels = (id: string) =>
   /dual|sony|playstation|054c/i.test(id)
     ? ["×", "○", "□", "△", "L1", "R1", "L2", "R2"]
     : ["A", "B", "X", "Y", "LB", "RB", "LT", "RT"];
-const short = (code: string) => code.replace(/^(Key|Digit)/, "");
+
 export function padKeys() {
   return labels(pads.find((p) => p.index === lastPad)?.id || "");
 }
@@ -62,12 +65,16 @@ function hints() {
   get("deviceBar").textContent = pad
     ? "D-PAD   Move      " + label[0] + "   Select      " + label[1] + "   Back"
     : "↑ ↓ ← →   Move      Enter   Select      Esc   Back";
-  get("bindings").textContent = actions
-    .map(
-      (name, i) =>
-        name + "  " + (pad ? label[prefs.buttons[i]] : short(prefs.keys[i])),
-    )
-    .join("    ·    ");
+  get("bindings").textContent =
+    actions
+      .map(
+        (name, i) =>
+          name +
+          "  " +
+          (pad ? label[prefs.buttons[i]] : keyLabel(prefs.keys[i])),
+      )
+      .join("    ·    ") +
+    (pad ? "" : "    ·    Grab  " + keyLabel(prefs.keys[9]));
 }
 export function vibrate(device: number, force: number) {
   if (device === -2) device = owner;
@@ -168,27 +175,29 @@ export function station(
     bindPad = false;
   const mappings = () => {
     get("assign").replaceChildren();
-    [...actions, "Left", "Right", "Up", "Down"].forEach((name, i) => {
-      const row = document.createElement("div");
-      row.textContent = name;
-      for (const pad of i < actions.length ? [false, true] : [false]) {
-        const b = document.createElement("button");
-        b.textContent = pad
-          ? labels(pads.find((p) => p.index === lastPad)?.id || "")[
-              prefs.buttons[i]
-            ]
-          : short(prefs.keys[i]);
-        b.onclick = () => {
-          capture = i;
-          bindPad = pad;
-          get("bindNote").textContent = pad
-            ? "Press a face button, bumper or trigger"
-            : "Press a letter, number or Space";
-        };
-        row.append(b);
-      }
-      get("assign").append(row);
-    });
+    [...actions, "Left", "Right", "Aim up", "Down", "Grab"].forEach(
+      (name, i) => {
+        const row = document.createElement("div");
+        row.textContent = name;
+        for (const pad of i < actions.length ? [false, true] : [false]) {
+          const b = document.createElement("button");
+          b.textContent = pad
+            ? labels(pads.find((p) => p.index === lastPad)?.id || "")[
+                prefs.buttons[i]
+              ]
+            : keyLabel(prefs.keys[i]);
+          b.onclick = () => {
+            capture = i;
+            bindPad = pad;
+            get("bindNote").textContent = pad
+              ? "Press a face button, bumper or trigger"
+              : "Press an arrow, letter, number or Space";
+          };
+          row.append(b);
+        }
+        get("assign").append(row);
+      },
+    );
     hints();
   };
   function bind<T>(list: T[], value: T) {
@@ -394,7 +403,10 @@ export function station(
       if (e.code === "Escape") {
         capture = -1;
         get("bindNote").textContent = "Cancelled";
-      } else if (!bindPad && /^(Space|Key[A-Z]|Digit[0-9])$/.test(e.code))
+      } else if (
+        !bindPad &&
+        /^(Space|Key[A-Z]|Digit[0-9]|Arrow(Left|Right|Up|Down))$/.test(e.code)
+      )
         bind(prefs.keys, e.code);
       return;
     }
@@ -410,9 +422,13 @@ export function station(
         add(-1);
         return;
       }
-      if (i >= 0 && ["KeyA", "KeyD"].includes(e.code)) {
+      if (
+        i >= 0 &&
+        !(e.target instanceof HTMLSelectElement) &&
+        ["ArrowLeft", "ArrowRight"].includes(e.code)
+      ) {
         stop();
-        cycle(i, e.code === "KeyA" ? -1 : 1);
+        cycle(i, e.code === "ArrowLeft" ? -1 : 1);
         return;
       }
     }
@@ -462,12 +478,12 @@ export function station(
         -1,
         +held.has("KeyD") - +held.has("KeyA"),
         +held.has("KeyW") - +held.has("KeyS"),
-        index < 5 ? [index] : [],
+        index < 5 || index === 9 ? [index] : [],
         () => down,
       );
     } else if (
       (index >= 0 && e.code !== codes[index]) ||
-      (index < 0 && codes.includes(e.code))
+      (index < 0 && (codes.includes(e.code) || e.code.startsWith("Arrow")))
     ) {
       stop();
       if (index >= 0 && !e.repeat) dispatch(codes[index], down);

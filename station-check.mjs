@@ -94,7 +94,7 @@ try {
   await p.waitForSelector("#versus", { state: "hidden" });
   await wait(1250);
   assert.equal(await p.isVisible("#pad"), false);
-  await p.keyboard.down("d");
+  await p.keyboard.down("ArrowRight");
   await p.evaluate(() => {
     window.pads[0].axes[0] = -1;
     window.pads[1].axes[0] = 0.7;
@@ -110,7 +110,7 @@ try {
       axes[0] === 1 && axes[1] === -1 && axes[2] > 0.5 && axes[3] < -0.25,
     );
   }
-  await p.keyboard.up("d");
+  await p.keyboard.up("ArrowRight");
   await press(1, 0);
   await snap("shared");
   await p.evaluate(() => (window.pads[1].connected = false));

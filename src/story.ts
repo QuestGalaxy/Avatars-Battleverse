@@ -1,3 +1,5 @@
+import { keyLabel } from "./party";
+import { prefs } from "./station";
 import {
   Journey,
   chooseHero,
@@ -130,9 +132,23 @@ function show(t = 0) {
                .map((a) => a[2])
                .join(" · ") || "Titan guards the first permanent power."
            }</p></div>`
-         : `<div class="rack"><h2>The Shattered Heart ${s.cycle ? "· NG+ " + s.cycle : ""}</h2><p>Head right through three gates. Defeat the boss to unlock the next world. Seals, chests and fights earn bonuses. Hold shield at a purple gate to enter a bonus cave.</p><p>◈ ${count("chest")} chests · ✧ ${count("shard")} memories · ◆ ${count("secret")}/30 hidden vaults · ${count("cavern")}/30 caves</p><p>${achievements.map(([n, on]) => (on ? "★ " : "☆ ") + n).join("　")}</p><p>WASD move · Space jump · J hit · K special · L shield · P pause</p><button id="prologue">Watch intro</button> ${s.done === 10 && s.ending ? `<button id="plus">New Game +</button> · ${s.ending === "one" ? "United Hearts" : "Free Worlds"}` : ""}</div>`
+         : `<div class="rack"><h2>The Shattered Heart ${s.cycle ? "· NG+ " + s.cycle : ""}</h2><p>Head right through three gates. Defeat the boss to unlock the next world. Seals, chests and fights earn bonuses. Hold shield at a purple gate to enter a bonus cave.</p><p>◈ ${count("chest")} chests · ✧ ${count("shard")} memories · ◆ ${count("secret")}/30 hidden vaults · ${count("cavern")}/30 caves</p><p>${achievements.map(([n, on]) => (on ? "★ " : "☆ ") + n).join("　")}</p><p><span id="storyKeys"></span> · P pause</p><button id="prologue">Watch intro</button> ${s.done === 10 && s.ending ? `<button id="plus">New Game +</button> · ${s.ending === "one" ? "United Hearts" : "Free Worlds"}` : ""}</div>`
  }</section>
  <footer>${!saved ? "Saving unavailable · Local storage disabled" : q ? "" : "HEART BASE /　 " + h.toUpperCase()}${q ? '<button id="atlasHome">Main menu</button> <button id="resumePath">Resume ›</button>' : ""}</footer>`;
+  const legend = document.getElementById("storyKeys");
+  if (legend)
+    legend.textContent = [
+      ["Move", 5],
+      ["", 6],
+      ["Jump", 0],
+      ["Hit", 1],
+      ["Power", 2],
+      ["Shield", 3],
+      ["Aim up", 7],
+      ["Down", 8],
+    ]
+      .map(([name, i]) => name + " " + keyLabel(prefs.keys[+i]))
+      .join("  ");
   if (!panel.open) panel.showModal();
 }
 function talk(line: string) {

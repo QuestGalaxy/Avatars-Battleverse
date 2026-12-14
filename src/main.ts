@@ -35,6 +35,7 @@ import "./tour.css";
 import "./lab.css";
 import * as story from "./story";
 import "./brawl.css";
+import "./station.css";
 import {
   setupGuide,
   guideFrame,
@@ -1219,6 +1220,8 @@ for (const name of ["keydown", "keyup"] as const)
       if (!network.battle || dialog.open || guide.open) return;
       const key = (
         {
+          KeyQ: "grab",
+          KeyT: "taunt",
           KeyJ: "strike",
           Space: "jump",
           KeyL: "guard",
@@ -2549,6 +2552,7 @@ addEventListener("keydown", (e) => {
   if (e.code === "Space") duel ? duel.player.jumpDown() : g.jump();
   if (e.code === "KeyJ") duel ? duel.player.press() : g.strike();
   if (e.code === "KeyK") powerInput(true);
+  if (e.code === "KeyQ") duel?.player.grab();
   if (e.code === "KeyT") taunt();
 });
 addEventListener("keyup", (e) => {

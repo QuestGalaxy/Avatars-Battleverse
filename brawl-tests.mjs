@@ -805,3 +805,54 @@ test("Party framing keeps separated humans visible on all screen ratios", () => 
     }
   }
 });
+
+import { keyboardDefaults, restoreKeys, keyLabel } from "./src/party.ts";
+test("Keyboard defaults migrate old settings without restoring WASD movement", () => {
+  const previous = [
+    "Space",
+    "KeyJ",
+    "KeyK",
+    "KeyL",
+    "KeyT",
+    "KeyA",
+    "KeyD",
+    "KeyW",
+    "KeyS",
+  ];
+  assert.deepEqual(restoreKeys(previous), keyboardDefaults);
+  assert.deepEqual(restoreKeys(previous).map(keyLabel), [
+    "↑",
+    "A",
+    "S",
+    "D",
+    "E",
+    "←",
+    "→",
+    "W",
+    "↓",
+    "Q",
+  ]);
+  previous[0] = "KeyH";
+  previous[1] = "KeyQ";
+  const custom = restoreKeys(previous);
+  assert.equal(custom[0], "KeyH");
+  assert.equal(custom[1], "KeyQ");
+  assert.equal(custom[9], "KeyA");
+  assert.equal(new Set(custom).size, 10);
+  assert.deepEqual(restoreKeys(custom), custom);
+  assert.deepEqual(restoreKeys(["bad"]), keyboardDefaults);
+});
+test("Dedicated grab works for a second local player without a shield macro", () => {
+  const q = game(0, 2);
+  const f = q.fighters[1];
+  q.player.x = 0;
+  f.x = 2;
+  f.y = q.player.y = 0;
+  f.ground = true;
+  f.rival = q.player;
+  q.player.safe = 0;
+  drive(f, 9, true);
+  assert.ok(f.grapple > 0);
+  assert.equal(f.guard, false);
+  assert.equal(q.player.grapple, 0);
+});

@@ -285,3 +285,33 @@ body:has(#intro:not([hidden])) #duelTip {
     font-size: 1.38vw;
   }
 }
+[data-input="keyboard"] #inputMap {
+  flex-direction: row-reverse;
+  padding: 0.7em 1em;
+}
+[data-input="keyboard"] #actionKeys {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.6em 1.25em;
+}
+[data-input="keyboard"] #actionKeys span {
+  flex-direction: row;
+  font-size: 0.94em;
+}
+[data-input="keyboard"] #actionKeys span:nth-child(-n + 3) kbd {
+  background: linear-gradient(#344c83, #172854);
+  color: #e6fcff;
+}
+[data-input="keyboard"] #actionKeys span:nth-child(4) kbd {
+  background: linear-gradient(#fff8a5, #ffb820);
+  color: #13183f;
+}
+[data-input="keyboard"] #actionKeys span:nth-child(5) kbd {
+  background: linear-gradient(#b966ff, #6535ba);
+}
+[data-input="keyboard"] #actionKeys span:nth-child(6) kbd {
+  background: linear-gradient(#23b7ba, #0f656f);
+}
+[data-input="keyboard"] #keyStrip {
+  font-size: min(1.12vw, 2.05dvh);
+}

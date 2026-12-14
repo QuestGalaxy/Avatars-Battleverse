@@ -60,6 +60,15 @@ export function createArena(players, persist) {
         case "-jump":
           f.jumpUp();
           break;
+        case "grab":
+          f.grab();
+          break;
+        case "taunt":
+          if (f.free && f.ground && f.punch < 0 && !f.guard) {
+            f.perform("tauntLoop", 1);
+            f.lock = 0.36;
+          }
+          break;
         case "guard":
           f.defend(x);
           break;

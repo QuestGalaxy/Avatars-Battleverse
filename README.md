@@ -16,7 +16,7 @@ Choose **Controls** on Home, or press **F1** or your controller’s Select / Vie
 
 ### Shared screen
 
-Open **Battle → Couch**. The first player uses the keyboard or the controller that opened Couch. Press a button on each additional standard gamepad, or press Space to add the keyboard. Choose heroes independently with left/right or A/D. Start launches the match. The fighter count includes bots. Team Battle pairs odd and even seats. Couch Cup awards one point per KO and three per win over three matches.
+Open **Battle → Couch**. The first player uses the keyboard or the controller that opened Couch. Press a button on each additional standard gamepad, or press Space to add the keyboard. Choose heroes independently with the left and right arrows. Start launches the match. The fighter count includes bots. Team Battle pairs odd and even seats. Couch Cup awards one point per KO and three per win over three matches.
 
 Use the D-pad to navigate, the bottom button to confirm and the right button to go back. Bumpers cycle focus. On the Battle screen the top button opens Couch. During play use the bottom button to jump, left to hit, right for power, right bumper for shield, top to taunt and Start to pause. If a player disconnects, reconnect or press Start on an unused pad to take that seat.
 
@@ -42,11 +42,14 @@ In elimination matches, the two-minute time limit breaks ties by remaining lives
 
 | Action | Touch | Keyboard |
 | --- | --- | --- |
-| Move and aim | Left stick | WASD |
-| Jump | Double chevron, tap again in midair | Space |
-| Attack | Fist, hold to charge | J |
-| Special | Lightning bolt | K |
-| Guard or dodge | Shield, optionally with direction | L |
+| Move and drop | Left stick | ← → ↓ |
+| Jump | Double chevron, tap again in midair | ↑ |
+| Attack | Fist, hold to charge | A |
+| Special | Lightning bolt | S |
+| Guard or dodge | Shield, optionally with direction | D |
+| Grab | Shield + hit | Q |
+| Aim up without jumping | Stick up | W (W + A to launch, W + S for an upward power) |
+| Taunt | Fighter portrait | E |
 | Pause | Pause button | Escape in battle, P in Story |
 
 ## Run locally
