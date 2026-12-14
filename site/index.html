@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="assets/volt-face.webp" /><link rel="canonical" href="https://avatarsai.net/" />
+  <title>
+    AvatarsAI — Avatars Battleverse
+  </title>
+  <link rel="stylesheet" href="style.css" />
+  <header>
+    <a href="#home"><img src="assets/logo.webp" alt="Avatars" /></a>
+    <nav id="menu">
+      <a href="#home">Game</a><a href="#fighters">Fighters</a
+      ><a href="#arenas">Arenas</a><a href="#battle">How to play</a
+      ><a href="#collection">NFTs</a><a href="#community">Community</a>
+    </nav>
+    <a class="play" href="https://play.avatarsai.net/">Play now</a>
+    <button aria-expanded="false" aria-controls="menu" aria-label="Menu">
+      ☰
+    </button>
+  </header>
+  <main>
+    <section id="home">
+      <img
+        class="art"
+        src="assets/duel.jpg"
+        alt="Volt and Fury clash above Sky Temple"
+        fetchpriority="high"
+        width="1280"
+        height="590"
+      />
+      <video
+        id="opening"
+        muted
+        playsinline
+        preload="none"
+        aria-hidden="true"
+      ></video>
+      <canvas id="sparks" aria-hidden="true"></canvas>
+      <button id="motion" aria-label="Pause animation">Ⅱ</button>
+      <div class="intro">
+        <small>3D platform fighter</small>
+        <h1><img src="assets/game.webp" alt="Avatars Battleverse" /></h1>
+        <p>
+          Pick your fighter. Build up damage. Send your rivals flying in battles
+          with up to 8 fighters.
+        </p>
+        <div class="actions">
+          <a class="play" href="https://play.avatarsai.net/"
+            >Play free</a
+          ><button class="outline trailer">Watch trailer</button>
+        </div>
+        <div class="note">
+          Free in your browser &nbsp; • &nbsp; PC, tablet &amp; mobile
+        </div>
+      </div>
+    </section>
+    <section id="fighters">
+      <small>Meet the roster</small>
+      <h2>Choose your <em>fighter</em></h2>
+      <div class="showcase">
+        <div class="stage">
+          <img id="standin" alt="" src="assets/volt-face.webp" />
+          <canvas id="aura" aria-hidden="true"></canvas
+          ><canvas
+            id="game"
+            tabindex="0"
+            aria-label="3D fighter. Drag or use arrow keys to turn. Home resets the view."
+          ></canvas>
+          <div class="tools">
+            <button id="left" aria-label="Turn left">↶</button
+            ><button id="reset">Reset</button
+            ><button id="right" aria-label="Turn right">↷</button
+            ><button id="zoom">Zoom</button><button id="freeze">Pause</button>
+          </div>
+          <span id="status" role="status">Loading 3D…</span>
+        </div>
+        <div class="bio">
+          <div class="cards" aria-label="Fighter selection"></div>
+          <div aria-live="polite">
+            <small id="role"></small>
+            <h3 id="name"></h3>
+            <p id="bio"></p>
+            <div class="move"><span>Ultimate</span><b id="power"></b></div>
+          </div>
+          <div class="actions">
+            <button id="special" class="gold">⚡ Animate</button
+            ><button id="finish" class="outline">▶ Cinematic</button>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section id="arenas">
+      <small>Battlegrounds</small>
+      <h2>Pick your <em>arena</em></h2>
+      <div class="arena-layout">
+        <div class="arena-list"></div>
+        <figure>
+          <video
+            muted
+            playsinline
+            controls
+            loop
+            preload="none"
+            id="arena"
+            width="880"
+            height="400"
+          ></video>
+          <figcaption aria-live="polite"></figcaption>
+        </figure>
+      </div>
+    </section>
+    <section id="battle">
+      <div>
+        <small>How to play</small>
+        <h2>Send them<br /><em>flying</em></h2>
+        <p>
+          Every hit raises your opponent’s damage percentage. The higher it
+          gets, the farther they fly. Knock them out of the arena to score a KO.
+        </p>
+        <p>
+          Take on bots, share the screen with friends, or invite a rival to a
+          private room.
+        </p>
+        <a class="play" href="https://play.avatarsai.net/">Play now</a>
+      </div>
+      <button class="trailer cover" aria-label="Watch gameplay trailer">
+        <img
+          src="assets/match.jpg"
+          width="1440"
+          height="900"
+          alt="Battleverse gameplay"
+          loading="lazy"
+        /><strong>▶ &nbsp; Watch trailer · 0:24</strong>
+      </button>
+    </section>
+    <section id="collection">
+      <small>AvatarsAI Heroes</small>
+      <h2>The NFT <em>collection</em></h2>
+      <p>
+        Meet the original Avatars. You can play Battleverse without a wallet or
+        an NFT.
+      </p>
+      <div class="gallery"></div>
+      <div class="actions">
+        <a class="gold" href="https://opensea.io/collection/avatarsai-heroes"
+          >OpenSea ↗</a
+        ><a
+          class="outline"
+          href="https://app.coincollect.org/nfts/collections/mint/0x7B1Ead5f2d144D6F8b0eDD3090cB7713A615C3C5"
+          >CoinCollect ↗</a
+        >
+      </div>
+    </section>
+  </main>
+  <footer id="community">
+    <img src="assets/logo.webp" alt="Avatars" />
+    <div>
+      <strong>Community</strong
+      ><a href="https://twitter.com/AvatarsAInet">X / Twitter ↗</a
+      ><a href="https://t.me/avatarsai">Telegram ↗</a>
+    </div>
+    <div>
+      <strong>Marketplaces</strong
+      ><a href="https://element.market/collections/avatarsai-heroes"
+        >Element ↗</a
+      ><a href="https://magiceden.io/collections/polygon/avatarsai-heroes"
+        >Magic Eden ↗</a
+      >
+    </div>
+    <div>
+      <strong>AvatarsAI</strong
+      ><a href="https://avatarsai.net/about.html">About</a
+      ><a href="https://avatarsai.net/assets/AvatarsAI-WhitePaper.pdf"
+        >Whitepaper</a
+      >
+    </div>
+    <div>
+      <strong>Legal</strong
+      ><a href="https://avatarsai.net/privacy.html">Privacy</a
+      ><a href="https://avatarsai.net/terms.html">Terms</a>
+    </div>
+  </footer>
+  <dialog id="film" aria-labelledby="filmTitle" closedby="any">
+    <form method="dialog">
+      <h1 id="filmTitle"></h1>
+      <button autofocus aria-label="Close video">×</button>
+    </form>
+    <video controls playsinline></video>
+  </dialog>
+  <dialog id="lightbox" aria-label="AvatarsAI Heroes artwork" closedby="any">
+    <form method="dialog">
+      <strong>AVATARSAI HEROES</strong
+      ><button autofocus aria-label="Close artwork">×</button>
+    </form>
+    <img width="512" height="512" alt="" />
+    <div class="browse">
+      <button aria-label="Previous artwork">←</button
+      ><span aria-live="polite"></span
+      ><button aria-label="Next artwork">→</button>
+    </div>
+  </dialog>
+  <script type="module" src="./main.js"></script>
+</html>

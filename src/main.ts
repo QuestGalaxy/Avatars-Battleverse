@@ -12,7 +12,7 @@ import {
 import "./seven.css";
 import { radar } from "./radar";
 import { relicMotion } from "./relicMotion";
-import { Network } from "./network";
+import { Network, battleOrigin } from "./network";
 const network = new Network();
 import { career, collection, reward } from "./mastery";
 import { relics, traits } from "./mayhem";
@@ -1071,7 +1071,7 @@ function toggleWire(open: boolean) {
   if (!open) return;
   $("#networkStatus").textContent = "Connecting…";
   $("#onlineHero").textContent = names[selectedOption("hero")].toUpperCase();
-  fetch("/ladder")
+  fetch(battleOrigin + "/ladder")
     .then((r) => r.json())
     .then((rows) => {
       $("#ladder").textContent =

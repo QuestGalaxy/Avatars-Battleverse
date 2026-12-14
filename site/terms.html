@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0">
+    <title>Terms of Service | AvatarsAI - Rules of Engagement</title>
+    <meta name="description" content="Review the rules and guidelines for the AvatarsAI platform. Understand your rights and responsibilities as a participant in our digital dominion.">
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://avatarsai.net/terms.html">
+    <meta property="og:site_name" content="AvatarsAI">
+    <meta property="og:title" content="Terms of Service | AvatarsAI - Rules of Engagement">
+    <meta property="og:description" content="Review the rules and guidelines for the AvatarsAI platform. Understand your rights and responsibilities as a participant in our digital dominion.">
+    <meta property="og:image" content="https://avatarsai.net/assets/images/banner.jpeg">
+
+    <!-- Twitter -->
+    <meta property="twitter:card" content="summary_large_image">
+    <meta property="twitter:url" content="https://avatarsai.net/terms.html">
+    <meta property="twitter:title" content="Terms of Service | AvatarsAI - Rules of Engagement">
+    <meta property="twitter:description" content="Review the rules and guidelines for the AvatarsAI platform. Understand your rights and responsibilities as a participant in our digital dominion.">
+    <meta property="twitter:image" content="https://avatarsai.net/assets/images/banner.jpeg">
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" href="assets/icon/icon.png">
+    <link rel="apple-touch-icon" href="assets/icon/icon.png">
+    <link rel="shortcut icon" href="assets/icon/icon.png">
+
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-NRC550741E"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+
+      gtag('config', 'G-NRC550741E');
+    </script>
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#5e17eb',
+                        secondary: '#0ff',
+                        dark: '#050505',
+                        'dark-lighter': '#121212',
+                    },
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'sans-serif'],
+                        display: ['Space Grotesk', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        html, body {
+            overflow-x: hidden;
+            width: 100%;
+            position: relative;
+            -webkit-overflow-scrolling: touch;
+        }
+        #navbar, footer {
+            backface-visibility: hidden;
+            transform: translateZ(0);
+            -webkit-font-smoothing: antialiased;
+        }
+        .glass {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .text-gradient {
+            background: linear-gradient(135deg, #fff 0%, #0ff 50%, #5e17eb 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .noise {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: url('assets/images/backgroup-section/Noise.webp');
+            opacity: 0.05;
+            pointer-events: none;
+            z-index: 9999;
+            transform: translateZ(0);
+        }
+        .section-reveal {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 1s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .section-reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        @keyframes coin-shine {
+            0% { transform: translateX(-150%) skewX(-25deg); }
+            20% { transform: translateX(150%) skewX(-25deg); }
+            100% { transform: translateX(150%) skewX(-25deg); }
+        }
+        .coin-shine {
+            position: relative;
+            overflow: hidden;
+        }
+        .coin-shine::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(
+                90deg,
+                transparent,
+                rgba(255, 255, 255, 0.2),
+                rgba(255, 255, 255, 0.5),
+                rgba(255, 255, 255, 0.2),
+                transparent
+            );
+            transform: translateX(-150%) skewX(-25deg);
+            animation: coin-shine 4s infinite;
+        }
+
+        .content-card {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 2rem;
+            padding: 3rem;
+        }
+        h2 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 800;
+            font-size: 2rem;
+            margin-top: 3rem;
+            margin-bottom: 1.5rem;
+            color: #0ff;
+            letter-spacing: -0.02em;
+        }
+        p {
+            color: rgba(255, 255, 255, 0.6);
+            line-height: 1.8;
+            margin-bottom: 1.5rem;
+            font-size: 1.1rem;
+        }
+        ul {
+            list-style: none;
+            margin-bottom: 1.5rem;
+        }
+        ul li {
+            position: relative;
+            padding-left: 1.5rem;
+            color: rgba(255, 255, 255, 0.6);
+            margin-bottom: 0.75rem;
+        }
+        ul li::before {
+            content: '→';
+            position: absolute;
+            left: 0;
+            color: #5e17eb;
+        }
+
+        @keyframes neon-flicker {
+            0%, 18%, 22%, 25%, 53%, 57%, 100% {
+                text-shadow:
+                    0 0 4px #fff,
+                    0 0 11px #fff,
+                    3px 3px 6px rgba(0, 0, 0, 0.9),
+                    0 0 40px #fbbf24,
+                    0 0 80px #fbbf24;
+            }
+            20%, 24%, 54% {
+                text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.9);
+            }
+        }
+        .brand-text-neon {
+            color: #fff;
+            animation: neon-flicker 4s infinite;
+            -webkit-text-stroke: 1px rgba(255, 255, 255, 0.3);
+            filter: drop-shadow(2px 2px 4px rgba(0,0,0,0.8));
+        }
+    </style>
+</head>
+<body class="bg-dark text-white font-sans overflow-x-hidden selection:bg-secondary selection:text-dark">
+    <div class="noise"></div>
+
+    <!-- Navigation -->
+    <nav id="navbar" class="fixed top-0 left-0 right-0 z-50 transition-all duration-500 py-6 px-6 md:px-12 flex justify-between items-center">
+        <a href="/" class="flex items-center gap-3 group">
+            <div class="coin-shine rounded-full flex-shrink-0">
+                <img src="assets/icon/icon.png" alt="AvatarsAI" class="w-10 lg:w-14 transition-transform group-hover:scale-105">
+            </div>
+            <div class="coin-shine">
+                <img src="assets/images/logo/logo.webp" alt="AVATARS" class="h-5 lg:h-7 object-contain">
+            </div>
+        </a>
+
+        <div class="hidden md:flex items-center gap-10 text-xs font-bold uppercase tracking-[0.2em] text-white/50">
+            <a href="/" class="hover:text-secondary transition-colors relative group">
+                Home
+                <span class="absolute -bottom-1 left-0 w-0 h-0.5 bg-secondary transition-all group-hover:w-full"></span>
+            </a>
+            <a href="about.html" class="hover:text-secondary transition-colors relative group">
+                About
+                <span class="absolute -bottom-1 left-0 w-0 h-0.5 bg-secondary transition-all group-hover:w-full"></span>
+            </a>
+            <a href="/#collection" class="hover:text-secondary transition-colors relative group">
+                NFTs
+                <span class="absolute -bottom-1 left-0 w-0 h-0.5 bg-secondary transition-all group-hover:w-full"></span>
+            </a>
+            <a href="/#battle" class="hover:text-secondary transition-colors relative group">
+                How it works
+                <span class="absolute -bottom-1 left-0 w-0 h-0.5 bg-secondary transition-all group-hover:w-full"></span>
+            </a>
+            <a href="assets/AvatarsAI-WhitePaper.pdf" target="_blank" class="hover:text-secondary transition-colors relative group">
+                Whitepaper
+                <span class="absolute -bottom-1 left-0 w-0 h-0.5 bg-secondary transition-all group-hover:w-full"></span>
+            </a>
+        </div>
+
+        <div class="flex items-center gap-4">
+            <a href="https://app.coincollect.org/nfts/collections/mint/0x7B1Ead5f2d144D6F8b0eDD3090cB7713A615C3C5" class="hidden sm:block glass px-8 py-3 rounded-full text-xs font-black border-secondary/20 hover:border-secondary/50 transition-all hover:bg-secondary/10 active:scale-95 tracking-widest">
+                MINT NOW
+            </a>
+            <button id="mobile-menu-btn" class="md:hidden glass p-3 rounded-2xl text-white">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"></path></svg>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Mobile Menu -->
+    <div id="mobile-menu" class="fixed inset-0 z-[60] glass backdrop-blur-3xl translate-x-full transition-transform duration-700 md:hidden">
+        <div class="flex flex-col h-full p-10 bg-black/80">
+            <div class="flex justify-between items-center mb-20">
+                <div class="flex items-center gap-3">
+                    <div class="coin-shine rounded-full flex-shrink-0">
+                        <img src="assets/icon/icon.png" alt="AvatarsAI" class="w-10">
+                    </div>
+                    <div class="coin-shine">
+                        <img src="assets/images/logo/logo.webp" alt="AVATARS" class="h-5 object-contain">
+                    </div>
+                </div>
+                <button id="close-menu-btn" class="glass p-3 rounded-2xl text-white">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <div class="flex flex-col gap-10 text-3xl font-black uppercase tracking-tighter">
+                <a href="/" class="mobile-link text-white hover:text-secondary transition-colors">Home</a>
+                <a href="about.html" class="mobile-link text-white/40 hover:text-secondary transition-colors">About</a>
+                <a href="/#collection" class="mobile-link text-white/40 hover:text-secondary transition-colors">NFTs</a>
+                <a href="/#battle" class="mobile-link text-white/40 hover:text-secondary transition-colors">How it works</a>
+                <a href="assets/AvatarsAI-WhitePaper.pdf" target="_blank" class="mobile-link text-white/40 hover:text-secondary transition-colors">Whitepaper</a>
+            </div>
+            <div class="mt-auto">
+                <a href="https://app.coincollect.org/nfts/collections/mint/0x7B1Ead5f2d144D6F8b0eDD3090cB7713A615C3C5" class="block text-center bg-primary py-6 rounded-3xl font-black text-xl shadow-2xl shadow-primary/40">
+                    MINT YOUR HERO
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hero Section -->
+    <section class="relative pt-40 pb-20 overflow-hidden">
+        <div class="absolute top-0 left-1/2 -translate-x-1/2 w-full h-full">
+            <div class="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-primary/20 blur-[120px] rounded-full"></div>
+            <div class="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-secondary/10 blur-[120px] rounded-full"></div>
+        </div>
+
+        <div class="max-w-4xl mx-auto px-6 relative z-10 text-center">
+            <h1 class="text-5xl md:text-7xl font-black uppercase tracking-tighter mb-6 section-reveal active">
+                Terms of <span class="text-gradient">Service</span>
+            </h1>
+            <p class="text-xl text-white/40 section-reveal active" style="transition-delay: 0.2s">
+                Last updated: January 12, 2026
+            </p>
+        </div>
+    </section>
+
+    <!-- Content Section -->
+    <section class="pb-40 relative">
+        <div class="max-w-4xl mx-auto px-6 relative z-10">
+            <div class="content-card section-reveal active" style="transition-delay: 0.4s">
+                <h2>1. Agreement to Terms</h2>
+                <p>By accessing or using AvatarsAI, you agree to be bound by these Terms of Service. If you do not agree to these terms, please do not use our services. AvatarsAI provides a blockchain-based gaming platform involving Non-Fungible Tokens (NFTs) and decentralized finance (DeFi) elements.</p>
+
+                <h2>2. Digital Assets & NFTs</h2>
+                <p>All digital heroes, items, and assets within AvatarsAI are represented as NFTs on the blockchain. You acknowledge that:</p>
+                <ul>
+                    <li>You own the NFTs you purchase, but the underlying intellectual property remains with AvatarsAI.</li>
+                    <li>Blockchain transactions are irreversible.</li>
+                    <li>The value of NFTs can be highly volatile and speculative.</li>
+                </ul>
+
+                <h2>3. User Responsibilities</h2>
+                <p>You are responsible for maintaining the security of your digital wallet and account. AvatarsAI will never ask for your private keys or seed phrases. You agree not to:</p>
+                <ul>
+                    <li>Engage in any illegal activities or fraudulent transactions.</li>
+                    <li>Attempt to exploit, hack, or disrupt the platform's smart contracts.</li>
+                    <li>Use automated systems (bots) to gain an unfair advantage in gameplay.</li>
+                </ul>
+
+                <h2>4. Intellectual Property</h2>
+                <p>The AvatarsAI name, logo, game mechanics, and artwork are the exclusive property of AvatarsAI. Users are granted a limited, non-exclusive license to use these assets for personal, non-commercial purposes related to the game.</p>
+
+                <h2>5. Limitation of Liability</h2>
+                <p>AvatarsAI is provided "as is" without warranties of any kind. We are not liable for any losses resulting from blockchain network failures, smart contract bugs, or fluctuations in the value of digital assets.</p>
+
+                <h2>6. Modifications to Terms</h2>
+                <p>We reserve the right to modify these terms at any time. Continued use of the platform after changes are posted constitutes your acceptance of the new terms.</p>
+
+                <h2>7. Contact Us</h2>
+                <p>If you have any questions about these Terms, please contact us via our official social media channels or community forums.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="pt-20 pb-20 bg-dark border-t border-white/5 relative overflow-hidden">
+        <div class="max-w-7xl mx-auto px-6 relative z-10">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-16 mb-24">
+                <div class="flex flex-col gap-8">
+                    <div class="flex items-center gap-3">
+                        <div class="coin-shine rounded-full flex-shrink-0">
+                            <img src="assets/icon/icon.png" alt="AvatarsAI" class="w-10">
+                        </div>
+                        <div class="coin-shine">
+                            <img src="assets/images/logo/logo.webp" alt="AVATARS" class="h-5 object-contain">
+                        </div>
+                    </div>
+                    <p class="text-white/40 leading-relaxed">The ultimate blockchain battleground. Unleash the power of your own NFTs and conquer the metaverse.</p>
+                    <div class="flex gap-4">
+                        <a href="https://twitter.com/AvatarsAInet" class="glass p-3 rounded-xl hover:bg-primary transition-colors">
+                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M23.953 4.57a10 10 0 01-2.825.775 4.958 4.958 0 002.163-2.723c-.951.555-2.005.959-3.127 1.184a4.92 4.92 0 00-8.384 4.482C7.69 8.095 4.067 6.13 1.64 3.162a4.822 4.822 0 00-.666 2.475c0 1.71.87 3.213 2.188 4.096a4.904 4.904 0 01-2.228-.616v.06a4.923 4.923 0 003.946 4.84 4.996 4.996 0 01-2.212.085 4.936 4.936 0 004.604 3.417 9.867 9.867 0 01-6.102 2.105c-.39 0-.779-.023-1.17-.067a13.995 13.995 0 007.557 2.209c9.053 0 13.998-7.496 13.998-13.985 0-.21 0-.42-.015-.63A9.935 9.935 0 0024 4.59z"/></svg>
+                        </a>
+                        <a href="https://t.me/avatarsai" class="glass p-3 rounded-xl hover:bg-primary transition-colors">
+                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.562 8.161c-.18.717-.962 4.084-1.362 5.441-.168.567-.482.758-.682.777-.442.041-.777-.291-1.205-.571-.669-.437-1.047-.709-1.697-1.136-.751-.494-.264-.766.164-1.21.112-.116 2.053-1.883 2.091-2.045.005-.021.01-.098-.037-.14-.047-.042-.116-.028-.166-.016-.07.016-1.196.76-3.374 2.232-.319.219-.607.327-.864.321-.284-.006-.831-.16-1.238-.292-.499-.162-.895-.248-.86-.524.018-.144.217-.291.597-.441 2.336-.992 3.894-1.646 4.674-1.962 2.221-.902 2.682-1.058 2.983-1.063.066-.001.215.015.311.094.081.067.104.157.113.22.009.064.012.213-.004.31z"/></svg>
+                        </a>
+                    </div>
+                </div>
+
+                <div>
+                    <h5 class="text-lg font-black mb-8 uppercase tracking-widest">Marketplace</h5>
+                    <ul class="space-y-4 text-white/40 font-medium">
+                        <li><a href="https://opensea.io/collection/avatarsai-heroes" class="hover:text-secondary transition-colors">OpenSea</a></li>
+                        <li><a href="https://app.coincollect.org/nfts/collections/mint/0x7B1Ead5f2d144D6F8b0eDD3090cB7713A615C3C5" class="hover:text-secondary transition-colors">CoinCollect</a></li>
+                        <li><a href="https://element.market/collections/avatarsai-heroes" class="hover:text-secondary transition-colors">Element Market</a></li>
+                        <li><a href="https://magiceden.io/collections/polygon/avatarsai-heroes" class="hover:text-secondary transition-colors">Magic Eden</a></li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h5 class="text-lg font-black mb-8 uppercase tracking-widest">Account</h5>
+                    <ul class="space-y-4 text-white/40 font-medium">
+                        <li><a href="https://app.coincollect.org/nfts/collections/mint/0x7B1Ead5f2d144D6F8b0eDD3090cB7713A615C3C5" class="hover:text-secondary transition-colors">Mint Hero</a></li>
+                        <li><a href="https://app.coincollect.org/nfts/collections/mint/0x7B1Ead5f2d144D6F8b0eDD3090cB7713A615C3C5" class="hover:text-secondary transition-colors">Stake NFTs</a></li>
+                        <li><a href="https://app.coincollect.org/nfts/collections/mint/0x7B1Ead5f2d144D6F8b0eDD3090cB7713A615C3C5" class="hover:text-secondary transition-colors">Farm Tokens</a></li>
+                        <li><a href="https://app.coincollect.org/nfts/collections/mint/0x7B1Ead5f2d144D6F8b0eDD3090cB7713A615C3C5" class="hover:text-secondary transition-colors">Claim Rewards</a></li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h5 class="text-lg font-black mb-8 uppercase tracking-widest">Newsletter</h5>
+                    <p class="text-white/40 mb-8 text-sm leading-relaxed">Join our community and get the latest updates on new seasons and drops.</p>
+                    <div class="flex gap-2">
+                        <input type="email" placeholder="Email address" class="bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-secondary w-full">
+                        <button class="bg-primary p-3 rounded-xl hover:bg-primary/80 transition-all active:scale-90">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pt-12 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-8">
+                <p class="text-white/20 text-xs font-bold tracking-widest uppercase">© 2026 AvatarsAI. All Rights Reserved.</p>
+                <div class="flex gap-8 text-white/20 text-xs font-bold tracking-widest uppercase">
+                    <a href="privacy.html" class="hover:text-white transition-colors">Privacy Policy</a>
+                    <a href="terms.html" class="hover:text-white transition-colors">Terms of Service</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        const navbar = document.getElementById('navbar');
+        function updateNavbar() {
+            if (window.scrollY > 20) {
+                navbar.classList.add('glass', 'shadow-2xl', 'py-4');
+                navbar.classList.remove('py-6');
+            } else {
+                navbar.classList.remove('glass', 'shadow-2xl', 'py-4');
+                navbar.classList.add('py-6');
+            }
+        }
+        window.addEventListener('scroll', updateNavbar);
+
+        const mobileMenu = document.getElementById('mobile-menu');
+        const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+        const closeMenuBtn = document.getElementById('close-menu-btn');
+        function toggleMenu() {
+            mobileMenu.classList.toggle('translate-x-full');
+            document.body.classList.toggle('overflow-hidden');
+        }
+        mobileMenuBtn.addEventListener('click', toggleMenu);
+        closeMenuBtn.addEventListener('click', toggleMenu);
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) entry.target.classList.add('active');
+            });
+        }, { threshold: 0.1 });
+        document.querySelectorAll('.section-reveal').forEach(el => observer.observe(el));
+    </script>
+</body>
+</html>

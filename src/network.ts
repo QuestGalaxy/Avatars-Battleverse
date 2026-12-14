@@ -1,5 +1,9 @@
 import { division } from "./league";
 import { Brawl, type Settings } from "./brawl";
+export const battleOrigin =
+  location.origin === "https://play.avatarsai.net"
+    ? "https://questgalaxy-battleverse.kazimakgul.workers.dev"
+    : location.origin;
 export class Network {
   token = "";
   standings = "";
@@ -96,7 +100,7 @@ export class Network {
       ended = false;
     const dial = (retry = false) => {
       const socket = (this.socket = new WebSocket(
-        location.origin.replace(/^http/, "ws") + "/battle",
+        battleOrigin.replace(/^http/, "ws") + "/battle",
       ));
       socket.onopen = () => {
         if (this.socket === socket)

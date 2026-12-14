@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0">
+    <title>About AvatarsAI | The Future of AI-Powered Digital Sovereignty</title>
+    <meta name="description" content="Explore the vision behind AvatarsAI. Learn about our factions, mission, and how we're redefining the metaverse with blockchain and AI.">
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://avatarsai.net/about.html">
+    <meta property="og:site_name" content="AvatarsAI">
+    <meta property="og:title" content="About AvatarsAI | The Future of AI-Powered Digital Sovereignty">
+    <meta property="og:description" content="Explore the vision behind AvatarsAI. Learn about our factions, mission, and how we're redefining the metaverse with blockchain and AI.">
+    <meta property="og:image" content="https://avatarsai.net/assets/images/banner.jpeg">
+
+    <!-- Twitter -->
+    <meta property="twitter:card" content="summary_large_image">
+    <meta property="twitter:url" content="https://avatarsai.net/about.html">
+    <meta property="twitter:title" content="About AvatarsAI | The Future of AI-Powered Digital Sovereignty">
+    <meta property="twitter:description" content="Explore the vision behind AvatarsAI. Learn about our factions, mission, and how we're redefining the metaverse with blockchain and AI.">
+    <meta property="twitter:image" content="https://avatarsai.net/assets/images/banner.jpeg">
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" href="assets/icon/icon.png">
+    <link rel="apple-touch-icon" href="assets/icon/icon.png">
+    <link rel="shortcut icon" href="assets/icon/icon.png">
+
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-NRC550741E"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+
+      gtag('config', 'G-NRC550741E');
+    </script>
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#5e17eb',
+                        secondary: '#0ff',
+                        dark: '#050505',
+                        'dark-lighter': '#121212',
+                    },
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'sans-serif'],
+                        display: ['Space Grotesk', 'sans-serif'],
+                    },
+                    animation: {
+                        'float': 'float 6s ease-in-out infinite',
+                        'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-20px)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        html, body {
+            overflow-x: hidden;
+            width: 100%;
+            position: relative;
+            -webkit-overflow-scrolling: touch;
+        }
+        #navbar, footer {
+            backface-visibility: hidden;
+            transform: translateZ(0);
+            -webkit-font-smoothing: antialiased;
+        }
+        .glass {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .text-gradient {
+            background: linear-gradient(135deg, #fff 0%, #0ff 50%, #5e17eb 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .noise {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: url('assets/images/backgroup-section/Noise.webp');
+            opacity: 0.05;
+            pointer-events: none;
+            z-index: 9999;
+            transform: translateZ(0);
+        }
+        .section-reveal {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 1s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .section-reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        @keyframes coin-shine {
+            0% { transform: translateX(-150%) skewX(-25deg); }
+            20% { transform: translateX(150%) skewX(-25deg); }
+            100% { transform: translateX(150%) skewX(-25deg); }
+        }
+        .coin-shine {
+            position: relative;
+            overflow: hidden;
+        }
+        .coin-shine::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(
+                90deg,
+                transparent,
+                rgba(255, 255, 255, 0.2),
+                rgba(255, 255, 255, 0.5),
+                rgba(255, 255, 255, 0.2),
+                transparent
+            );
+            transform: translateX(-150%) skewX(-25deg);
+            animation: coin-shine 4s infinite;
+        }
+        @keyframes neon-flicker {
+            0%, 18%, 22%, 25%, 53%, 57%, 100% {
+                text-shadow:
+                    0 0 4px #fff,
+                    0 0 11px #fff,
+                    3px 3px 6px rgba(0, 0, 0, 0.9),
+                    0 0 40px #fbbf24,
+                    0 0 80px #fbbf24;
+            }
+            20%, 24%, 54% {
+                text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.9);
+            }
+        }
+        .brand-text-neon {
+            color: #fff;
+            animation: neon-flicker 4s infinite;
+            -webkit-text-stroke: 1px rgba(255, 255, 255, 0.3);
+            filter: drop-shadow(2px 2px 4px rgba(0,0,0,0.8));
+        }
+    </style>
+    <style>
+        .character-card {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 2rem;
+            overflow: hidden;
+            transition: all 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .character-card:hover {
+            transform: translateY(-10px);
+            border-color: rgba(0, 255, 255, 0.2);
+            background: rgba(255, 255, 255, 0.04);
+        }
+        .character-card:hover img {
+            scale: 1.1;
+        }
+        .hero-video-bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            opacity: 0.3;
+            z-index: 0;
+        }
+    </style>
+</head>
+<body class="bg-dark text-white font-sans overflow-x-hidden selection:bg-secondary selection:text-dark">
+    <div class="noise"></div>
+
+    <!-- Navigation -->
+    <nav id="navbar" class="fixed top-0 left-0 right-0 z-50 transition-all duration-500 py-6 px-6 md:px-12 flex justify-between items-center">
+        <a href="/" class="flex items-center gap-3 group">
+            <div class="coin-shine rounded-full flex-shrink-0">
+                <img src="assets/icon/icon.png" alt="AvatarsAI" class="w-10 lg:w-14 transition-transform group-hover:scale-105">
+            </div>
+            <div class="coin-shine">
+                <img src="assets/images/logo/logo.webp" alt="AVATARS" class="h-5 lg:h-7 object-contain">
+            </div>
+        </a>
+
+        <div class="hidden md:flex items-center gap-10 text-xs font-bold uppercase tracking-[0.2em] text-white/50">
+            <a href="/" class="hover:text-secondary transition-colors relative group">
+                Home
+                <span class="absolute -bottom-1 left-0 w-0 h-0.5 bg-secondary transition-all group-hover:w-full"></span>
+            </a>
+            <a href="about.html" class="text-white transition-colors relative group">
+                About
+                <span class="absolute -bottom-1 left-0 w-full h-0.5 bg-secondary"></span>
+            </a>
+            <a href="/#collection" class="hover:text-secondary transition-colors relative group">
+                NFTs
+                <span class="absolute -bottom-1 left-0 w-0 h-0.5 bg-secondary transition-all group-hover:w-full"></span>
+            </a>
+            <a href="/#battle" class="hover:text-secondary transition-colors relative group">
+                How it works
+                <span class="absolute -bottom-1 left-0 w-0 h-0.5 bg-secondary transition-all group-hover:w-full"></span>
+            </a>
+            <a href="assets/AvatarsAI-WhitePaper.pdf" target="_blank" class="hover:text-secondary transition-colors relative group">
+                Whitepaper
+                <span class="absolute -bottom-1 left-0 w-0 h-0.5 bg-secondary transition-all group-hover:w-full"></span>
+            </a>
+        </div>
+
+        <div class="flex items-center gap-4">
+            <a href="https://app.coincollect.org/nfts/collections/mint/0x7B1Ead5f2d144D6F8b0eDD3090cB7713A615C3C5" class="hidden sm:block glass px-8 py-3 rounded-full text-xs font-black border-secondary/20 hover:border-secondary/50 transition-all hover:bg-secondary/10 active:scale-95 tracking-widest">
+                MINT NOW
+            </a>
+            <button id="mobile-menu-btn" class="md:hidden glass p-3 rounded-2xl text-white">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"></path></svg>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Mobile Menu -->
+    <div id="mobile-menu" class="fixed inset-0 z-[60] glass backdrop-blur-3xl translate-x-full transition-transform duration-700 md:hidden">
+        <div class="flex flex-col h-full p-10 bg-black/80">
+            <div class="flex justify-between items-center mb-20">
+                <div class="flex items-center gap-3">
+                    <div class="coin-shine rounded-full flex-shrink-0">
+                        <img src="assets/icon/icon.png" alt="AvatarsAI" class="w-10">
+                    </div>
+                    <div class="coin-shine">
+                        <img src="assets/images/logo/logo.webp" alt="AVATARS" class="h-5 object-contain">
+                    </div>
+                </div>
+                <button id="close-menu-btn" class="glass p-3 rounded-2xl text-white">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <div class="flex flex-col gap-10 text-3xl font-black uppercase tracking-tighter">
+                <a href="/" class="mobile-link text-white hover:text-secondary transition-colors">Home</a>
+                <a href="about.html" class="mobile-link text-secondary transition-colors">About</a>
+                <a href="/#collection" class="mobile-link text-white/40 hover:text-secondary transition-colors">NFTs</a>
+                <a href="/#battle" class="mobile-link text-white/40 hover:text-secondary transition-colors">How it works</a>
+                <a href="assets/AvatarsAI-WhitePaper.pdf" target="_blank" class="mobile-link text-white/40 hover:text-secondary transition-colors">Whitepaper</a>
+            </div>
+            <div class="mt-auto">
+                <a href="https://app.coincollect.org/nfts/collections/mint/0x7B1Ead5f2d144D6F8b0eDD3090cB7713A615C3C5" class="block text-center bg-primary py-6 rounded-3xl font-black text-xl shadow-2xl shadow-primary/40">
+                    MINT YOUR HERO
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hero Section -->
+    <section class="relative min-h-[90vh] flex flex-col pt-32 pb-20 items-center justify-center overflow-hidden">
+        <video autoplay loop muted playsinline class="hero-video-bg">
+            <source src="assets/images/video/hero.mp4" type="video/mp4">
+        </video>
+        <div class="absolute inset-0 bg-gradient-to-b from-dark/60 via-dark/20 to-dark"></div>
+
+        <div class="max-w-4xl mx-auto px-6 relative z-10 text-center">
+            <span class="inline-block px-6 py-2 glass rounded-full text-secondary text-xs font-black tracking-[0.3em] uppercase mb-8 section-reveal active">The Genesis</span>
+            <h1 class="text-6xl md:text-9xl font-black uppercase tracking-tighter mb-8 section-reveal active" style="transition-delay: 0.1s">
+                Beyond the <span class="text-gradient">Digital</span> Veil
+            </h1>
+            <p class="text-xl md:text-2xl text-white/60 leading-relaxed section-reveal active mb-12" style="transition-delay: 0.2s">
+                AvatarsAI isn't just a game. It's the ultimate convergence of artificial intelligence, blockchain sovereignty, and the eternal struggle for power in the metaverse.
+            </p>
+
+            <div class="flex flex-col sm:flex-row gap-6 justify-center section-reveal active mb-12" style="transition-delay: 0.3s">
+                <a href="https://app.coincollect.org/nfts/collections/mint/0x7B1Ead5f2d144D6F8b0eDD3090cB7713A615C3C5" class="bg-primary hover:bg-primary/80 px-12 py-5 rounded-2xl font-black text-xl transition-all shadow-2xl shadow-primary/30 hover:-translate-y-2 hover:scale-105 active:scale-95">
+                    Mint & Stake
+                </a>
+                <a href="https://opensea.io/collection/avatarsai-heroes" target="_blank" class="glass px-12 py-5 rounded-2xl font-black text-xl hover:bg-white/5 transition-all border-white/10 hover:-translate-y-2 hover:scale-105 active:scale-95">
+                    Buy on OpenSea
+                </a>
+            </div>
+
+            <div class="flex flex-col items-center gap-6 section-reveal active" style="transition-delay: 0.4s">
+                <span class="text-[10px] font-black tracking-[0.4em] uppercase text-secondary/60">Join Our Community</span>
+            <div class="flex items-center justify-center gap-6 md:gap-10">
+                <a href="https://twitter.com/AvatarsAInet" target="_blank" class="group flex flex-col items-center gap-2 text-white/40 hover:text-secondary transition-all duration-300">
+                    <svg class="w-5 h-5 group-hover:-translate-y-1 transition-transform" fill="currentColor" viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"></path></svg>
+                    <span class="text-[8px] font-black tracking-[0.2em] uppercase">X</span>
+                </a>
+                <a href="https://t.me/avatarsai" target="_blank" class="group flex flex-col items-center gap-2 text-white/40 hover:text-secondary transition-all duration-300">
+                    <svg class="w-5 h-5 group-hover:-translate-y-1 transition-transform" fill="currentColor" viewBox="0 0 24 24"><path d="M11.944 0C5.346 0 0 5.346 0 11.944c0 6.598 5.346 11.944 11.944 11.944 6.598 0 11.944-5.346 11.944-11.944C23.888 5.346 18.542 0 11.944 0zm5.836 8.248l-1.928 9.096c-.144.64-.52.792-1.056.496l-2.936-2.16-1.416 1.36c-.16.16-.288.288-.44.288l.208-2.96 5.392-4.872c.232-.208-.048-.32-.36-.12l-6.664 4.192-2.872-.896c-.624-.192-.64-.624.128-.928l11.232-4.328c.52-.192.976.12.712.928z"></path></svg>
+                    <span class="text-[8px] font-black tracking-[0.2em] uppercase">Telegram</span>
+                </a>
+                <a href="https://app.coincollect.org/nfts/collections/mint/0x7B1Ead5f2d144D6F8b0eDD3090cB7713A615C3C5" target="_blank" class="group flex flex-col items-center gap-2 text-white/40 hover:text-secondary transition-all duration-300">
+                    <svg class="w-5 h-5 group-hover:-translate-y-1 transition-transform" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M12 2c-.88 0-1.74.23-2.5.65C8.74 2.23 7.88 2 7 2c-2.21 0-4 1.79-4 4 0 .55.12 1.07.32 1.54C2.53 8.35 2 9.61 2 11c0 2.21 1.79 4 4 4h1v2c0 1.1.9 2 2 2h1v3h2v-3h2v3h2v-3h1c1.1 0 2-.9 2-2v-2h1c2.21 0 4-1.79 4-4 0-1.39-.53-2.65-1.32-3.46.2-.47.32-.99.32-1.54 0-2.21-1.79-4-4-4-.88 0-1.74.23-2.5.65C13.74 2.23 12.88 2 12 2zM9 10c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm6 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1z"/>
+                    </svg>
+                    <span class="text-[8px] font-black tracking-[0.2em] uppercase">CoinCollect</span>
+                </a>
+                <a href="https://opensea.io/collection/avatarsai-heroes" target="_blank" class="group flex flex-col items-center gap-2 text-white/40 hover:text-secondary transition-all duration-300">
+                    <svg class="w-5 h-5 group-hover:-translate-y-1 transition-transform" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M12 0C5.374 0 0 5.374 0 12s5.374 12 12 12 12-5.374 12-12S18.629 0 12 0ZM5.92 12.403l.051-.081 3.123-4.884a.107.107 0 0 1 .187.014c.52 1.169.972 2.623.76 3.528-.088.372-.335.876-.614 1.342a2.405 2.405 0 0 1-.117.199.106.106 0 0 1-.09.045H6.013a.106.106 0 0 1-.091-.163zm13.914 1.68a.109.109 0 0 1-.065.101c-.243.103-1.07.485-1.414.962-.878 1.222-1.548 2.97-3.048 2.97H9.053a4.019 4.019 0 0 1-4.013-4.028v-.072c0-.058.048-.106.108-.106h3.485c.07 0 .12.063.115.132-.026.226.017.459.125.67.206.42.636.682 1.099.682h1.726v-1.347H9.99a.11.11 0 0 1-.089-.173l.063-.09c.16-.231.391-.586.621-.992.156-.274.308-.566.43-.86.024-.052.043-.107.065-.16.033-.094.067-.182.091-.269a4.57 4.57 0 0 0 .065-.223c.057-.25.081-.514.081-.787 0-.108-.004-.221-.014-.327-.005-.117-.02-.235-.034-.352a3.415 3.415 0 0 0-.048-.312 6.494 6.494 0 0 0-.098-.468l-.014-.06c-.03-.108-.056-.21-.09-.317a11.824 11.824 0 0 0-.328-.972 5.212 5.212 0 0 0-.142-.355c-.072-.178-.146-.339-.213-.49a3.564 3.564 0 0 1-.094-.197 4.658 4.658 0 0 0-.103-.213c-.024-.053-.053-.104-.072-.152l-.211-.388c-.029-.053.019-.118.077-.101l1.32.357h.01l.173.05.192.054.07.019v-.783c0-.379.302-.686.679-.686a.66.66 0 0 1 .477.202.69.69 0 0 1 .2.484V6.65l.141.039c.01.005.022.01.031.017.034.024.084.062.147.11.05.038.103.086.165.137a10.351 10.351 0 0 1 .574.504c.214.199.454.432.684.691.065.074.127.146.192.226.062.079.132.156.19.232.079.104.16.212.235.324.033.053.074.108.105.161.096.142.178.288.257.435.034.067.067.141.096.213.089.197.159.396.202.598a.65.65 0 0 1 .029.132v.01c.014.057.019.12.024.184a2.057 2.057 0 0 1-.106.874c-.031.084-.06.17-.098.254-.075.17-.161.343-.264.502-.034.06-.075.122-.113.182-.043.063-.089.123-.127.18a3.89 3.89 0 0 1-.173.221c-.053.072-.106.144-.166.209-.081.098-.16.19-.245.278-.048.058-.1.118-.156.17-.052.06-.108.113-.156.161-.084.084-.15.147-.208.202l-.137.122a.102.102 0 0 1-.072.03h-1.051v1.346h1.322c.295 0 .576-.104.804-.298.077-.067.415-.36.816-.802a.094.094 0 0 1 .05-.03l3.65-1.057a.108.108 0 0 1 .138.103z"/>
+                    </svg>
+                    <span class="text-[8px] font-black tracking-[0.2em] uppercase">OpenSea</span>
+                </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- The Story Section -->
+    <section class="py-40 relative">
+        <div class="max-w-7xl mx-auto px-6">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-20 items-center">
+                <div class="section-reveal">
+                    <h2 class="text-4xl md:text-6xl font-black uppercase tracking-tighter mb-8">
+                        The <span class="text-secondary">Great Convergence</span>
+                    </h2>
+                    <div class="space-y-6 text-lg text-white/50 leading-relaxed">
+                        <p>In the year 2077, the digital and physical worlds collided. What was once a simple network of data evolved into a sentient battleground known as the "AvatarsAI Dominion."</p>
+                        <p>Ancient algorithms were reborn as sentient warriors. AI constructs forged their own destinies, splitting into two primary factions: those who fight for order and the preservation of the old world, and those who seek to rewrite reality in their own chaotic image.</p>
+                        <p>As a Commander in the Dominion, you don't just collect heroes—you manifest legends. Every NFT is a unique consciousness, waiting to be unleashed on the blockchain.</p>
+                    </div>
+                    <div class="mt-12 flex gap-8">
+                        <div class="glass p-6 rounded-2xl flex-1">
+                            <div class="text-3xl font-black text-secondary mb-2">10K+</div>
+                            <div class="text-xs font-bold uppercase tracking-widest text-white/40">Unique Souls</div>
+                        </div>
+                        <div class="glass p-6 rounded-2xl flex-1">
+                            <div class="text-3xl font-black text-primary mb-2">∞</div>
+                            <div class="text-xs font-bold uppercase tracking-widest text-white/40">Possibilities</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="relative section-reveal" style="transition-delay: 0.2s">
+                    <div class="relative rounded-[3rem] overflow-hidden border border-white/10 aspect-square group">
+                        <video autoplay muted loop playsinline class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110">
+                            <source src="assets/images/video/helmet.webm" type="video/webm">
+                        </video>
+                        <div class="absolute inset-0 bg-gradient-to-t from-dark via-transparent to-transparent"></div>
+                    </div>
+                    <!-- Floating elements -->
+                    <div class="absolute -top-10 -right-10 w-40 h-40 bg-primary/20 blur-[60px] rounded-full animate-pulse-slow"></div>
+                    <div class="absolute -bottom-10 -left-10 w-40 h-40 bg-secondary/20 blur-[60px] rounded-full animate-pulse-slow"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Factions Section -->
+    <section class="py-40 bg-dark-lighter relative overflow-hidden">
+        <div class="absolute top-0 left-0 w-full h-20 bg-gradient-to-b from-dark to-transparent"></div>
+
+        <div class="max-w-7xl mx-auto px-6 relative z-10">
+            <div class="text-center mb-24 section-reveal">
+                <h2 class="text-4xl md:text-6xl font-black uppercase tracking-tighter mb-6">Meet the <span class="text-gradient">Factions</span></h2>
+                <p class="text-white/40 max-w-2xl mx-auto text-lg">Choose your side. Every faction has its own strengths, lore, and path to dominion.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-10">
+                <!-- The Guardians -->
+                <div class="character-card section-reveal" style="transition-delay: 0.1s">
+                    <div class="aspect-[4/5] relative overflow-hidden">
+                        <img src="assets/images/box-item/banner-01.webp" alt="Guardian" class="w-full h-full object-cover transition-transform duration-700">
+                        <div class="absolute inset-0 bg-gradient-to-t from-dark via-transparent to-transparent"></div>
+                        <div class="absolute bottom-8 left-8">
+                            <span class="px-3 py-1 bg-secondary/20 text-secondary text-[10px] font-black rounded-full uppercase tracking-widest border border-secondary/30">Order</span>
+                        </div>
+                    </div>
+                    <div class="p-10">
+                        <h3 class="text-2xl font-black uppercase mb-4 tracking-tight">The Guardians</h3>
+                        <p class="text-white/40 mb-6 leading-relaxed text-sm">Protectors of the original source code. They believe in stability, balance, and the preservation of digital life.</p>
+                        <div class="flex justify-between items-center py-4 border-t border-white/5">
+                            <span class="text-xs font-bold text-white/30 uppercase">Strength</span>
+                            <span class="text-xs font-black text-secondary">Defensive Mastery</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- The Renegades -->
+                <div class="character-card section-reveal" style="transition-delay: 0.2s">
+                    <div class="aspect-[4/5] relative overflow-hidden">
+                        <img src="assets/images/box-item/banner-05.webp" alt="Renegade" class="w-full h-full object-cover transition-transform duration-700">
+                        <div class="absolute inset-0 bg-gradient-to-t from-dark via-transparent to-transparent"></div>
+                        <div class="absolute bottom-8 left-8">
+                            <span class="px-3 py-1 bg-primary/20 text-primary text-[10px] font-black rounded-full uppercase tracking-widest border border-primary/30">Chaos</span>
+                        </div>
+                    </div>
+                    <div class="p-10">
+                        <h3 class="text-2xl font-black uppercase mb-4 tracking-tight">The Renegades</h3>
+                        <p class="text-white/40 mb-6 leading-relaxed text-sm">Anarchists of the metaverse. They seek to break the chains of central authority and let the chaos of AI run free.</p>
+                        <div class="flex justify-between items-center py-4 border-t border-white/5">
+                            <span class="text-xs font-bold text-white/30 uppercase">Strength</span>
+                            <span class="text-xs font-black text-primary">High Velocity</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- The Sentinels -->
+                <div class="character-card section-reveal" style="transition-delay: 0.3s">
+                    <div class="aspect-[4/5] relative overflow-hidden">
+                        <img src="assets/images/box-item/banner-09.webp" alt="Sentinel" class="w-full h-full object-cover transition-transform duration-700">
+                        <div class="absolute inset-0 bg-gradient-to-t from-dark via-transparent to-transparent"></div>
+                        <div class="absolute bottom-8 left-8">
+                            <span class="px-3 py-1 bg-white/10 text-white text-[10px] font-black rounded-full uppercase tracking-widest border border-white/20">Neutral</span>
+                        </div>
+                    </div>
+                    <div class="p-10">
+                        <h3 class="text-2xl font-black uppercase mb-4 tracking-tight">The Sentinels</h3>
+                        <p class="text-white/40 mb-6 leading-relaxed text-sm">Mysterious entities that exist between the layers of the blockchain. They fight for knowledge and ancient truth.</p>
+                        <div class="flex justify-between items-center py-4 border-t border-white/5">
+                            <span class="text-xs font-bold text-white/30 uppercase">Strength</span>
+                            <span class="text-xs font-black text-white">Techno-Sorcery</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Character Depth Section -->
+    <section class="py-40 relative">
+        <div class="max-w-7xl mx-auto px-6">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-32 items-center">
+                <div class="order-2 lg:order-1 relative section-reveal">
+                    <div class="grid grid-cols-2 gap-6 animate-float">
+                        <div class="space-y-6">
+                            <div class="rounded-3xl overflow-hidden border border-white/10 aspect-[3/4]">
+                                <img src="assets/images/box-item/banner-02.webp" alt="Hero" class="w-full h-full object-cover">
+                            </div>
+                            <div class="rounded-3xl overflow-hidden border border-white/10 aspect-square">
+                                <img src="assets/images/box-item/banner-03.webp" alt="Hero" class="w-full h-full object-cover">
+                            </div>
+                        </div>
+                        <div class="space-y-6 pt-12">
+                            <div class="rounded-3xl overflow-hidden border border-white/10 aspect-square">
+                                <img src="assets/images/box-item/banner-06.webp" alt="Hero" class="w-full h-full object-cover">
+                            </div>
+                            <div class="rounded-3xl overflow-hidden border border-white/10 aspect-[3/4]">
+                                <img src="assets/images/box-item/banner-08.webp" alt="Hero" class="w-full h-full object-cover">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="order-1 lg:order-2 section-reveal">
+                    <h2 class="text-4xl md:text-6xl font-black uppercase tracking-tighter mb-8">
+                        Soul of the <span class="text-secondary">Machine</span>
+                    </h2>
+                    <p class="text-xl text-white/50 leading-relaxed mb-10">
+                        Every AvatarsAI hero is generated with deep metadata, influencing not just their appearance, but their personality, fighting style, and role in the ecosystem.
+                    </p>
+                    <ul class="space-y-6">
+                        <li class="flex items-start gap-6">
+                            <div class="w-12 h-12 rounded-2xl glass flex items-center justify-center flex-shrink-0 text-secondary">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                            </div>
+                            <div>
+                                <h4 class="text-xl font-black uppercase mb-2">Dynamic Evolution</h4>
+                                <p class="text-white/40">Your heroes grow stronger through battles, unlocking new traits and abilities that are recorded permanently on the blockchain.</p>
+                            </div>
+                        </li>
+                        <li class="flex items-start gap-6">
+                            <div class="w-12 h-12 rounded-2xl glass flex items-center justify-center flex-shrink-0 text-primary">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 00-2 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
+                            </div>
+                            <div>
+                                <h4 class="text-xl font-black uppercase mb-2">Immutable Lore</h4>
+                                <p class="text-white/40">Every victory and defeat contributes to your character's unique history, visible to all in the metaverse archives.</p>
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Call to Action -->
+    <section class="py-40 relative overflow-hidden">
+        <div class="absolute inset-0 bg-primary/10"></div>
+        <div class="max-w-4xl mx-auto px-6 relative z-10 text-center section-reveal">
+            <h2 class="text-5xl md:text-7xl font-black uppercase tracking-tighter mb-10">
+                Forge Your <span class="text-gradient">Destiny</span>
+            </h2>
+            <p class="text-xl text-white/60 mb-12 max-w-2xl mx-auto">
+                The battle for digital dominion has already begun. Will you lead your faction to victory or fade into the static of the old world?
+            </p>
+            <div class="flex flex-col sm:flex-row gap-6 justify-center">
+                <a href="https://app.coincollect.org/nfts/collections/mint/0x7B1Ead5f2d144D6F8b0eDD3090cB7713A615C3C5" class="px-12 py-6 bg-primary rounded-3xl font-black text-xl shadow-2xl shadow-primary/40 hover:scale-105 active:scale-95 transition-all">
+                    MINT YOUR HERO
+                </a>
+                <a href="https://t.me/avatarsai" class="px-12 py-6 glass rounded-3xl font-black text-xl hover:bg-white/10 active:scale-95 transition-all">
+                    JOIN COMMUNITY
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="pt-20 pb-20 bg-dark border-t border-white/5 relative overflow-hidden">
+        <div class="max-w-7xl mx-auto px-6 relative z-10">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-16 mb-24">
+                <div class="flex flex-col gap-8">
+                    <div class="flex items-center gap-3">
+                        <div class="coin-shine rounded-full flex-shrink-0">
+                            <img src="assets/icon/icon.png" alt="AvatarsAI" class="w-10">
+                        </div>
+                        <div class="coin-shine">
+                            <img src="assets/images/logo/logo.webp" alt="AVATARS" class="h-5 object-contain">
+                        </div>
+                    </div>
+                    <p class="text-white/40 leading-relaxed">The ultimate blockchain battleground. Unleash the power of your own NFTs and conquer the metaverse.</p>
+                    <div class="flex gap-4">
+                        <a href="https://twitter.com/AvatarsAInet" class="glass p-3 rounded-xl hover:bg-primary transition-colors">
+                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M23.953 4.57a10 10 0 01-2.825.775 4.958 4.958 0 002.163-2.723c-.951.555-2.005.959-3.127 1.184a4.92 4.92 0 00-8.384 4.482C7.69 8.095 4.067 6.13 1.64 3.162a4.822 4.822 0 00-.666 2.475c0 1.71.87 3.213 2.188 4.096a4.904 4.904 0 01-2.228-.616v.06a4.923 4.923 0 003.946 4.84 4.996 4.996 0 01-2.212.085 4.936 4.936 0 004.604 3.417 9.867 9.867 0 01-6.102 2.105c-.39 0-.779-.023-1.17-.067a13.995 13.995 0 007.557 2.209c9.053 0 13.998-7.496 13.998-13.985 0-.21 0-.42-.015-.63A9.935 9.935 0 0024 4.59z"/></svg>
+                        </a>
+                        <a href="https://t.me/avatarsai" class="glass p-3 rounded-xl hover:bg-primary transition-colors">
+                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.562 8.161c-.18.717-.962 4.084-1.362 5.441-.168.567-.482.758-.682.777-.442.041-.777-.291-1.205-.571-.669-.437-1.047-.709-1.697-1.136-.751-.494-.264-.766.164-1.21.112-.116 2.053-1.883 2.091-2.045.005-.021.01-.098-.037-.14-.047-.042-.116-.028-.166-.016-.07.016-1.196.76-3.374 2.232-.319.219-.607.327-.864.321-.284-.006-.831-.16-1.238-.292-.499-.162-.895-.248-.86-.524.018-.144.217-.291.597-.441 2.336-.992 3.894-1.646 4.674-1.962 2.221-.902 2.682-1.058 2.983-1.063.066-.001.215.015.311.094.081.067.104.157.113.22.009.064.012.213-.004.31z"/></svg>
+                        </a>
+                    </div>
+                </div>
+
+                <div>
+                    <h5 class="text-lg font-black mb-8 uppercase tracking-widest">Marketplace</h5>
+                    <ul class="space-y-4 text-white/40 font-medium">
+                        <li><a href="https://opensea.io/collection/avatarsai-heroes" class="hover:text-secondary transition-colors">OpenSea</a></li>
+                        <li><a href="https://app.coincollect.org/nfts/collections/mint/0x7B1Ead5f2d144D6F8b0eDD3090cB7713A615C3C5" class="hover:text-secondary transition-colors">CoinCollect</a></li>
+                        <li><a href="https://element.market/collections/avatarsai-heroes" class="hover:text-secondary transition-colors">Element Market</a></li>
+                        <li><a href="https://magiceden.io/collections/polygon/avatarsai-heroes" class="hover:text-secondary transition-colors">Magic Eden</a></li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h5 class="text-lg font-black mb-8 uppercase tracking-widest">Account</h5>
+                    <ul class="space-y-4 text-white/40 font-medium">
+                        <li><a href="https://app.coincollect.org/nfts/collections/mint/0x7B1Ead5f2d144D6F8b0eDD3090cB7713A615C3C5" class="hover:text-secondary transition-colors">Mint Hero</a></li>
+                        <li><a href="https://app.coincollect.org/nfts/collections/mint/0x7B1Ead5f2d144D6F8b0eDD3090cB7713A615C3C5" class="hover:text-secondary transition-colors">Stake NFTs</a></li>
+                        <li><a href="https://app.coincollect.org/nfts/collections/mint/0x7B1Ead5f2d144D6F8b0eDD3090cB7713A615C3C5" class="hover:text-secondary transition-colors">Farm Tokens</a></li>
+                        <li><a href="https://app.coincollect.org/nfts/collections/mint/0x7B1Ead5f2d144D6F8b0eDD3090cB7713A615C3C5" class="hover:text-secondary transition-colors">Claim Rewards</a></li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h5 class="text-lg font-black mb-8 uppercase tracking-widest">Newsletter</h5>
+                    <p class="text-white/40 mb-8 text-sm leading-relaxed">Join our community and get the latest updates on new seasons and drops.</p>
+                    <div class="flex gap-2">
+                        <input type="email" placeholder="Email address" class="bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-secondary w-full">
+                        <button class="bg-primary p-3 rounded-xl hover:bg-primary/80 transition-all active:scale-90">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pt-12 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-8">
+                <p class="text-white/20 text-xs font-bold tracking-widest uppercase">© 2026 AvatarsAI. All Rights Reserved.</p>
+                <div class="flex gap-8 text-white/20 text-xs font-bold tracking-widest uppercase">
+                    <a href="privacy.html" class="hover:text-white transition-colors">Privacy Policy</a>
+                    <a href="terms.html" class="hover:text-white transition-colors">Terms of Service</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        const navbar = document.getElementById('navbar');
+        function updateNavbar() {
+            if (window.scrollY > 20) {
+                navbar.classList.add('glass', 'shadow-2xl', 'py-4');
+                navbar.classList.remove('py-6');
+            } else {
+                navbar.classList.remove('glass', 'shadow-2xl', 'py-4');
+                navbar.classList.add('py-6');
+            }
+        }
+        window.addEventListener('scroll', updateNavbar);
+
+        const mobileMenu = document.getElementById('mobile-menu');
+        const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+        const closeMenuBtn = document.getElementById('close-menu-btn');
+        const mobileLinks = document.querySelectorAll('.mobile-link');
+        function toggleMenu() {
+            mobileMenu.classList.toggle('translate-x-full');
+            document.body.classList.toggle('overflow-hidden');
+        }
+        mobileMenuBtn.addEventListener('click', toggleMenu);
+        closeMenuBtn.addEventListener('click', toggleMenu);
+        mobileLinks.forEach(link => link.addEventListener('click', toggleMenu));
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) entry.target.classList.add('active');
+            });
+        }, { threshold: 0.1 });
+        document.querySelectorAll('.section-reveal').forEach(el => observer.observe(el));
+    </script>
+</body>
+</html>

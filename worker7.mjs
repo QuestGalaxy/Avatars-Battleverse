@@ -1,5 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import { createArena } from "./arena-server.mjs";
+const playOrigin = "https://play.avatarsai.net";
 export class Arena extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
@@ -32,11 +33,16 @@ export class Arena extends DurableObject {
         [...this.players.values()]
           .sort((a, b) => b.rating - a.rating)
           .slice(0, 20),
-        { headers: { "Cache-Control": "no-store" } },
+        {
+          headers: {
+            "Cache-Control": "no-store",
+            "Access-Control-Allow-Origin": playOrigin,
+          },
+        },
       );
     if (
       request.headers.get("Upgrade") !== "websocket" ||
-      request.headers.get("Origin") !== url.origin
+      ![url.origin, playOrigin].includes(request.headers.get("Origin"))
     )
       return new Response("Battle sockets only", { status: 403 });
     const pair = new WebSocketPair(),

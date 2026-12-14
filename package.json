@@ -11,7 +11,10 @@
     "validate": "node validate.mjs",
     "model": "blender -b -t 4 -P art/build.py",
     "preview": "vite preview",
-    "online": "node online.mjs"
+    "online": "node online.mjs",
+    "site:build": "node site/build.mjs",
+    "site:preview": "vite preview --outDir site/dist --port 5376 --strictPort",
+    "site:test": "node site/test.mjs"
   },
   "license": "MIT",
   "type": "module",
