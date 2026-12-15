@@ -869,3 +869,218 @@ button:disabled {
     mask-image: linear-gradient(black 79%, transparent);
   }
 }
+@font-face {
+  font-family: Fight;
+  src: url(assets/montserrat-cyrillic-900-italic.woff2);
+  unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+  font-display: swap;
+}
+@font-face {
+  font-family: Fight;
+  src: url(assets/montserrat-latin-ext-900-italic.woff2);
+  unicode-range: U+0100-024F, U+1E00-1EFF;
+  font-display: swap;
+}
+@font-face {
+  font-family: Fight;
+  src: url(assets/montserrat-vietnamese-900-italic.woff2);
+  unicode-range:
+    U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1,
+    U+01AF-01B0, U+1EA0-1EF9;
+  font-display: swap;
+}
+.brand,
+.language {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.brand img {
+  margin: 0;
+}
+.brand .coin {
+  width: 46px;
+}
+header {
+  padding-inline: 4%;
+  gap: 16px;
+}
+nav {
+  margin: auto;
+  gap: clamp(12px, 2vw, 38px);
+  text-align: center;
+}
+.language {
+  position: relative;
+  min-height: 42px;
+  border-radius: 12px;
+  background: #182042;
+  border: 1px solid #536090;
+  padding: 0 12px;
+  font: bold 14px Arial;
+  flex-shrink: 0;
+}
+.language svg {
+  color: #80eaff;
+}
+.language:after {
+  content: "";
+  border-right: 2px solid;
+  border-bottom: 2px solid;
+  width: 5px;
+  height: 5px;
+  transform: rotate(45deg);
+  margin-bottom: 4px;
+}
+.language select {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  width: 100%;
+  height: 100%;
+  font-size: 16px;
+}
+.language:focus-within,
+.language:hover {
+  outline: 2px solid #6df6ff;
+}
+@supports (appearance: base-select) {
+  .language select,
+  .language select::picker(select) {
+    appearance: base-select;
+  }
+  .language select::picker(select) {
+    background: #0f1736;
+    color: white;
+    padding: 8px;
+    border-radius: 16px;
+    border: 1px solid #44537e;
+    min-width: 215px;
+    margin-block: 8px;
+    box-shadow: 0 8px 32px #04071385;
+  }
+  .language option {
+    padding: 10px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .language option:checked {
+    color: #ffda41;
+  }
+  .language option:hover,
+  .language option:focus {
+    background: #273762;
+  }
+}
+header .play,
+.intro .actions :is(button, a),
+.bio .actions button {
+  white-space: normal;
+  line-height: 1.15;
+  text-align: center;
+}
+.intro .actions :is(button, a) {
+  padding-inline: 1.4vw;
+  min-width: 0;
+}
+.intro .actions a {
+  font-size: clamp(13px, 1.32vw, 24px);
+}
+:where(:lang(zh), :lang(ja), :lang(ko)) :is(h2, .play, small, .actions button) {
+  font-weight: 900;
+}
+:lang(ko) {
+  word-break: keep-all;
+}
+footer {
+  padding-bottom: max(100px, 7vw);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1180px) {
+  header {
+    gap: 10px;
+  }
+  header .brand img:last-child {
+    width: 114px;
+  }
+  nav {
+    font-size: 14px;
+    gap: 12px;
+  }
+  header .play {
+    padding-inline: 12px;
+    font-size: 14px;
+  }
+}
+@media (max-width: 1000px) {
+  .language {
+    margin-left: auto;
+  }
+  header .play {
+    margin: 0;
+  }
+  nav.open {
+    text-align: left;
+    gap: 22px;
+  }
+}
+@media (max-width: 760px) {
+  header {
+    gap: 8px;
+    padding-inline: 3%;
+  }
+  .brand .coin {
+    width: 36px;
+  }
+  header .brand img:last-child {
+    width: clamp(76px, 23vw, 112px);
+  }
+  .language {
+    gap: 4px;
+    font-size: 12px;
+    padding: 0 8px;
+    min-height: 38px;
+  }
+  .language svg {
+    width: 15px;
+  }
+  header .play {
+    max-width: 28vw;
+    font-size: 12px;
+    padding-inline: 8px;
+  }
+  .intro .actions :is(button, a) {
+    padding-inline: 3.5vw;
+  }
+  .tools button:nth-child(even),
+  #freeze {
+    padding-inline: 5px;
+    font-size: 12px;
+  }
+  .tools {
+    padding: 0 3px;
+  }
+  .tools button {
+    min-width: 34px;
+  }
+}
+@media (max-width: 365px) {
+  header .brand img:last-child {
+    display: none;
+  }
+  header .play {
+    max-width: 33vw;
+  }
+  .tools button:nth-child(even),
+  #freeze {
+    font-size: 11px;
+    padding-inline: 3px;
+  }
+}
+@media (max-width: 390px) {
+  #collection .actions a {
+    padding-inline: 3vw;
+    font-size: 13px;
+  }
+}

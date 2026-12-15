@@ -2,7 +2,10 @@
 <html lang="en">
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <link rel="icon" href="assets/volt-face.webp" /><link rel="canonical" href="https://avatarsai.net/" />
+  <link rel="icon" type="image/png" href="assets/icon/icon.png" /><link
+    rel="apple-touch-icon"
+    href="assets/icon/icon.png"
+  /><link rel="canonical" href="https://avatarsai.net/" />
   <title>Avatars Battleverse | Free 3D Platform Fighter by AvatarsAI</title>
   <meta name="description" content="Meet Volt, Fury and the rest of the roster in 3D. Explore five arenas, learn each fighter’s signature moves and jump into a free browser battle." />
   <meta property="og:type" content="website" />
@@ -22,12 +25,33 @@
   <meta name="twitter:image:alt" content="Volt and Fury clash above Sky Temple in a burst of blue and pink lightning above the Avatars Battleverse logo." />
   <link rel="stylesheet" href="style.css" />
   <header>
-    <a href="#home"><img src="assets/logo.webp" alt="Avatars" /></a>
+    <a href="#home" class="brand"
+      ><img class="coin" src="assets/icon/icon.png" alt="" /><img
+        src="assets/logo.webp"
+        alt="Avatars"
+    /></a>
     <nav id="menu">
       <a href="#home">Game</a><a href="#fighters">Fighters</a
       ><a href="#arenas">Arenas</a><a href="#battle">How to play</a
       ><a href="#collection">NFTs</a><a href="#community">Community</a>
     </nav>
+    <div class="language">
+      <svg
+        viewBox="0 0 24 24"
+        width="18"
+        height="18"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.7"
+        aria-hidden="true"
+      >
+        <circle cx="12" cy="12" r="10" />
+        <ellipse cx="12" cy="12" rx="4.5" ry="10" />
+        <path d="M2 12h20" />
+      </svg>
+      <span id="locale" aria-hidden="true">EN</span
+      ><select id="language" aria-label="Language"></select>
+    </div>
     <a class="play" href="https://play.avatarsai.net/">Play now</a>
     <button aria-expanded="false" aria-controls="menu" aria-label="Menu">
       ☰
@@ -60,8 +84,7 @@
           with up to 8 fighters.
         </p>
         <div class="actions">
-          <a class="play" href="https://play.avatarsai.net/"
-            >Play free</a
+          <a class="play" href="https://play.avatarsai.net/">Play free</a
           ><button class="outline trailer">Watch trailer</button>
         </div>
         <div class="note">
@@ -93,7 +116,7 @@
           <div class="cards" aria-label="Fighter selection"></div>
           <div aria-live="polite">
             <small id="role"></small>
-            <h3 id="name"></h3>
+            <h3 lang="en" id="name"></h3>
             <p id="bio"></p>
             <div class="move"><span>Ultimate</span><b id="power"></b></div>
           </div>
@@ -108,7 +131,7 @@
       <small>Battlegrounds</small>
       <h2>Pick your <em>arena</em></h2>
       <div class="arena-layout">
-        <div class="arena-list"></div>
+        <div lang="en" class="arena-list"></div>
         <figure>
           <video
             muted
@@ -157,10 +180,14 @@
       </p>
       <div class="gallery"></div>
       <div class="actions">
-        <a class="gold" href="https://opensea.io/collection/avatarsai-heroes"
+        <a
+          lang="en"
+          class="gold"
+          href="https://opensea.io/collection/avatarsai-heroes"
           >OpenSea ↗</a
         ><a
           class="outline"
+          lang="en"
           href="https://app.coincollect.org/nfts/collections/mint/0x7B1Ead5f2d144D6F8b0eDD3090cB7713A615C3C5"
           >CoinCollect ↗</a
         >
@@ -168,7 +195,11 @@
     </section>
   </main>
   <footer id="community">
-    <img src="assets/logo.webp" alt="Avatars" />
+    <a href="#home" class="brand"
+      ><img class="coin" src="assets/icon/icon.png" alt="" /><img
+        src="assets/logo.webp"
+        alt="Avatars"
+    /></a>
     <div>
       <strong>Community</strong
       ><a href="https://twitter.com/AvatarsAInet">X / Twitter ↗</a
@@ -215,4 +246,9 @@
     </div>
   </dialog>
   <script type="module" src="./main.js"></script>
+  <script
+    async
+    src="https://questlayer.app/widget-embed.js"
+    data-config='{"projectName":"Avatars Heroes","projectId":"eff053ec-fec9-459c-a706-ce0e91bf1f27","position":"bottom-left"}'
+  ></script>
 </html>

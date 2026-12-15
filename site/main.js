@@ -1,3 +1,4 @@
+import { t, onLanguage } from "./language";
 import { stages } from "../src/arcade";
 const styles = __FIGHTER_STYLES__;
 import { sparks } from "./sparks";
@@ -33,10 +34,7 @@ function sync() {
     !paused && !document.hidden && !document.querySelector("dialog[open]");
   const home = active && visible.has("home");
   $("#motion").textContent = paused ? "▶" : "Ⅱ";
-  $("#motion").setAttribute(
-    "aria-label",
-    paused ? "Play animation" : "Pause animation",
-  );
+  $("#motion").setAttribute("aria-label", paused ? t.resume : t.pause);
   glow(home);
   if (home && !opening.ended) {
     if (!opening.src) opening.src = "media/opening.mp4";
@@ -55,7 +53,7 @@ function sync() {
     !still;
   scene?.run(draw);
   $("#special").disabled = !$(".stage").classList.contains("ready");
-  $("#freeze").textContent = still ? "Resume" : "Pause";
+  $("#freeze").textContent = still ? t.resume : t.pause;
 }
 $("#motion").onclick = () => {
   paused = still = !paused;
@@ -89,7 +87,7 @@ document
   .forEach(
     (b) =>
       (b.onclick = () =>
-        watch("Battleverse • Gameplay trailer", "media/trailer.mp4")),
+        watch("Battleverse • " + t.trailer, "media/trailer.mp4")),
   );
 function options(selector, items, label, select) {
   const buttons = items.map((item, i) => {
@@ -105,33 +103,12 @@ function options(selector, items, label, select) {
   }
   apply(0);
 }
-const fighters = [
-  [
-    "volt",
-    "Speedster",
-    "Close the gap in a flash. Chain quick hits and chase your rival into the air.",
-  ],
-  [
-    "fury",
-    "Brawler",
-    "Stay close and punish a missed strike with a crushing counter.",
-  ],
-  [
-    "aero",
-    "Sky guardian",
-    "Take the high ground and strike from above before your rival lands.",
-  ],
-  [
-    "ion",
-    "Ice warden",
-    "Hold the center. Catch an incoming fighter and send them back over the edge.",
-  ],
-  [
-    "blaze",
-    "Firestarter",
-    "Turn up the pressure with fast approaches and explosive finishers.",
-  ],
-];
+const fighters = ["volt", "fury", "aero", "ion", "blaze"];
+function fighterText() {
+  const name = fighters[hero];
+  $("#role").textContent = t[name];
+  $("#bio").textContent = t[name + "Bio"];
+}
 async function inspect() {
   const id = hero;
   try {
@@ -139,33 +116,33 @@ async function inspect() {
     scene = await loading;
     if (hero !== id) return;
     sync();
-    await scene.select(fighters[id][0], id);
+    await scene.select(fighters[id], id);
     if (hero !== id) return;
     $(".stage").classList.add("ready");
-    $("#status").textContent = "Drag to rotate";
+    $("#status").textContent = t.drag;
     $("#special").disabled = false;
   } catch (e) {
     if (hero !== id) return;
     console.warn("3D unavailable", e);
-    $("#status").textContent = "3D unavailable • Watch the cinematic";
+    $("#status").textContent = t.offline;
     $(".stage").classList.add("offline");
   }
 }
 options(
   ".cards",
   fighters,
-  ([name]) => '<img src="assets/' + name + '-face.webp" alt="' + name + '">',
+  (name) => '<img src="assets/' + name + '-face.webp" alt="' + name + '">',
   (id) => {
     hero = id;
-    const [name, role, bio] = fighters[id];
+    const name = fighters[id];
     $("#fighters").style.setProperty("--accent", styles[id].color);
     $("#name").textContent = name;
-    $("#role").textContent = role;
-    $("#bio").textContent = bio;
+    fighterText();
+
     $("#power").textContent = styles[id].title;
     $("#standin").src = "assets/" + name + "-face.webp";
     $(".stage").classList.remove("ready", "offline");
-    $("#status").textContent = "Loading 3D…";
+    $("#status").textContent = t.loading;
     $("#special").disabled = true;
     if (loading) inspect();
   },
@@ -186,22 +163,20 @@ $("#special").onclick = () => {
 };
 $("#finish").onclick = () =>
   watch(styles[hero].title, "media/ultimate" + hero + ".mp4");
-const descriptions = [
-  "Fight above the clouds on floating temple ruins.",
-  "Trade blows between the gears of a giant foundry.",
-  "Claim the platforms above a river of lava.",
-  "Duel beneath the frozen spires of the ice palace.",
-  "Face the storm on a fortress high above the city.",
-];
+function arenaText() {
+  $("figcaption").textContent =
+    t[["sky", "factory", "magma", "ice", "storm"][world]];
+  arena.setAttribute("aria-label", stages[world] + " • " + t.gameplay);
+}
 options(
   ".arena-list",
   stages,
   (name, i) => "<span>0" + (i + 1) + "</span>" + name,
   (i) => {
     world = i;
-    $("figcaption").textContent = descriptions[i];
+    arenaText();
     arena.poster = "media/arena" + i + ".jpg";
-    arena.setAttribute("aria-label", stages[i] + " gameplay");
+
     if (arena.src || visible.has("arenas"))
       arena.src = "media/arena" + i + ".mp4";
     sync();
@@ -213,7 +188,7 @@ const image = (i) => "assets/banner-0" + art[i] + ".webp";
 function browse(i) {
   index = (i + art.length) % art.length;
   $("#lightbox img").src = image(index);
-  $("#lightbox img").alt = "AvatarsAI collection artwork " + art[index];
+  $("#lightbox img").alt = t.art + " " + art[index];
   $(".browse span").textContent = index + 1 + " / " + art.length;
 }
 art.forEach((id, i) => {
@@ -221,7 +196,9 @@ art.forEach((id, i) => {
   b.innerHTML =
     '<img width="512" height="512" loading="lazy" src="' +
     image(i) +
-    '" alt="View artwork ' +
+    '" alt="' +
+    t.art +
+    " " +
     id +
     '">';
   b.onclick = () => {
@@ -261,3 +238,20 @@ const observer = new IntersectionObserver((entries) => {
 });
 for (const id of ["home", "arenas"]) observer.observe($("#" + id));
 observer.observe($(".stage"));
+
+onLanguage(() => {
+  fighterText();
+  arenaText();
+  document
+    .querySelectorAll(".gallery img")
+    .forEach((img, i) => (img.alt = t.art + " " + art[i]));
+  const stage = $(".stage");
+  $("#status").textContent = stage.classList.contains("offline")
+    ? t.offline
+    : stage.classList.contains("ready")
+      ? t.drag
+      : t.loading;
+  $("#motion").setAttribute("aria-label", paused ? t.resume : t.pause);
+  $("#freeze").textContent = still ? t.resume : t.pause;
+  menu(false);
+});
