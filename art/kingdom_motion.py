@@ -49,4 +49,5 @@ for hero in ['volt','fury']:
             scene.frame_set(i+1)
             rows.append([a for k in joints for a in [0,0,round(1000*arm.pose.bones[k].location.z) if k=="Hip" else 0,*[round(1000*x) for x in arm.pose.bones[k].rotation_euler],1000]])
         clips[name]=[0,0,rows]
+exec((root/'art/kingdom_strikes.py').read_text())
 (root/'src/kingdom/clips.json').write_text(json.dumps(out,separators=(',',':')))

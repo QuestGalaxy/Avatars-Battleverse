@@ -685,3 +685,43 @@ export function towerBell() {
   }
   texture(2600, 380, 0.12, 0.042);
 }
+
+// A short low transient under the attack-specific contact pitch.
+export function kingdomImpact(
+  hero: number,
+  heavy: boolean,
+  rank: number,
+  dir: number,
+) {
+  if (!enabled || !ac) return;
+  note(
+    hero ? 114 : 176,
+    hero ? 32 : 48,
+    heavy ? 0.245 : 0.11,
+    heavy ? 0.097 : 0.043,
+    "sine",
+    0,
+    dir * 0.23,
+  );
+  texture(
+    hero ? 1100 : 3750,
+    hero ? 95 : 610,
+    heavy ? 0.108 : 0.05,
+    heavy ? 0.044 : 0.021,
+  );
+  if (rank >= 105) note(659, 988, 0.16, 0.026, "triangle", 0.04, -dir * 0.28);
+}
+export function fracture() {
+  if (!enabled || !ac) return;
+  texture(1350, 96, 0.43, 0.073);
+  for (let i = 0; i < 5; i++)
+    note(
+      740 + 213 * i,
+      210 + 137 * i,
+      0.23,
+      0.024,
+      "triangle",
+      i * 0.033,
+      (i - 2) * 0.23,
+    );
+}

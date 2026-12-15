@@ -49,7 +49,7 @@ try {
   );
   await page.reload();
   await page.waitForSelector("#play:enabled");
-  assert.match(await page.innerText("#play"), /Continue/);
+  assert.match(await page.textContent("#play"), /Continue/);
   await shot("resume");
   await page.tap("#play");
   await page.waitForSelector("#pad");

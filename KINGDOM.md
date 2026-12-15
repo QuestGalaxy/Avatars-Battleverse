@@ -17,6 +17,10 @@ Move with the arrow keys and jump with Up or Space. Jump again in midair over br
 
 Launch a nearby enemy and hold Strike to follow them into the air. Guard just before impact, release Guard and strike to counter. In the bell tower, running forward clears low steps automatically. Jump for the higher route to collect optional echoes. On the glass causeway you play as Fury. Keep moving across cracked tiles before they fall.
 
+After a strike lands, press Surge within the next second. Volt can blink toward another target on solid ground and chain lightning. Fury grabs a nearby smaller foe and slams it down. Dash through an incoming attack and strike during the dodge window for a rushing follow-up. Mix moves to raise the style grade from D to SSS. Shatter stone markers for extra energy.
+
+At the end of The Watch, defeat the Regent to open the gate. Jump over the shockwave and dash out of the charge lane. Expect a counter after four clean hits. Interrupt the wind-up with a launcher, a parry follow-up or Volt’s linked Surge.
+
 For Titan, let the red marker lock on and dash away. Attack when the core is vulnerable. In the second phase double jump onto the broken steps. In the final phase step to either side of the red lane. Strike once prompted to break the crown.
 
 ## Development

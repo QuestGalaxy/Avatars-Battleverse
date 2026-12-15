@@ -1,0 +1,929 @@
+/* Battleverse championship presentation */
+:root {
+  --fight-type: "Barlow Condensed", Arial, sans-serif;
+  --champagne: #ffda88;
+  --bronze: #a88048;
+  --slab: linear-gradient(110deg, #262834f5, #080d18f5 68%, #171b24);
+  --foil: linear-gradient(
+    116deg,
+    #bb793f,
+    #ffe6a3 26%,
+    #fff2c9 42%,
+    #ebb96a 72%,
+    #ffde8c
+  );
+  --cut: polygon(
+    0 0,
+    100% 0,
+    100% calc(100% - 1.7dvh),
+    calc(100% - 1.7dvh) 100%,
+    0 100%
+  );
+}
+body[data-page="home"] #sky,
+body[data-page="selectHero"] #sky {
+  background:
+    linear-gradient(90deg, #060811 1%, #070915d9 24%, #090b1540 60%, #06071170),
+    linear-gradient(0deg, #080710, transparent 65%),
+    url(/thunder.webp) center/cover;
+}
+body[data-page="selectHero"] #sky {
+  background:
+    linear-gradient(
+      90deg,
+      #090a15a8,
+      #20223a44 28%,
+      #070b16ec 56%,
+      #060812 100%
+    ),
+    url(/kingdom0.webp) center/cover;
+}
+#lobby #menu {
+  left: 2%;
+  top: 17%;
+  width: min(35.5%, 75dvh);
+  gap: 1.6dvh;
+  grid-template-columns: 1fr;
+  justify-items: stretch;
+}
+#lobby #menu .brand {
+  width: 97%;
+  margin: 0 auto 2dvh;
+  max-height: 23dvh;
+  object-fit: contain;
+}
+#lobby #menu :is(#arcade, #brawl, #story),
+#lobby #menu .links button,
+#lobby #readyRow button,
+#lobby #skin,
+#lobby .profile,
+#lobby #openGuide {
+  background: var(--slab);
+  font: 700 min(4.7dvh, 2.65vw)/1 var(--fight-type);
+  text-transform: uppercase;
+  border: 1px solid #ffffff42;
+  border-radius: 0.45dvh;
+  letter-spacing: 0.06em;
+  box-shadow: none;
+  color: #f6f4ee;
+  transform: none;
+  text-shadow: none;
+}
+#lobby #menu :is(#arcade, #brawl, #story) {
+  width: 100%;
+  grid-area: auto;
+  height: 10.5dvh;
+  margin: 0;
+  justify-content: start;
+  gap: 2dvh;
+  padding: 0 3dvh;
+  border-left: 0.5dvh solid var(--bronze);
+  clip-path: var(--cut);
+}
+#lobby #menu :is(#arcade, #brawl, #story):hover,
+#lobby #menu .links button:hover {
+  border-color: var(--champagne);
+  background-color: #43352b;
+  translate: 0.6dvh 0;
+}
+#lobby #menu #arcade,
+#lobby #readyRow #ready,
+#tour #advance,
+#match #launch,
+#outcome #again,
+#pauseMenu #resume {
+  background: var(--foil);
+  color: #161316;
+  border: 1px solid #ffefbd;
+  border-radius: 0.45dvh;
+  box-shadow:
+    inset 0 -0.6dvh #73491642,
+    0 0 3dvh #f4a33522;
+  text-shadow: none;
+  font: 700 min(5.5dvh, 3vw)/1 var(--fight-type);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+#lobby #menu #arcade {
+  height: 13dvh;
+  font-size: min(6.7dvh, 3.45vw);
+}
+#lobby #menu svg {
+  width: 4.3dvh;
+  height: 4.3dvh;
+}
+#lobby #menu small {
+  font: 700 min(3dvh, 1.5vw)/1 var(--fight-type);
+  letter-spacing: 0.06em;
+  margin-left: auto;
+}
+#lobby #menu #story small {
+  color: var(--champagne);
+}
+#lobby #menu .links {
+  width: 100%;
+  display: flex;
+  gap: 0.6vw;
+  grid-row: auto;
+}
+#lobby #menu .links button {
+  height: 8dvh;
+  margin: 0;
+  font-size: min(3.6dvh, 1.9vw);
+}
+#lobby .profile {
+  font-size: 4dvh;
+  gap: 0.5dvh;
+}
+#lobby .profile img {
+  border-radius: 0;
+  height: 100%;
+  width: auto;
+  border: 0;
+  border-right: 1px solid var(--bronze);
+}
+#lobby .profile small {
+  color: var(--champagne);
+  font-size: 2.55dvh;
+}
+#lobby #openGuide {
+  font-size: 3dvh;
+}
+#lobby :is(#back, #mute, #settings) {
+  border-radius: 0;
+  border-color: #f3d18d80;
+  background: #0a0b15b8;
+  box-shadow: none;
+  color: #fae9cb;
+}
+#lobby h1,
+#tour h2,
+#match h2,
+#pauseMenu h2,
+#arenaInfo h2,
+#outcome h2 {
+  font: 700 6.3dvh/1 var(--fight-type);
+  letter-spacing: 0.04em;
+  color: #fff6e0;
+  text-transform: uppercase;
+  text-shadow: 0 0.4dvh 1dvh #000a;
+}
+#lobby #skin {
+  transform: translateX(-50%);
+  font-size: 3dvh;
+  color: var(--champagne);
+}
+#selectHero .choice {
+  left: 51%;
+  width: 46%;
+  top: 6%;
+  font: 700 3dvh/1.1 var(--fight-type);
+  text-transform: uppercase;
+}
+#pickMode,
+#tour header small,
+#roundMark {
+  display: flex;
+  align-items: center;
+  gap: 2dvh;
+  color: var(--champagne);
+  font: 700 3.2dvh/1 var(--fight-type);
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+}
+#pickMode:after {
+  content: "";
+  height: 1px;
+  background: linear-gradient(90deg, #ffdf97, transparent);
+  flex: 1;
+}
+.choice .heroTitle {
+  font-size: 16dvh;
+  letter-spacing: 0.016em;
+  margin: 0.4dvh 0;
+  text-shadow: 0 0.6dvh 2dvh #0009;
+}
+.choice .heroTitle svg {
+  font-size: 0.6em;
+  margin-left: 2dvh;
+}
+.choice #className {
+  font-size: min(4.1dvh, 2.16vw);
+  letter-spacing: 0.055em;
+}
+#lobby .powers {
+  gap: 1.4dvh;
+  margin: 3dvh 0;
+}
+#lobby .powers button {
+  width: 12dvh;
+  border-radius: 0.5dvh;
+  border: 1px solid #fff5;
+  background: linear-gradient(145deg, #28303c, #0c101c);
+  box-shadow: none;
+  font-size: 5.9dvh;
+  color: var(--aura);
+}
+#lobby .powers svg {
+  filter: drop-shadow(0 0 1dvh #fff4);
+}
+#lobby #roster {
+  margin: 0;
+  gap: 1%;
+  width: 100%;
+}
+#lobby #roster button {
+  width: 19.2%;
+  height: 24dvh;
+  overflow: hidden;
+  background:
+    linear-gradient(0deg, #060912 0%, #0b1023e8 28%, #0b0f1a6b), var(--tone);
+  border-radius: 0;
+  border: 1px solid #ffffff36;
+  box-shadow: none;
+  display: block;
+}
+#roster button img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 86%;
+  object-fit: contain;
+  filter: saturate(0.68);
+}
+#roster button small {
+  position: absolute;
+  inset: auto 0 0;
+  background: #090d18eb;
+  color: white;
+  font: 700 min(3dvh, 1.9vw)/1.4 var(--fight-type);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+#lobby #roster button[aria-pressed="true"] {
+  border: 0.43dvh solid var(--champagne);
+  box-shadow: 0 0 2dvh #ffbd4e50;
+  translate: 0 -1dvh;
+}
+#lobby #roster button[aria-pressed="true"] img {
+  filter: none;
+}
+#lobby #roster button[aria-pressed="true"]:after {
+  display: none;
+}
+#lobby #roster button[aria-pressed="true"] small {
+  background: var(--foil);
+  color: #161316;
+}
+#lobby #readyRow {
+  width: 100%;
+  margin: 3.6dvh 0 0;
+  gap: 2%;
+}
+#lobby #readyRow :is(#learn, #ready) {
+  height: 12dvh;
+  margin: 0;
+  min-height: 0;
+}
+#lobby #readyRow #learn {
+  font-size: min(3.6dvh, 1.9vw);
+  width: 30%;
+}
+#lobby #readyRow #ready {
+  width: 68%;
+  clip-path: var(--cut);
+}
+#lobby button:focus-visible,
+dialog button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -0.8dvh;
+  filter: brightness(1.18);
+}
+/* The five encounters use the exact bracket and stages of the current save. */
+#tour {
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 5dvh max(5vw, env(safe-area-inset-left), env(safe-area-inset-right));
+  border: 0;
+  border-radius: 0;
+  background:
+    linear-gradient(0deg, #050810 3%, #060812b8 55%, #050810f5),
+    var(--venue) center/cover;
+  color: #fff;
+  text-align: left;
+  font: 700 3.5dvh/1 var(--fight-type);
+  text-transform: uppercase;
+  overscroll-behavior: contain;
+}
+#tour header,
+#tour footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2vw;
+}
+#tour #cup {
+  margin: 1dvh 0 0;
+  font-size: 8.4dvh;
+}
+#tour #path {
+  margin: 5.5dvh 0;
+  gap: 1vw;
+  align-items: center;
+}
+#tour #path div {
+  height: 49dvh;
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  position: relative;
+  padding: 2.1dvh 0.25vw;
+  border: 1px solid #ffecbf57;
+  border-radius: 0;
+  background:
+    linear-gradient(0deg, #080b14 22%, #0b0f1d55 63%, #090d19ed),
+    var(--map) center/cover;
+  isolation: isolate;
+  box-shadow: 0 1dvh 3dvh #0009;
+}
+#tour #path div:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 40%, var(--tone), transparent 62%);
+  opacity: 0.59;
+  z-index: -1;
+}
+#tour #path div[aria-current="true"] {
+  height: 54dvh;
+  flex: 1.26;
+  border: 0.48dvh solid var(--champagne);
+  outline: 0;
+  box-shadow: 0 0 4dvh #ffb94e45;
+}
+#tour #path div.cleared {
+  filter: saturate(0.45);
+}
+#tour #path img {
+  width: 100%;
+  height: 52%;
+  object-fit: contain;
+  margin: 0;
+  filter: drop-shadow(0 1.2dvh 1.2dvh #000a);
+}
+#tour #path div:last-child img {
+  filter: hue-rotate(-52deg) contrast(1.3) drop-shadow(0 0 2dvh #f33);
+}
+#tour #path small {
+  font: 700 min(2.93dvh, 1.53vw)/1 var(--fight-type);
+  letter-spacing: 0.08em;
+}
+#tour #path b {
+  font: 700 min(6dvh, 3.5vw)/1 var(--fight-type);
+  letter-spacing: 0.05em;
+}
+#tour #path em {
+  font: 700 min(3dvh, 1.75vw)/1 var(--fight-type);
+  color: #d9dce5;
+}
+#tour #path [aria-current="true"] :is(b, small),
+#tour #path span {
+  color: var(--champagne);
+}
+#tour #path span {
+  font-size: 2.7dvh;
+}
+#tour footer button {
+  margin: 0;
+  width: 20%;
+  height: 11dvh;
+  border: 1px solid #ddd6;
+  background: var(--slab);
+  border-radius: 0;
+  font: 700 3.8dvh/1 var(--fight-type);
+  text-transform: uppercase;
+}
+#tour #advance {
+  width: 32%;
+}
+#tour #prize {
+  margin: 0;
+  color: #e0d8c8;
+  text-align: center;
+  letter-spacing: 0.045em;
+  font-size: min(3dvh, 1.72vw);
+}
+@media (prefers-reduced-motion: no-preference) {
+  #tour[open] #path div {
+    animation: riseCard 0.36s backwards ease-out;
+  }
+  #path div:nth-child(2) {
+    animation-delay: 55ms !important;
+  }
+  #path div:nth-child(3) {
+    animation-delay: 110ms !important;
+  }
+  #path div:nth-child(4) {
+    animation-delay: 165ms !important;
+  }
+  #path div:nth-child(5) {
+    animation-delay: 220ms !important;
+  }
+  @keyframes riseCard {
+    from {
+      opacity: 0;
+      transform: translateY(6dvh);
+    }
+  }
+  #selectHero:not([hidden]) .choice {
+    animation: riseCard 0.32s ease-out;
+  }
+}
+#lobby #home #openGuide {
+  bottom: auto;
+  top: 2%;
+  left: auto;
+  right: max(25dvh, 105px);
+  height: max(36px, 9dvh);
+  padding-inline: 1.8dvh;
+}
+#lobby #menu .brand {
+  max-height: 21dvh;
+}
+#lobby .powers #showUltimate small {
+  background: var(--foil);
+  border: 0;
+  box-shadow: none;
+  font: 700 2.45dvh/1 var(--fight-type);
+  bottom: -0.5dvh;
+  border-radius: 0;
+}
+#lobby #home .options {
+  gap: 1.3dvh;
+}
+#lobby #home .options button {
+  width: max(36px, 9dvh);
+  height: max(36px, 9dvh);
+}
+/* Shared dark metal, gold edge and strong type for fight overlays */
+body
+  dialog:is(
+    #match,
+    #join,
+    #guide,
+    #pauseMenu,
+    #station,
+    #arenaInfo,
+    #career,
+    #scout
+  ) {
+  border: 1px solid #c3a268a1;
+  border-top: 0.42dvh solid var(--champagne);
+  border-radius: 0;
+  background:
+    linear-gradient(118deg, #1c222ff7, #070b14fc 54%, #191924fa),
+    url(/thunder.webp) center/cover;
+  box-shadow: 0 2dvh 9dvh #000c;
+  overscroll-behavior: contain;
+}
+body dialog:not(#tour)::backdrop {
+  background: #000511a6;
+  backdrop-filter: blur(5px);
+}
+body
+  dialog:is(
+    #match,
+    #join,
+    #guide,
+    #pauseMenu,
+    #station,
+    #arenaInfo,
+    #career,
+    #scout
+  )
+  :is(button, select):not(
+    #launch,
+    #resume,
+    #matchBack,
+    #worlds button,
+    [aria-pressed="true"],
+    :disabled
+  ) {
+  background-color: #191e28;
+  color: #fff7ea;
+  border-color: #b195695e;
+  border-radius: 0.5dvh;
+  box-shadow: none;
+  font-family: var(--fight-type);
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+body #match {
+  font: 700 min(3.3dvh, 1.86vw)/1 var(--fight-type);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+body #match header h2 {
+  font-size: min(5.5dvh, 3.6vw);
+  letter-spacing: 0.04em;
+  margin-right: auto;
+}
+body #match #matchBack {
+  border-radius: 0;
+  background: #ffffff09;
+  border-color: #bf9e62;
+}
+body #match header #matchSize {
+  color: var(--champagne);
+  font-size: min(3dvh, 1.7vw);
+}
+body #match header :is(#wire, #couch, #collection) {
+  font-size: min(3.2dvh, 1.82vw);
+  padding: 0.1em 0.6em;
+  min-height: 6dvh;
+}
+body #match :is(legend, .matchRow label) {
+  font-size: min(2.9dvh, 1.83vw);
+  color: var(--champagne);
+  letter-spacing: 0.11em;
+}
+body #match fieldset span {
+  border-radius: 0.35dvh;
+  border: 1px solid #85869566;
+  background-color: #232935;
+  letter-spacing: 0.04em;
+  font-size: min(3.2dvh, 1.87vw);
+}
+body #match #rules span {
+  font-size: min(3.2dvh, 1.85vw);
+}
+body #match #pickArena span {
+  font-size: min(3dvh, 1.8vw);
+}
+body #match fieldset input:checked + span {
+  box-shadow:
+    inset 0 -0.65dvh var(--champagne),
+    inset 0 0 1.5dvh #ffd17c32;
+  border-color: #ffda88;
+  background-color: #473725;
+  color: #ffe2a5;
+}
+body #match #ruleText {
+  color: #e4e6ee;
+  line-height: 1.3;
+  font: 500 min(2.83dvh, 1.64vw)/1.3 system-ui;
+  text-transform: none;
+  letter-spacing: 0;
+}
+#match #matchForm footer {
+  background: #090d16;
+}
+#match #matchForm input[type="checkbox"] {
+  accent-color: var(--champagne);
+}
+#match #matchForm footer label {
+  font-size: min(3dvh, 1.85vw);
+}
+#match #matchForm select {
+  font-size: min(3dvh, 1.8vw);
+  letter-spacing: 0;
+}
+#match #launch {
+  font-size: 5dvh;
+}
+#pauseMenu.withMoves #moves b,
+#pauseMenu.withMoves #moves h3,
+#arenaInfo #stageName,
+#outcome small {
+  color: var(--champagne);
+}
+#pauseMenu.withMoves button,
+#pauseMenu #resume {
+  font-size: 3.6dvh;
+}
+#pauseMenu.withMoves #moves button {
+  font-size: 2.7dvh;
+}
+#pauseMenu.withMoves h2 {
+  font: 700 4.8dvh/1 var(--fight-type);
+}
+#outcome {
+  background: linear-gradient(90deg, #080912, #0b0e18e8 33%, transparent 77%);
+}
+#outcome h2 {
+  font-size: min(11.7dvh, 7vw);
+  color: #ffe3ae;
+}
+#outcome #leave {
+  font: 700 4dvh var(--fight-type);
+  background: var(--slab);
+  border-radius: 0;
+  border-color: #fff4;
+}
+body #sky.versus {
+  background-image:
+    linear-gradient(
+      110deg,
+      #060812cc 3%,
+      #0a091477 46%,
+      #f6ce85 49.93%,
+      white 50%,
+      #eed08f 50.07%,
+      #090b1680 54%,
+      #050915cc 99%
+    ),
+    radial-gradient(ellipse at 27% 47%, var(--leftAura), transparent 49%),
+    radial-gradient(ellipse at 76% 49%, var(--rightAura), transparent 50%),
+    url(/thunder.webp) !important;
+  background-size: cover;
+}
+#intro #pair b {
+  bottom: 21%;
+  font: 700 8.5dvh/1 var(--fight-type);
+  letter-spacing: 0.05em;
+  color: #fff;
+  -webkit-text-stroke: 0;
+  text-shadow:
+    0 0.35dvh 1dvh #000,
+    0 0 2dvh #000;
+}
+#intro #pair i,
+#intro #count {
+  font: 700 17dvh/1 var(--fight-type);
+  color: #ffdd93;
+  -webkit-text-stroke: 0;
+  text-shadow:
+    0 0.5dvh #8b5435,
+    0 1dvh 4dvh #000;
+}
+#intro #count {
+  font-size: 10dvh;
+}
+#intro #track {
+  font: 700 3.1dvh var(--fight-type);
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  bottom: 2%;
+}
+body #duelTip,
+body #battleTip {
+  bottom: 8%;
+  border-radius: 0;
+  background: #070b16df;
+  border: 1px solid #ffde8977;
+  color: #ffde9c;
+}
+body #keyStrip div,
+body #coach {
+  background: #080b14e6;
+  border-radius: 0;
+  border-color: #f3cb8666;
+}
+body #keyStrip kbd:not(.lit) {
+  background: var(--slab);
+  color: #ffdf9d;
+  border-color: #f4d69877;
+  border-radius: 0.2em;
+}
+#mainHud #pause {
+  background: #0a0d17f2;
+  border: 1px solid #d5b577;
+  border-radius: 0;
+  font: 700 4.8dvh/1 var(--fight-type);
+  letter-spacing: 0.06em;
+  color: #fff5df;
+  padding: 0 2dvh;
+}
+#mainHud.duel #pause {
+  min-width: 21dvh;
+}
+#mainHud #pause b {
+  font-size: 3dvh;
+  color: var(--champagne);
+  margin-left: 1dvh;
+  padding-left: 1dvh;
+}
+#arcRound {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: 100%;
+  font: 700 2.7dvh/1.4 var(--fight-type);
+  background: #100f15ee;
+  color: var(--champagne);
+  letter-spacing: 0.1em;
+}
+#mainHud.duel .panel {
+  width: 35%;
+  height: 11.8dvh;
+  top: 2.4dvh;
+  left: 2%;
+  transform: none;
+  border-radius: 0;
+  background: linear-gradient(105deg, #060911fa 12%, #131927ed 80%, #16151ee3);
+  border: 1px solid #d1b785aa;
+  box-shadow: 0 0.6dvh 2dvh #05061077;
+}
+#mainHud.duel .panel.right {
+  left: auto;
+  right: 2%;
+}
+#mainHud.duel .panel :is(img, i, div) {
+  transform: none;
+}
+#mainHud.duel .panel img {
+  height: 100%;
+  width: auto;
+  aspect-ratio: 1;
+  top: 0;
+  left: 0;
+  border: 0;
+  border-right: 1px solid #fff3;
+  border-radius: 0;
+  box-shadow: none;
+  background: radial-gradient(var(--color), #181a25);
+}
+#mainHud.duel .right img {
+  left: auto;
+  right: 0;
+}
+#mainHud.duel .panel div {
+  top: 0;
+  left: 13dvh;
+  right: 1.8dvh;
+  height: 9.6dvh;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1dvh;
+}
+#mainHud.duel .right div {
+  left: 1.8dvh;
+  right: 13dvh;
+  flex-direction: row-reverse;
+}
+#mainHud.duel .panel div span {
+  font: 700 min(4.2dvh, 2.45vw)/1 var(--fight-type);
+  letter-spacing: 0.08em;
+  align-self: start;
+  margin-top: 1.1dvh;
+}
+#mainHud.duel .panel strong {
+  font: 700 min(6.8dvh, 4.4vw)/1 var(--fight-type);
+  color: #fff;
+  letter-spacing: 0.01em;
+}
+#mainHud.duel .panel i {
+  bottom: 2.3dvh;
+  left: 13dvh;
+  right: auto;
+  font: 700 2.8dvh/1 Arial;
+  letter-spacing: 0.27em;
+  text-shadow: 0 0 1.2dvh var(--color);
+}
+#mainHud.duel .right i {
+  left: auto;
+  right: 13dvh;
+}
+#mainHud.duel .panel .gauge {
+  bottom: 0.3dvh;
+  left: 12.2dvh;
+  right: 0.45dvh;
+  width: auto;
+  border-radius: 0;
+  border: 0;
+  height: 1.28dvh;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 9.5%, #060812 9.5% 10%),
+    linear-gradient(90deg, var(--color) var(--charge), #424656 var(--charge));
+}
+#mainHud.duel .right .gauge {
+  left: 0.45dvh;
+  right: 12.2dvh;
+}
+#mainHud.duel .panel .gauge.max {
+  background: var(--foil);
+}
+#mainHud #callout {
+  font: 700 4.6dvh var(--fight-type);
+  letter-spacing: 0.08em;
+  color: var(--champagne);
+  text-shadow: 0 0.35dvh 1dvh #000;
+}
+#mainHud #board > div {
+  background: var(--slab);
+  border-radius: 0;
+  border-top: 1px solid #ffe3aa88;
+  font: 700 min(3.6dvh, 2vw)/1.1 var(--fight-type);
+  letter-spacing: 0.04em;
+}
+#mainHud #board small {
+  font: 700 min(2.8dvh, 1.5vw)/1 var(--fight-type);
+}
+#mainHud .action {
+  border-color: #ffe1ac9e;
+  box-shadow:
+    inset 0 0 2dvh #fff3,
+    0 0.6dvh 2dvh #0006;
+}
+#mainHud #strike {
+  background: var(--foil);
+  color: #14151a;
+}
+@media (max-aspect-ratio: 3/2) {
+  #mainHud.duel .panel {
+    width: 37%;
+  }
+  #mainHud.duel .panel strong {
+    font-size: 3.8vw;
+  }
+  #lobby #menu :is(#brawl, #story, #arcade) {
+    padding-inline: 1.5dvh;
+    gap: 1dvh;
+  }
+  #lobby #menu svg {
+    width: 3dvh;
+  }
+}
+#attributes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.65vw;
+  align-items: center;
+  height: 13dvh;
+  margin: 2.5dvh 0;
+  font-size: min(3.35dvh, 2vw);
+  letter-spacing: 0.08em;
+  color: #e6dfcf;
+  border-block: 1px solid #ffffff26;
+}
+#attributes b {
+  float: right;
+  color: var(--aura);
+  font-weight: inherit;
+  font-variant-numeric: tabular-nums;
+}
+#attributes i {
+  display: block;
+  height: 1.24dvh;
+  margin-top: 1.1dvh;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 9%, #0c0e14 9% 10%),
+    linear-gradient(90deg, var(--aura) var(--value), #343848 var(--value));
+  box-shadow: 0 0 2dvh #ffffff0c;
+}
+#lobby #prev {
+  left: 1%;
+}
+#lobby #next {
+  left: 43.4%;
+}
+#lobby #skin {
+  left: 25%;
+}
+#tour #path div:after {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 30%;
+  right: 30%;
+  height: 0.48dvh;
+  background: var(--tone);
+  box-shadow: 0 0 2dvh var(--tone);
+}
+#tour #path div[aria-current="true"]:after {
+  background: var(--champagne);
+  box-shadow: 0 0 2dvh var(--champagne);
+}
+#tour #path img {
+  mask-image: linear-gradient(black 82%, transparent);
+}
+#tour #path .cleared:after {
+  background: #aaffd2;
+}
+@media (min-width: 1150px) and (min-aspect-ratio: 8/5) and (min-height: 560px) {
+  body dialog#match::backdrop {
+    backdrop-filter: none;
+    background: linear-gradient(90deg, #06091000, #08091155 67%);
+  }
+  #match #previewHero {
+    background: linear-gradient(
+      90deg,
+      transparent,
+      #070b15dc 15%,
+      #10131de8 85%,
+      transparent
+    );
+    color: #ffdc9c;
+    padding: 0.9dvh;
+  }
+}

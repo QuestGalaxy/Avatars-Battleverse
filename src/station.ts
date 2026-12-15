@@ -110,7 +110,7 @@ function navigate(scope: ParentNode, x: number, y: number) {
     a = document.activeElement as HTMLElement;
   if (!all.includes(a)) {
     (
-      all.find((b) => b.matches("#brawl,#enter,#resume,#again")) || all[0]
+      all.find((b) => b.matches("#arcade,#enter,#resume,#again")) || all[0]
     )?.focus();
     return;
   }
@@ -438,7 +438,9 @@ export function station(
         e.code.startsWith("Arrow") &&
         !(e.target instanceof HTMLSelectElement) &&
         !dialog("layout").open &&
-        get("selectHero").hidden
+        (get("selectHero").hidden ||
+          !!top() ||
+          ["ArrowUp", "ArrowDown"].includes(e.code))
       ) {
         stop();
         navigate(
@@ -459,7 +461,7 @@ export function station(
       ) {
         stop();
         buttons(document.body)
-          .find((b) => b.matches("#enter,#brawl,#again"))
+          .find((b) => b.matches("#enter,#arcade,#again"))
           ?.click();
       }
       return;
@@ -646,6 +648,10 @@ export function station(
             ].focus();
           continue;
         }
+        if (!d && !get("selectHero").hidden && press(9)) {
+          get("ready").click();
+          continue;
+        }
         if (d?.id === "match" && press(9) && !get("matchForm").hidden) {
           get("launch").click();
           continue;
@@ -673,7 +679,7 @@ export function station(
           const all = buttons(menu);
           const b = all.includes(a)
             ? a
-            : (all.find((b) => b.matches("#brawl,#enter,#resume,#again")) ??
+            : (all.find((b) => b.matches("#arcade,#enter,#resume,#again")) ??
               all[0]);
           b?.click();
         }

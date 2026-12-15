@@ -1,5 +1,8 @@
 import { Sim, clamp, smooth } from "../sim.ts";
 import { bank } from "../baked.ts";
+import clips from "./clips.json" with { type: "json" };
+// Both simulation and visuals read the exact same Story-only Blender samples.
+for (const [i, actions] of clips.entries()) Object.assign(bank[i], actions);
 import { tip } from "../motion.ts";
 const { abs, sin, cos, min, max, sign, PI } = Math;
 // Each letter is a ten-metre span. The route is continuous across chapter beats.
@@ -17,21 +20,21 @@ export const roads = [
     "Follow Fury’s signal",
     "VOLT",
     "Three bells. That was our signal. She’s still out there.",
-    "..+.+.b..^._..g..-.-..l.^^..k.",
+    "..+.+.b..^._..g..-.-..p.^^..m.",
   ],
   [
     "Glass causeway",
     "Lead Fury across the bridge",
     "FURY",
     "I slipped the chains, Volt. The glass won’t hold!",
-    "..!..k.!_..!!..l..!.._..!!.b..!..",
+    "..!..k.!_..!!..t..!.._..!!.p..!..",
   ],
   [
     "The watch",
-    "Find the forest road",
+    "Reach the forest gate",
     "VOLT",
     "Fury made it across. I’ll draw the pack away.",
-    ".g.^.p..|..k..+..|.b.._..-..l..^..g.",
+    ".g.^.p..|..m..^.....r...",
   ],
   [
     "Wings of the lost",
@@ -130,6 +133,12 @@ export type Floor = {
   base: number;
 };
 export type Enemy = {
+  cast?: number;
+  pressure?: number;
+  aim?: number;
+  lane?: number;
+  wound?: number;
+  collision?: boolean;
   kind: string;
   x: number;
   y: number;
@@ -224,6 +233,78 @@ export class Chapter {
   counter = 0;
   contact = { x: 0, y: 0, z: 0, life: 0, strong: false };
   bell = 0;
+  style = 0;
+  lastMoves: string[] = [];
+  styleTime = 0;
+  moveName = "";
+  dodge = 0;
+  skillQueue = 0;
+  dashQueue = 0;
+  furyTime = 0;
+  slow = 0;
+  finishTime = 0;
+  gateSeen = false;
+  shocks: { x: number; y: number; z: number; life: number; type: string }[] =
+    [];
+  markers: { x: number; y: number; broken: boolean }[] = [];
+  bolts: { x: number; y: number; z: number; vx: number; life: number }[] = [];
+  get grade() {
+    return ["D", "C", "B", "A", "S", "SS", "SSS"][
+      min(6, Math.floor(this.style / 35))
+    ];
+  }
+  get regent() {
+    return this.part === 3
+      ? this.foes.find((e) => e.kind === "Regent")
+      : undefined;
+  }
+  get showdown() {
+    return !!this.regent && this.regent.hp > 0 && this.gateSeen;
+  }
+  rank(move: string, credit: number, label: string) {
+    const repeat = this.lastMoves.includes(move);
+    this.style = min(245, this.style + (repeat ? 3 : credit));
+    this.lastMoves = [move, ...this.lastMoves.slice(0, 4)];
+    this.moveName = label;
+    this.styleTime = 4.5;
+  }
+  shock(x: number, y: number, z: number, type: string) {
+    if (this.shocks.length >= 12) this.shocks.shift();
+    this.shocks.push({ x, y, z, life: 0.74, type });
+    this.burst(x, y + 0.25, z, type === "chain" ? blue : gold, 16, 10);
+  }
+  breakStone(x: number, y: number) {
+    for (const m of this.markers)
+      if (!m.broken && abs(m.x - x) < 2.9 && abs(m.y - y) < 3.6) {
+        m.broken = true;
+        this.shock(m.x, m.y, -2.4, "stone");
+        this.energy = min(100, this.energy + 10);
+        this.sound("shatter");
+      }
+  }
+  windUp(e: Enemy) {
+    e.mode = "wind";
+    e.aim = this.g.x;
+    e.lane = this.z;
+    e.cast = (e.cast ?? 0) + 1;
+    e.t = e.wind =
+      e.kind === "Regent" ? (e.hp < e.max * 0.5 ? 0.59 : 0.94) : 0.86;
+  }
+  endRegent(e: Enemy) {
+    this.finishTime = 1.68;
+    this.slow = 0.9;
+    this.inv = 2.4;
+    this.freeze = 0.135;
+    this.shake = 0.27;
+    this.bolts = [];
+    e.t = 1.42;
+    e.vx = this.g.dir * 11;
+    e.vy = 6;
+    this.rank("crown", 50, "Crown breaker");
+    this.sound("shatter");
+    this.shock(e.x, e.base, e.z, "stone");
+    this.say("FURY   /   The gate is open. Jump, Volt!", 3);
+  }
   line = "";
   sayTime = 0;
   film = "";
@@ -287,7 +368,10 @@ export class Chapter {
     this.persist = persist;
     this.sound = sound;
     this.build();
-    const x = save.checkpoint;
+    const x =
+      this.regent && save.checkpoint
+        ? min(save.checkpoint, this.regent.home - 20)
+        : save.checkpoint;
     if (
       x &&
       !this.boss &&
@@ -320,6 +404,17 @@ export class Chapter {
     return span * 10 + 5 - g.x < 2.3 ? "Jump now" : "Jump at the edge";
   }
   build() {
+    this.shocks = [];
+    this.bolts = [];
+    this.markers = [];
+    this.gateSeen = false;
+    this.dodge =
+      this.slow =
+      this.finishTime =
+      this.skillQueue =
+      this.dashQueue =
+      this.furyTime =
+        0;
     this.map = [];
     this.foes = [];
     this.echoes = [];
@@ -412,9 +507,14 @@ export class Chapter {
           this.echo(lead, y + 5 + m * 0.52, -2.3);
         }
       }
-      if ("awgkblp".includes(k)) {
+      if (this.part < 4 && "aglpbt".includes(k))
+        this.markers.push({ x: x - 2, y, broken: false });
+      if ("awgkblpmtr".includes(k)) {
         const kind = (
             {
+              m: "Oracle",
+              t: "Phantom",
+              r: "Regent",
               a: "Hound",
               p: "Hound",
               w: "Wisp",
@@ -425,15 +525,23 @@ export class Chapter {
             } as Record<string, string>
           )[k],
           hp =
-            (kind === "Hound"
-              ? 56
-              : kind === "Wisp"
-                ? 44
-                : kind === "Kite"
-                  ? 52
-                  : kind === "Lynx"
-                    ? 69
-                    : 105) +
+            (k === "r"
+              ? 390
+              : k === "m"
+                ? 78
+                : k === "t"
+                  ? 115
+                  : this.part === 0 && k === "a"
+                    ? 96
+                    : kind === "Hound"
+                      ? 56
+                      : kind === "Wisp"
+                        ? 44
+                        : kind === "Kite"
+                          ? 52
+                          : kind === "Lynx"
+                            ? 69
+                            : 105) +
             this.region * 13;
         this.foes.push({
           x,
@@ -452,10 +560,12 @@ export class Chapter {
           flash: 0,
           wind: 0,
         });
-        if (k === "p")
+        if (k === "p" || (this.part === 1 && k === "g"))
           this.foes.push({
             ...this.foes.at(-1)!,
-            kind: "Lynx",
+            kind: k === "p" ? "Lynx" : "Hound",
+            hp: 64,
+            max: 64,
             x: x + 5,
             home: x + 5,
             z: -3,
@@ -466,6 +576,20 @@ export class Chapter {
         this.echo(x, y + 1.7, (n % 2 ? 1 : -1) * 2.25);
     }
     this.end = this.map.at(-1)!.x;
+    if (this.part === 1) {
+      const base = this.foes.find((e) => e.kind === "Guard")!;
+      this.foes.push({
+        ...base,
+        x: 148,
+        home: 148,
+        z: 2.3,
+        kind: "Wisp",
+        hp: 44,
+        max: 44,
+      });
+    }
+    if (this.part === 0)
+      for (const b of this.map) if ([70, 80, 90].includes(b.x)) b.type = "!";
     this.cut(
       this.part === 8
         ? "memory"
@@ -501,6 +625,11 @@ export class Chapter {
     const s = this.film;
     this.film = "";
     this.filmTime = 0;
+    if (s === "gate") {
+      this.inv = 1.4;
+      this.say("Break his guard with a launch or a counter", 2.6);
+      return;
+    }
     if (s === "heart") {
       this.done = true;
       this.save.wins++;
@@ -567,6 +696,8 @@ export class Chapter {
       this.energy = min(100, this.energy + 28);
       this.freeze = 0.094;
       this.counter = 0.84;
+      this.rank("guard", 32, "Perfect guard");
+      this.slow = 0.21;
       for (const e of this.foes)
         if (e.hp > 0 && e.mode === "rush" && abs(e.x - g.x) < 5) {
           e.mode = "stun";
@@ -591,6 +722,9 @@ export class Chapter {
       g.vy = 4;
       g.ground = false;
       this.hits = 0;
+      this.style = Math.floor(this.style * 0.48);
+      this.lastMoves = [];
+      this.furyTime = 0;
       this.sound("hurt");
     }
     this.hp = max(0, this.hp - amount);
@@ -601,6 +735,19 @@ export class Chapter {
     if (!this.hp) this.respawn = 1.25;
   }
   reset() {
+    this.style = this.styleTime = this.furyTime = this.hits = this.dodge = 0;
+    this.lastMoves = [];
+    this.bolts = [];
+    this.shocks = [];
+    if (this.regent && this.regent.hp > 0) {
+      const e = this.regent;
+      e.x = e.home;
+      e.y = e.base;
+      e.z = 0;
+      e.mode = "idle";
+      e.t = 1;
+      e.vx = e.vy = 0;
+    }
     const g = this.g;
     if (this.flying) {
       g.x = this.checkpoint;
@@ -617,7 +764,7 @@ export class Chapter {
     }
     const x = this.boss ? 18 : this.checkpoint;
     for (const f of this.map)
-      if (abs(f.x - x) < 32) {
+      if (abs(f.x - x) < (this.part === 0 ? 52 : 32)) {
         f.drop = -1;
         f.y = f.base;
       }
@@ -634,7 +781,7 @@ export class Chapter {
   }
   strike(act: string) {
     const g = this.g;
-    if (this.counter > 0 && act === "jab") {
+    if (this.counter > 0 && (act === "jab" || act === "linkRush")) {
       act = "riposte";
       this.counter = 0;
     }
@@ -643,7 +790,8 @@ export class Chapter {
     g.punch = 0;
     g.connected = false;
     this.buffer = 0;
-    if (act === "surge") {
+    if (["surge", "linkPulse", "quake", "linkFloor"].includes(act)) {
+      this.skillQueue = 0;
       this.skillCD = 3.1;
       this.sound("blink");
     } else this.sound("swing");
@@ -659,36 +807,48 @@ export class Chapter {
         "meteor",
         "quake",
         "riposte",
+        "linkRush",
+        "linkFloor",
+        "linkPulse",
+        "airEnd",
+        "smash",
       ].includes(g.action),
       reach = abs(p[0] - g.x);
     const dmg =
-      (this.memory ? 1.25 : 1) *
+      (this.memory ? (this.furyTime ? 1.58 : 1.25) : 1) *
       (g.action === "riposte"
         ? 58
-        : g.action === "surge"
-          ? 38
-          : big
-            ? 30
-            : 17) *
+        : ["linkFloor", "airEnd", "quake", "smash"].includes(g.action)
+          ? 45
+          : g.action === "surge"
+            ? 38
+            : big
+              ? 30
+              : 17) *
       (1 + min(0.28, this.save.beacons.length * 0.014));
+    if (big) this.breakStone(p[0], g.y);
     for (const e of this.foes) {
       if (
         e.hp <= 0 ||
+        e.mode === "hide" ||
         abs(e.z - this.z) > 1.95 ||
-        abs(e.y + 1.52 - p[1]) > (e.kind === "Guard" ? 2.4 : 1.82) ||
+        abs(e.y + 1.52 - p[1]) >
+          (e.kind === "Regent" ? 3.8 : e.kind === "Guard" ? 2.4 : 1.82) ||
         (e.x - g.x) * g.dir < -0.48 ||
         abs(e.x - g.x) >
           reach + (e.kind === "Wisp" ? 1.06 : e.kind === "Guard" ? 1.53 : 1.64)
       )
         continue;
       const block =
-        (e.kind === "Guard" || e.kind === "Scarab") &&
+        (e.kind === "Guard" || e.kind === "Scarab" || e.kind === "Regent") &&
         e.mode === "wind" &&
         !big &&
         e.hp > 5;
       const up = g.action === "upper",
-        slam = g.action === "meteor",
-        juggle = g.action === "air";
+        slam = ["meteor", "airEnd", "linkFloor", "quake"].includes(g.action),
+        juggle = ["air", "linkSky"].includes(g.action);
+      e.wound = clamp((p[1] - e.y - 1.48) * 1.4, -1, 1);
+      e.collision = big && !block;
       e.hp -= block ? 5 : dmg;
       e.vx =
         g.dir *
@@ -705,9 +865,53 @@ export class Chapter {
       if (juggle) g.vy = max(g.vy, 3);
       if (slam) g.vy = 5;
       e.flash = 0.17;
+      if (slam && !block) {
+        this.shock(e.x, e.base, e.z, "ground");
+        if (this.memory)
+          for (const near of this.foes) {
+            if (
+              near === e ||
+              near.hp <= 0 ||
+              near.kind === "Regent" ||
+              abs(near.x - e.x) > 5.6
+            )
+              continue;
+            near.vy = 8;
+            near.vx = sign(near.x - e.x) * 8;
+            near.hp = max(1, near.hp - 12);
+            near.mode = "stun";
+            near.t = 0.57;
+          }
+      }
+      if (e.kind === "Regent" && e.hp > 0) {
+        e.vx *= 0.16;
+        e.vy = 0;
+        if (
+          (e.mode === "wind" || e.mode === "rush") &&
+          !["upper", "riposte", "linkPulse"].includes(g.action)
+        ) {
+          if (!block) this.impact(p[0], p[1], e.z, big);
+          else {
+            g.connected = true;
+            this.sound("block");
+          }
+          continue;
+        }
+      }
       if (!block) {
         e.mode = e.hp <= 0 ? "dead" : "stun";
         e.t = e.hp <= 0 ? 0.65 : up ? 0.86 : juggle ? 0.48 : big ? 0.55 : 0.27;
+      }
+      // After four clean hits the Regent plants his feet and telegraphs a counter.
+      if (
+        e.kind === "Regent" &&
+        e.hp > 0 &&
+        !block &&
+        (e.pressure = (e.pressure ?? 0) + 1) >= 4
+      ) {
+        e.pressure = 0;
+        e.dir = sign(g.x - e.x) || 1;
+        this.windUp(e);
       }
       if (block) {
         this.sound("block");
@@ -732,6 +936,29 @@ export class Chapter {
         e.z,
         big,
       );
+      if (e.hp <= 0 && e.kind === "Regent") this.endRegent(e);
+      else if (e.hp <= 0 && big) {
+        this.slow = 0.31;
+        this.sound("break");
+      }
+      if (g.action === "linkPulse" && !this.memory) {
+        this.shock(e.x, e.y + 1.6, e.z, "chain");
+        for (const other of this.foes)
+          if (
+            other !== e &&
+            other.hp > 0 &&
+            abs(e.x - other.x) < 8 &&
+            other.kind !== "Regent"
+          ) {
+            other.hp = max(1, other.hp - 24);
+            other.vx = g.dir * 5;
+            other.vy = 4;
+            other.flash = 0.17;
+            other.mode = "stun";
+            other.t = 0.43;
+            this.shock(other.x, other.y + 1.6, other.z, "chain");
+          }
+      }
       if (e.hp <= 0) {
         this.hp = min(100, this.hp + 6);
         this.burst(e.x, e.y + 1.5, e.z, gold, 33);
@@ -758,10 +985,41 @@ export class Chapter {
     const g = this.g;
     g.connected = true;
     this.contact = { x, y, z, strong: big, life: 0.17 };
-    this.freeze = big ? 0.089 : 0.048;
+    this.freeze =
+      (big ? 0.074 : 0.035) +
+      (this.memory ? 0.019 : 0) +
+      (g.action === "riposte" ? 0.03 : 0);
+    const title: Record<string, string> = {
+      jab: "First strike",
+      cross: "Cross",
+      upper: "Launcher",
+      finish: "Knockback",
+      air: "Air chase",
+      linkSky: "Sky link",
+      linkFloor: "Seismic throw",
+      linkRush: "Dash strike",
+      linkPulse: "Chain lightning",
+      riposte: "Reversal",
+      meteor: "Meteor",
+      quake: "Fault line",
+      airEnd: "Skybreaker",
+      smash: "Guard crush",
+      heel: "Heel turn",
+      surge: "Surge",
+    };
+    this.rank(
+      g.action,
+      (big ? 24 : 12) + (!g.ground ? 8 : 0),
+      title[g.action] ?? "Impact",
+    );
+    if (this.memory && this.hits >= 2 && !this.furyTime) {
+      this.furyTime = 4.2;
+      this.sound("charge");
+    }
+    if (big) this.shock(x, y, z, "hit");
     this.shake = big ? 0.21 : 0.09;
     this.hits++;
-    this.hitCD = 1.8;
+    this.hitCD = 2.25;
     this.energy = min(100, this.energy + (big ? 12 : 7));
     this.sound(big ? "heavy" : "hit");
     this.burst(
@@ -840,6 +1098,26 @@ export class Chapter {
   }
   ai(dt: number) {
     const g = this.g;
+    for (const orb of this.bolts) {
+      orb.life -= dt;
+      orb.x += dt * orb.vx;
+      if (
+        abs(orb.x - g.x) < 0.95 &&
+        abs(orb.z - this.z) < 1.3 &&
+        abs(orb.y - g.y - 1.5) < 1.45
+      ) {
+        orb.life = 0;
+        this.hurt(12, sign(orb.vx));
+      }
+    }
+    if (this.bolts.length) this.bolts = this.bolts.filter((o) => o.life > 0);
+    const regent = this.regent;
+    if (regent && regent.hp > 0 && !this.gateSeen && g.x >= regent.home - 14) {
+      this.gateSeen = true;
+      this.cut("gate", 2.25);
+      this.mark(regent.home - 20);
+      return;
+    }
     for (const e of this.foes) {
       if (abs(e.x - g.x) > 26) continue;
       e.t -= dt;
@@ -866,7 +1144,41 @@ export class Chapter {
         e.vy -= 29 * dt;
         e.y += e.vy * dt;
         e.x += e.vx * dt;
-        e.vx *= Math.exp(-5 * dt);
+        if (e.collision && abs(e.vx) > 6) {
+          this.breakStone(e.x, e.y);
+          const wall = this.floor(e.x + sign(e.vx) * 0.92, e.z, e.y + 2.8);
+          if (wall && wall.y > e.y + 1 && wall.type !== "loft") {
+            e.vx *= -0.61;
+            e.vy = 6;
+            e.collision = false;
+            this.rank("wall", 22, "Ricochet");
+            this.shock(e.x, e.y + 1, e.z, "stone");
+            this.sound("wall");
+          }
+          for (const b of this.foes)
+            if (
+              e.collision &&
+              e !== b &&
+              b.hp > 0 &&
+              b.kind !== "Regent" &&
+              b.mode !== "hide" &&
+              abs(e.x - b.x) < 1.6 &&
+              abs(e.y - b.y) < 2 &&
+              abs(e.z - b.z) < 2
+            ) {
+              e.collision = false;
+              b.vx = e.vx * 0.77;
+              b.vy = 7;
+              b.t = 0.45;
+              b.mode = "stun";
+              b.hp = max(1, b.hp - 18);
+              b.flash = 0.19;
+              this.shock(e.x, e.y + 1, e.z, "hit");
+              this.rank("bowling", 22, "Double impact");
+              this.sound("wall");
+            }
+        }
+        e.vx *= Math.exp(-(e.collision ? 3.35 : 5) * dt);
         if (e.hp > 0 && e.y < e.base) {
           if (e.vy < -16) {
             this.burst(e.x, e.base, e.z, gold, 18);
@@ -880,6 +1192,68 @@ export class Chapter {
           e.mode = "idle";
           e.t = 0.5;
         }
+        continue;
+      }
+      if (e.kind === "Regent" || e.kind === "Oracle") {
+        const giant = e.kind === "Regent",
+          fast = e.hp < e.max * 0.5;
+        if (giant && !this.gateSeen) continue;
+        if (!giant) e.y = e.base + 0.51 + 0.35 * sin(this.time * 3.7);
+        if (e.mode === "wind") {
+          if (e.t <= 0) {
+            const smash = giant && (e.cast ?? 0) % 2 === 1;
+            if (giant) {
+              const x = e.aim ?? g.x;
+              this.shock(x, e.base, e.lane ?? 0, "ground");
+              this.shake = 0.19;
+              this.sound("wall");
+              if (
+                abs(g.x - x) < (smash ? 4.2 : 2.2) &&
+                abs(this.z - (e.lane ?? 0)) < 2.5 &&
+                g.y < e.base + (smash ? 0.98 : 3)
+              )
+                this.hurt(18, e.dir);
+              if (!smash) e.x = clamp(x - e.dir * 2, e.home - 9, e.home + 4);
+            } else {
+              this.bolts.push({
+                x: e.x,
+                y: e.base + 1.5,
+                z: e.lane ?? 0,
+                vx: e.dir * 12,
+                life: 1.6,
+              });
+              this.sound("swing");
+            }
+            if (e.mode === "wind") {
+              e.mode = "rush";
+              e.t = 0.22;
+            }
+          }
+        } else if (e.mode === "rush") {
+          if (e.t <= 0) {
+            e.mode = "idle";
+            e.t = giant ? (fast ? 0.48 : 0.88) : 1.28;
+          }
+        } else {
+          e.dir = sign(dx) || 1;
+          if (d < 16 && e.t <= 0) {
+            e.z += clamp(dz, -1, 1) * dt * 4;
+            if (giant && d > 4.1) e.x += e.dir * dt * 4.6;
+            else {
+              this.windUp(e);
+            }
+          }
+        }
+        continue;
+      }
+      if (e.kind === "Phantom" && e.mode === "idle" && e.t <= 0 && d < 9) {
+        e.x = clamp(g.x + (e.cast ? 4 : -3), e.home - 7, e.home + 7);
+        e.cast = (e.cast ?? 0) + 1;
+        e.dir = sign(g.x - e.x) || 1;
+        e.z = this.z;
+        e.mode = "wind";
+        e.t = e.wind = 0.64;
+        this.shock(e.x, e.y + 1, e.z, "chain");
         continue;
       }
       if (fly) {
@@ -975,9 +1349,21 @@ export class Chapter {
     if (input.jump) this.jumpBuffer = 0.155;
     if (input.lift) this.liftBuffer = 0.18;
     if (input.hit) this.buffer = 0.2;
+    if (!this.flying) {
+      if (input.skill) this.skillQueue = 0.22;
+      if (input.dash) this.dashQueue = 0.14;
+    }
     if (this.freeze > 0) {
       this.freeze -= dt;
       return;
+    }
+    this.slow = max(0, this.slow - dt);
+    this.finishTime = max(0, this.finishTime - dt);
+    if (this.slow) dt *= this.finishTime ? 0.31 : 0.52;
+    if (this.styleTime <= 0) this.style = max(0, this.style - dt * 4);
+    if (this.shocks.length) {
+      for (const effect of this.shocks) effect.life -= dt;
+      this.shocks = this.shocks.filter((v) => v.life > 0);
     }
     this.contact.life = max(0, this.contact.life - dt);
     this.time += dt;
@@ -1001,6 +1387,11 @@ export class Chapter {
     if (this.sparks.length) this.sparks = this.sparks.filter((p) => p.life > 0);
     for (const k of [
       "liftBuffer",
+      "skillQueue",
+      "dashQueue",
+      "styleTime",
+      "dodge",
+      "furyTime",
       "counter",
       "shake",
       "inv",
@@ -1093,6 +1484,18 @@ export class Chapter {
         ) {
           g.punch = -1;
           this.jumpBuffer = 0.1;
+        } else if (
+          g.connected &&
+          g.punch * 60 >=
+            bank[g.hero][g.action][0] + bank[g.hero][g.action][1] &&
+          (this.dashQueue ||
+            this.liftBuffer ||
+            this.skillQueue ||
+            (this.buffer > 0 &&
+              ["jab", "cross", "air", "linkSky"].includes(g.action) &&
+              g.punch > 0.205))
+        ) {
+          g.punch = -1;
         } else if (g.punch * 60 >= bank[g.hero][g.action][2].length - 1)
           g.punch = -1;
       }
@@ -1100,7 +1503,19 @@ export class Chapter {
         this.rage <= 0 && this.lock <= 0 && g.punch < 0 && this.dash <= 0;
       g.guard = input.guard && free;
       this.guardTime = g.guard ? this.guardTime + dt : 0;
-      if (input.dash && free && this.dashCD <= 0) {
+      if (this.dashQueue && free && this.dashCD <= 0) {
+        this.dashQueue = 0;
+        if (
+          this.foes.some(
+            (e) =>
+              e.hp > 0 && abs(e.x - g.x) < 7 && e.mode === "wind" && e.t < 0.29,
+          )
+        ) {
+          this.dodge = 0.92;
+          this.slow = 0.38;
+          this.rank("evade", 29, "Perfect dodge");
+          this.say("Perfect dodge  ·  Strike now", 0.85);
+        }
         this.dash = 0.22;
         this.dashCD = 0.78;
         this.inv = 0.28;
@@ -1130,39 +1545,87 @@ export class Chapter {
           this.burst(g.x, g.y + 1.8, this.z, blue, 65, 19);
           for (const e of this.foes)
             if (abs(g.x - e.x) < 12 && e.hp > 0) {
+              if (e.kind === "Regent") {
+                e.hp -= 94;
+                if (e.hp > 0) {
+                  e.mode = "stun";
+                  e.t = 0.95;
+                  e.flash = 0.19;
+                  continue;
+                }
+              }
+              this.rank("heart", 31, "Heartstorm");
               e.hp = 0;
               e.mode = "dead";
               e.t = 0.76;
               e.vx = sign(e.x - g.x) * 13;
               e.vy = 10;
+              if (e.kind === "Regent") this.endRegent(e);
             }
           if (this.boss && abs(g.x - this.bossX) < 14 && g.y + 2 >= this.anchor)
             this.bossHit(25);
         } else if (
-          (input.skill && this.skillCD <= 0) ||
+          (this.skillQueue && this.skillCD <= 0) ||
           this.buffer > 0 ||
           this.liftBuffer > 0
         ) {
           const enemy = this.foes
-            .filter((e) => e.hp > 0 && abs(g.x - e.x) < 5.6)
+            .filter(
+              (e) =>
+                e.hp > 0 &&
+                e.mode !== "hide" &&
+                abs(g.x - e.x) < 5.6 &&
+                abs(e.z - this.z) < 3.4,
+            )
             .sort((a, b) => abs(a.x - g.x) - abs(b.x - g.x))[0];
-          if ((!input.x || this.boss) && (enemy || this.boss))
+          if ((!input.x || this.boss || this.showdown) && (enemy || this.boss))
             g.face = g.dir = sign((enemy?.x ?? this.bossX) - g.x) || 1;
           if (enemy && abs(enemy.z - this.z) < 3.4)
             this.z += (enemy.z - this.z) * 0.49;
           this.combo = this.chain && !this.counter ? (this.combo + 1) % 3 : 0;
           this.chain = 0.79;
-          this.strike(
-            input.skill && this.skillCD <= 0
-              ? "surge"
-              : this.liftBuffer > 0
-                ? "upper"
-                : !g.ground
-                  ? g.vy < 0
-                    ? "meteor"
-                    : "air"
-                  : ["jab", "cross", "finish"][this.combo],
-          );
+          const link = this.hits > 0 && this.hitCD > 1.28;
+          let action = ["jab", "cross", "finish"][this.combo];
+          if (this.counter) action = "jab";
+          else if (this.dodge) {
+            action = "linkRush";
+            this.dodge = 0;
+          } else if (this.skillQueue && this.skillCD <= 0) {
+            if (this.memory)
+              action =
+                link && enemy && enemy.kind !== "Regent"
+                  ? "linkFloor"
+                  : "quake";
+            else if (link) {
+              action = "linkPulse";
+              // Blink only to a supported landing, never across a chasm.
+              const target = this.foes
+                .filter(
+                  (e) =>
+                    e.hp > 0 &&
+                    e.mode !== "hide" &&
+                    (e.x - g.x) * g.dir > 3 &&
+                    abs(e.x - g.x) < 9,
+                )
+                .sort((a, b) => abs(g.x - b.x) - abs(g.x - a.x))[0];
+              if (
+                target &&
+                this.floor(target.x - g.dir * 2, target.z, g.y + 0.3) &&
+                this.floor((g.x + target.x) / 2, this.z, g.y + 0.3)
+              ) {
+                this.shock(g.x, g.y + 1, this.z, "chain");
+                g.x = target.x - g.dir * 2;
+                this.z = target.z;
+                this.inv = 0.24;
+              }
+            } else action = "surge";
+          } else if (this.liftBuffer) action = g.ground ? "upper" : "linkSky";
+          else if (!g.ground)
+            action = g.vy < 0 ? "meteor" : this.combo === 2 ? "airEnd" : "air";
+          else if (this.combo === 2 && this.memory) action = "smash";
+          else if (this.combo === 1 && abs(input.x) > 0.75)
+            action = this.memory ? "linkRush" : "heel";
+          this.strike(action);
         }
       }
       this.buffer -= dt;
@@ -1176,7 +1639,16 @@ export class Chapter {
           ((this.dash
             ? g.dir * 23
             : g.punch >= 0
-              ? g.dir * (g.action === "surge" ? 12 : g.punch < 0.14 ? 5 : 1)
+              ? g.dir *
+                (g.action === "linkRush"
+                  ? 14
+                  : g.action === "surge"
+                    ? 12
+                    : this.finishTime
+                      ? 0
+                      : g.punch < 0.14
+                        ? 5
+                        : 1)
               : input.x * speed) -
             g.vx) *
           (1 - Math.exp(-dt * 22));
@@ -1198,6 +1670,33 @@ export class Chapter {
         -3,
         this.boss ? this.bossX - 3 : this.end + 1,
       );
+      if (this.showdown) {
+        const e = this.regent!;
+        g.x = clamp(g.x, e.home - 15, e.home + 7);
+        e.x = clamp(e.x, e.home - 9, e.home + 5);
+      }
+      if (
+        this.memory &&
+        g.action === "linkFloor" &&
+        g.punch >= 0 &&
+        g.punch < 0.14
+      ) {
+        const grab = this.foes.find(
+          (e) =>
+            e.kind !== "Regent" &&
+            e.hp > 0 &&
+            abs(e.x - g.x) < 4 &&
+            abs(e.z - this.z) < 2.2,
+        );
+        if (grab) {
+          grab.x = g.x + g.dir * 2;
+          grab.vx = 0;
+          grab.vy = 0;
+          grab.y = g.y + 1.26 * sin((PI * g.punch) / 0.145);
+          grab.mode = "stun";
+          grab.t = 0.32;
+        }
+      }
       g.vy -= 31 * dt;
       g.y += g.vy * dt;
       g.walk += abs(g.vx) * dt * 1.97;
@@ -1222,11 +1721,16 @@ export class Chapter {
         g.vy = 0;
         g.jumps = 0;
         g.ground = true;
-        if (f.type === "!" && f.drop < 0) {
+        if (this.part !== 0 && f.type === "!" && f.drop < 0) {
           f.drop = 0;
           this.sound("lava");
         }
-        if (!this.boss && f.type === "." && f.x > this.checkpoint + 42) {
+        if (
+          !this.boss &&
+          f.type === "." &&
+          !this.showdown &&
+          f.x > this.checkpoint + 42
+        ) {
           this.mark(f.x);
         }
       } else g.ground = false;
@@ -1244,6 +1748,9 @@ export class Chapter {
         this.sound("lava");
         return;
       }
+      if (this.part === 0 && g.x > 67 && g.x < 93)
+        for (const b of this.map)
+          if (b.type === "!" && g.x > b.x + 1 && b.drop < 0) b.drop = 0;
       this.ai(dt);
       this.connect();
     }
@@ -1263,7 +1770,7 @@ export class Chapter {
         this.echoPulse = 1.15;
         this.burst(e.x, e.y, e.z, blue, 25);
       }
-    if (!this.boss && g.x >= this.end) {
+    if (!this.boss && !this.showdown && g.x >= this.end) {
       delete this.save.checkpoint;
       this.save.part++;
       this.persist();

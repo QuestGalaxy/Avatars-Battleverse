@@ -1,6 +1,4 @@
 import { bank } from "../baked";
-import clips from "./clips.json";
-for (const [i, clip] of clips.entries()) Object.assign(bank[i], clip);
 import * as pc from "playcanvas";
 import { app, cam, load, light, skyLight, shadow, resize } from "../render";
 import { rig } from "../pose";
@@ -28,6 +26,9 @@ void main(){
 }`;
 const frag = `
 varying vec3 w,n,c;
+uniform vec3 strikePoint;
+uniform vec3 spill;
+uniform float thunder;
 uniform vec3 mist;uniform vec3 sun;uniform vec3 heroPos;
 uniform float clock;
 float hash(vec2 v){vec3 p=fract(v.xyx*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
@@ -61,6 +62,13 @@ void main(){
  if(c.r>.8&&c.g<.75&&c.g>.4)col+=vec3(.32,.14,.04)*(.35+.65*l);
  col=mix(col,mist,smoothstep(4.,32.,-w.z)*.95);
  col*=.45+.55*smoothstep(-4.,-.1,w.y-heroPos.y+2.);
+ vec3 toLight=w-strikePoint;
+ float hit=1./(1.+.68*dot(toLight,toLight));
+ col+=spill*hit*(.6+max(0.,dot(N,-normalize(toLight+vec3(.001)))));
+ col+=thunder*vec3(.35,.57,.82)*(.25+.75*max(0.,N.y));
+ float wet=smoothstep(.49,.73,mottling)*sheen;
+ col+=vec3(.12,.23,.29)*wet*(1.+thunder);
+ col+=wet*spill*1.4/(1.+toLight.x*toLight.x+.26*toLight.z*toLight.z);
  gl_FragColor=vec4(col,1.);
 }`;
 const sky = document.getElementById("sky")!;
@@ -379,17 +387,47 @@ export async function stage(j: Chapter) {
         d = 12.2;
       }
     }
-    if (j.freeze > 0 && !still) d -= 1.3;
+    const regent = j.regent;
+    if (regent && (j.showdown || j.finishTime)) {
+      const intro = f === "gate",
+        end = j.finishTime > 0;
+      fx = intro
+        ? regent.x - 1
+        : end
+          ? x + g.dir * 1.07
+          : x + clamp((regent.x - x) * 0.5, -4, 4);
+      fy = regent.base + (intro ? 4.7 : end ? 2.35 : 3.65);
+      d = intro
+        ? 21 - 5 * smooth(age / 2)
+        : end
+          ? 12 + 6 * (1 - smooth(j.finishTime))
+          : 20 + abs(x - regent.x) * 0.39;
+      yaw = still
+        ? 0
+        : intro
+          ? sin(age * 1.7) * 4
+          : end
+            ? g.dir * 3.2 * sin(j.finishTime * 2)
+            : 1.2;
+      pitch = intro ? -1.3 : end ? 1.8 : 3.8;
+    }
+    if (j.freeze > 0 && !still) d -= j.contact.strong ? 1.65 : 0.55;
+    if (!still && !f && j.contact.life) {
+      fx += g.dir * j.contact.life * (j.contact.strong ? 3.2 : 1.5);
+      fy += j.contact.life * (g.action === "upper" ? 4 : -0.8);
+    }
+    if (still && f) {
+      yaw = 0;
+      d = f === "wake" ? 16 : 24;
+    }
+
     if (!still && !j.flying && !j.boss && !f && j.caught) d -= 1.12;
     const a =
       first || abs(fx - cx) > 55 ? 1 : 1 - Math.exp(-dt * (f ? 5.4 : 8.4));
     cx += (fx - cx) * a;
     cy += (fy - cy) * a;
     dist += (d - dist) * a;
-    if (still && f) {
-      yaw = 0;
-      d = f === "wake" ? 16 : 24;
-    }
+
     const shake = still ? 0 : j.shake;
     cam.setPosition(
       cx + yaw + shake * sin(173 * t),
@@ -398,11 +436,26 @@ export async function stage(j: Chapter) {
     );
     cam.lookAt(cx, cy, bend(cx));
     mat.setParameter("route", j.part < 4 ? 3.6 : 0);
-    light(1.12 + (j.rage || j.echoPulse) * 0.66);
+    const pulse = still ? 0 : j.contact.life * (j.contact.strong ? 5 : 2);
+    const storm =
+      still || j.part >= 4
+        ? 0
+        : Math.pow(max(0, cos((t - 5.4) * 0.77)), 74) * 0.49;
+    light(1.08 + storm + pulse * 0.23 + min(1, j.rage || j.echoPulse) * 0.66);
+    const hit = j.contact;
+    mat.setParameter("thunder", storm);
+    mat.setParameter("strikePoint", [hit.x, hit.y, hit.z + bend(hit.x)]);
+    mat.setParameter(
+      "spill",
+      j.memory
+        ? [pulse, 0.09 * pulse, 0.29 * pulse]
+        : [0.12 * pulse, 0.68 * pulse, pulse],
+    );
+
     mat.setParameter("mist", colors[j.region]);
     mat.setParameter("sun", rays[j.region]);
     mat.setParameter("clock", still ? 0 : t);
-    mat.setParameter("heroPos", [x, y + 1, z]);
+    mat.setParameter("heroPos", [x, y + 1, z + bend(x)]);
     sky.style.backgroundPosition =
       50 - 38 * cos(cx * 0.008) + "% " + (54 + cy * 0.65) + "%";
     ctx.setTransform(veil.width / W, 0, 0, veil.height / H, 0, 0);
@@ -410,6 +463,53 @@ export async function stage(j: Chapter) {
     ctx.globalCompositeOperation = "lighter";
     const u = (H / dist) * 1.6;
     for (const k of pools.keys()) used[k] = 0;
+    if (regent && abs(cx - regent.home) < 36) {
+      obj("LastGate", regent.home, regent.base, -9);
+      for (const k of [-1, 1])
+        obj("Silk", regent.home + k * 6.8, regent.base + 10, -7, 1.3);
+    }
+    for (const m of j.markers)
+      if (!m.broken && abs(m.x - cx) < 24)
+        obj("Reliquary", m.x, m.y, -3.35, 0.84);
+    for (const orb of j.bolts) {
+      obj("Sigil", orb.x, orb.y, orb.z, 0.84, 0, t * 240);
+      const [sx, sy] = xy(orb.x, orb.y, orb.z);
+      halo(sx, sy, u * 1.64, "#b36aff");
+      arc(sx, sy, sx - u * 1.7 * Math.sign(orb.vx), sy, "#f4b9ff", 2, 0.11 * u);
+    }
+    for (const q of j.shocks) {
+      const k = 1 - q.life / 0.74;
+      const [sx, sy] = xy(q.x, q.y, q.z);
+      if (q.type === "ground" || q.type === "stone") {
+        obj("Rift", q.x, q.y + 0.092, q.z, min(1, k * 8, q.life * 5));
+        if (!still)
+          for (let i = 0; i < 10; i++) {
+            const a = i * 2.4,
+              r = k * (2 + (i % 4));
+            obj(
+              "Chip",
+              q.x + cos(a) * r,
+              q.y + max(0, k * (1 - k) * (6 + (i % 6))),
+              q.z + sin(a) * r * 0.61,
+              ((i % 3) + 1) * q.life * 0.32,
+              i * 52,
+              k * 301,
+              i * 68,
+            );
+          }
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.scale(1, 0.24);
+        ctx.globalAlpha = (1 - k) ** 2;
+        circle(0, 0, (0.44 + 4.5 * k) * u, gold, 3);
+        ctx.restore();
+      }
+      if (q.type === "chain" && k < 0.62 && !still) {
+        const [ox, oy] = xy(x, y + 1.44, z);
+        arc(ox, oy, sx, sy, blue, 3 * (1 - k), u * 0.27);
+        halo(sx, sy, 2 * u, blue, 1 - k);
+      }
+    }
     for (const b of j.map) {
       if (abs(b.x - cx) > 38 || b.drop > 2.5) continue;
       const X = b.x,
@@ -542,10 +642,64 @@ export async function stage(j: Chapter) {
         b = e.y,
         c = e.z,
         dir = e.dir,
-        tilt = e.hp <= 0 ? (e.t - 0.65) * 230 : e.flash * 138 * dir;
+        tilt =
+          e.hp <= 0
+            ? (e.t - 0.65) * 230
+            : e.flash * (136 + 55 * (e.wound ?? 0)) * dir;
       if (e.mode === "hide") continue;
       shade(a, e.base, c, 3);
-      if (["Hound", "Kite", "Lynx", "Scarab"].includes(e.kind)) {
+      if (e.kind === "Regent") {
+        const bob = 0.12 * sin(t * 3) - wind * 0.38;
+        const lift = e.hp <= 0 ? -min(2, (1.42 - e.t) * 2) : 0;
+        const root = b + lift + bob;
+        monster(a, root, c, 1.58, false, wind, smash, tilt * 0.48, dir);
+        obj("Regalia", a, root + 3.29, c, 1.58, dir * 24, tilt * 0.4);
+        obj(
+          "SunDial",
+          a,
+          root + 5.35,
+          c - 0.94,
+          1.12,
+          0,
+          still ? 0 : sin(t * 1.8) * 12 + wind * 29,
+        );
+        const [rx, ry] = xy(a, root + 3.28, c + 1.8);
+        halo(
+          rx,
+          ry,
+          u * (1.82 + wind),
+          e.hp < e.max * 0.5 ? pink : gold,
+          0.42 + wind * 0.4,
+        );
+      } else if (e.kind === "Oracle" || e.kind === "Phantom") {
+        const phantom = e.kind === "Phantom";
+        obj("Oracle", a, b + 1.38, c, 1, dir * 28, tilt - 12 * wind);
+        for (const k of [-1, 1]) {
+          obj(
+            "Sigil",
+            a + 1.1 * k,
+            b + 1.37 + wind + 0.21 * sin(t * 4 + k),
+            c + 0.34,
+            0.73,
+            0,
+            k * t * 96,
+          );
+          if (phantom && wind && k === 1) {
+            const mirage = a + dir * 5;
+            obj(
+              "Oracle",
+              mirage,
+              b + 1.4,
+              c - 1,
+              0.88,
+              -dir * 26,
+              6 * sin(t * 6),
+            );
+            const [mx, my] = xy(mirage, b + 2, c);
+            halo(mx, my, u * 2.4, "#9779ff", 0.68);
+          }
+        }
+      } else if (["Hound", "Kite", "Lynx", "Scarab"].includes(e.kind)) {
         const bird = e.kind === "Kite",
           beetle = e.kind === "Scarab",
           cat = e.kind === "Lynx";
@@ -625,14 +779,32 @@ export async function stage(j: Chapter) {
       } else if (e.kind === "Wisp")
         obj("Wisp", a, b + 1.24, c, 0.9, dir * 26, t * 48);
       else monster(a, b, c, 0.96, false, wind, smash, tilt, dir);
-      const [X, Y] = xy(a, b + (e.kind === "Guard" ? 5.1 : 3.1), c);
-      if (e.hp > 0 && (wind || e.hp < e.max)) {
+      const [X, Y] = xy(
+        a,
+        b + (e.kind === "Regent" ? 8.4 : e.kind === "Guard" ? 5.1 : 3.48),
+        c,
+      );
+      if (e.kind !== "Regent" && e.hp > 0 && (wind || e.hp < e.max)) {
         ctx.globalCompositeOperation = "source-over";
         ctx.fillStyle = "#160e23";
         ctx.fillRect(X - u, Y, 2 * u, 4);
         ctx.fillStyle = pink;
         ctx.fillRect(X - u, Y, (2 * u * e.hp) / e.max, 3);
         ctx.globalCompositeOperation = "lighter";
+      }
+      if (wind && (e.kind === "Regent" || e.kind === "Oracle")) {
+        const [mx, my] = xy(e.aim ?? a, e.base + 0.14, e.lane ?? 0);
+        const r = e.kind === "Oracle" ? 1.24 : (e.cast ?? 0) % 2 ? 4.2 : 2.2;
+        ctx.save();
+        ctx.translate(mx, my);
+        ctx.scale(1, 0.27);
+        ctx.fillStyle = "#f12f6444";
+        ctx.beginPath();
+        ctx.arc(0, 0, r * u, 0, 2 * PI);
+        ctx.fill();
+        circle(0, 0, r * u, pink, 4);
+        circle(0, 0, (1 - wind) * r * u, gold, 3);
+        ctx.restore();
       }
       if (wind) {
         circle(X, Y - u * 0.52, u * (0.63 - 0.31 * wind), pink, 2.5);
@@ -786,6 +958,34 @@ export async function stage(j: Chapter) {
         g.phase = ((j.age % 6) - 4.8) / 1.2;
       }
     }
+    if (f === "gate" || (j.finishTime && g.punch < 0)) {
+      g.preview = f === "gate" ? "duelCall" : "celebrate";
+      g.phase = f === "gate" ? clamp(age / 2.25) : 1 - j.finishTime / 1.68;
+    } else if (!f && !j.flying && g.punch < 0 && !j.rage) {
+      if (g.hurt) {
+        g.preview = g.vy > 0 ? "shockHigh" : "shockBody";
+        g.phase = 1 - g.hurt / 0.32;
+      } else if (j.dash) {
+        g.preview = j.memory ? "airBreak" : "slipBack";
+        g.phase = 1 - j.dash / 0.22;
+      } else if (!g.ground && !j.land && !g.guard) {
+        g.preview =
+          g.vy > 4
+            ? g.jumps === 2
+              ? "doubleRise"
+              : "toeOff"
+            : g.vy < -4
+              ? "diveFast"
+              : "apex";
+        g.phase = clamp(
+          g.vy > 4
+            ? (15 - g.vy) / 11
+            : g.vy < -4
+              ? (-g.vy - 4) / 12
+              : (4 - g.vy) / 8,
+        );
+      }
+    }
     pose(g);
     const drop = f === "wake" ? 13 * (1 - smooth(age / 1.14)) : 0;
     const vy = drop + (f === "heart" ? 6 * sin(PI * clamp((age - 1) / 4)) : 0);
@@ -843,6 +1043,32 @@ export async function stage(j: Chapter) {
       halo(tx, ty, 5 * u, gold, 0.51);
     }
     const [px, py] = xy(vx, y + vy + 1.71, z + 0.91);
+    if (j.furyTime || j.dodge || j.finishTime) {
+      const accent = j.furyTime ? pink : blue;
+      halo(px, py, 3.3 * u, accent, 0.24);
+      if (!still)
+        for (let i = 0; i < 8; i++) {
+          const a = t * 3 + (i * PI) / 4;
+          circle(
+            px,
+            py,
+            u * (2.04 + 0.23 * sin(a * 3)),
+            accent,
+            u * 0.032,
+            a,
+            a + 0.29,
+          );
+        }
+    }
+    if (j.finishTime && !still) {
+      const edge = H * 0.067 * min(1, j.finishTime * 4);
+      ctx.save();
+      ctx.globalCompositeOperation = "source-over";
+      ctx.fillStyle = "#060718";
+      ctx.fillRect(0, 0, W, edge);
+      ctx.fillRect(0, H - edge, W, edge);
+      ctx.restore();
+    }
     if (j.flying && j.rage > 0.1) {
       arc(px, py, W, py - u, blue, 4, u * 0.29);
     }
@@ -1012,6 +1238,34 @@ export async function stage(j: Chapter) {
       if (p.life / p.max > 0.69) halo(X, Y, u * 0.65, p.color, 0.5);
     }
     ctx.globalAlpha = 1;
+    if (!still && j.part < 4) {
+      if (storm > 0.08) halo(W * 0.66, 0, W * 0.78, "#74d9ff", storm * 0.38);
+      for (let i = 0; i < 4; i++) {
+        const ox = W * ((i * 0.37 + 0.12 - cx * 0.004 + 12) % 1);
+        const gradient = ctx.createLinearGradient(ox, 0, ox, H * 0.77);
+        gradient.addColorStop(0, "#a3ddff16");
+        gradient.addColorStop(1, "#76efff00");
+        ctx.fillStyle = gradient;
+        ctx.beginPath();
+        ctx.moveTo(ox, 0);
+        ctx.lineTo(ox + u * 1.1, 0);
+        ctx.lineTo(ox - u * 2, H * 0.78);
+        ctx.lineTo(ox - u * 5, H * 0.78);
+        ctx.fill();
+      }
+      for (let i = 0; i < 17; i++) {
+        const ax = W * ((i * 0.274 + t * 0.013 - cx * 0.016 + 16) % 1),
+          ay = H * (0.81 + 0.16 * sin(t * 0.66 + i * 2.41));
+        ctx.save();
+        ctx.translate(ax, ay);
+        ctx.rotate(i + t * 2);
+        ctx.fillStyle = i % 2 ? "#ffbf666a" : "#ff874994";
+        ctx.beginPath();
+        ctx.ellipse(0, 0, u * 0.14, u * 0.052, 0, 0, 2 * PI);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
     if (!still) {
       if (j.region !== 0)
         for (let i = 0; i < 14; i++) {

@@ -60,7 +60,7 @@
         <i id="dots"></i><b class="gauge" hidden></b>
       </section>
       <button id="pause" aria-label="Pause">
-        <span>00:00</span><b>Ⅱ</b>
+        <span>00:00</span><b>Ⅱ</b><small id="arcRound" hidden></small>
       </button>
       <section class="panel right">
         <img src="/drone.webp" alt="" />
@@ -182,21 +182,22 @@
         </div>
         <div id="menu">
           <img class="brand" src="/logo.webp" alt="Avatars Battleverse" />
-          <button id="brawl" class="primary"><svg><use href="#triangle"/></svg>BATTLE</button>
+          <button id="arcade" class="primary"><svg><use href="#triangle"/></svg>ARCADE <small></small></button>
+          <button id="brawl"><svg viewBox="0 0 40 32" aria-hidden="true"><circle cx="15" cy="9" r="7"/><path d="M1 30q0-13 14-13t14 13M24 4a6 6 0 1 1 0 10M27 17q12 0 12 13h-7q0-9-5-13"/></svg>Multiplayer</button>
           <button id="story">STORY</button>
           <div class="links">
             <button id="battle">Duel</button>
             <button id="heroes">Heroes</button>
             <button id="stage">Arena</button>
           </div>
-          <button id="arcade">★ ARCADE</button>
+
         </div>
       </div>
       <div id="selectHero" hidden>
         <button id="back" aria-label="Back">
           <svg><use href="#go" /></svg>
         </button>
-        <h1>CHOOSE HERO</h1>
+        <h1>SELECT FIGHTER</h1>
         <button id="skin">Skin</button>
         <button id="prev" aria-label="Previous hero">
           <svg><use href="#go" /></svg>
@@ -205,10 +206,11 @@
           <svg><use href="#go" /></svg>
         </button>
         <div class="choice">
-          <div class="heroTitle" aria-live="polite">
+          <div id="pickMode"></div><div class="heroTitle" aria-live="polite">
             <span>VOLT</span><svg><use href="#bolt" /></svg>
           </div>
           <div id="className"></div>
+          <div id="attributes" hidden></div>
           <div class="powers">
             <button aria-label="Punch"><svg viewBox="0 0 80 80"></svg></button>
             <button id="showUltimate" aria-label="Try Ultimate">
@@ -221,7 +223,7 @@
           </div>
           <div id="roster" role="group" aria-label="Heroes"></div>
           <div id="readyRow"><button id="learn">Combo<br>School</button><button id="ready" class="primary">
-            READY <svg><use href="#go" /></svg>
+            <span>READY</span> <svg><use href="#go" /></svg>
           </button></div>
         </div>
       </div>
@@ -235,10 +237,9 @@
       ><small id="track"></small>
     </button>
     <dialog id="tour" aria-labelledby="cup">
-      <h2 id="cup">ARCADE</h2>
+      <header><div><small id="cupPlayer"></small><h2 id="cup">Arcade ladder</h2></div><div id="roundMark"></div></header>
       <div id="path"></div>
-      <p id="prize"></p>
-      <button id="advance"></button><button id="exitCup">Back</button>
+      <footer><button id="exitCup">‹ Fighters</button><p id="prize"></p><button id="advance" autofocus></button></footer>
     </dialog>
     <div id="versus" hidden></div>
 <div id="duelTip" class="startTip"></div><div id="battleTip" class="startTip"></div>
@@ -280,7 +281,7 @@
 <dialog id="scout" aria-labelledby="scoutTitle"><header><strong id="scoutTitle"></strong><button id="scoutClose">Done</button></header><canvas width="1000" height="400" id="routeView"></canvas><p id="scoutHint"></p></dialog>
 <dialog id="career"></dialog>
     <dialog id="match" aria-labelledby="matchTitle">
-      <div id="previewHero" hidden></div><header><button id="matchBack" aria-label="Back">‹</button><h2 id="matchTitle">BATTLE</h2><button id="couch" title="2–4 local players with gamepads" type="button">Couch</button><button id="wire" type="button">Online</button><button id="collection" type="button">★ Mastery</button><span id="matchSize"></span></header>
+      <div id="previewHero" hidden></div><header><button id="matchBack" aria-label="Back">‹</button><h2 id="matchTitle">MULTIPLAYER</h2><button id="couch" title="2–4 local players with gamepads" type="button">Couch</button><button id="wire" type="button">Online</button><button id="collection" type="button">★ Mastery</button><span id="matchSize"></span></header>
       <section id="multiplayer" hidden>
   <h3>ONLINE BATTLE</h3><p>Playing as <b id="onlineHero"></b>. Switch to Local to change hero. Invite friends or compete in Ranked 1v1.</p>
   <button id="hostRoom">Create room</button><button id="ranked">Ranked 1v1</button>

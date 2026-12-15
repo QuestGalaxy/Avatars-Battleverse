@@ -38,6 +38,8 @@ import "./lab.css";
 import * as story from "./story";
 import "./brawl.css";
 import "./station.css";
+import "@fontsource/barlow-condensed/latin-700.css";
+import "./championship.css";
 import {
   setupGuide,
   guideFrame,
@@ -271,7 +273,14 @@ function dress() {
       ? "Glacial • Change"
       : "Classic • Change"
     : "★ Arcade skin";
-  $("#arcade").textContent = "★ ARCADE   " + (run.round + 1) + "/5";
+  $("#arcade small").textContent = "Fight " + (run.round + 1) + " / 5";
+  $("#pickMode").textContent = selectCup
+    ? "Arcade   /   Fight 0" + (run.round + 1) + " of 05"
+    : "Duel   /   Fighter select";
+  $("#ready span").textContent = selectCup ? "View ladder" : "Fight";
+  $(".profile small").textContent = run.unlocked
+    ? "Arcade champion"
+    : "Arcade  ·  " + (run.round + 1) + " / 5";
 }
 $("#skin").onclick = () => {
   if (!run.unlocked) {
@@ -282,30 +291,54 @@ $("#skin").onclick = () => {
   run.save();
   dress();
 };
-$("#arcade").onclick = () => {
-  $("#cup").textContent = names[choice].toUpperCase() + " • ARCADE";
-  $("#path").innerHTML = bracket(choice)
-    .map(
-      (id, i) =>
-        '<div aria-current="' +
-        (i === run.round) +
-        '"><img alt="" src="/' +
-        names[id] +
-        '-face.webp">' +
-        (i === 4 ? "OMEGA" : names[id].toUpperCase()) +
-        "<span>" +
-        "★".repeat(run.best[i]) +
-        "☆".repeat(3 - run.best[i]) +
-        "</span></div>",
-    )
+let selectCup = false;
+function fighterSelect(cup: boolean, hero = selected) {
+  selectCup = cup;
+  void choose(hero, "selectHero");
+}
+$("#arcade").onclick = () => fighterSelect(true);
+function showLadder() {
+  if (page !== "selectHero" || lobby.getAttribute("aria-busy") === "true")
+    return;
+  const rivals = bracket(choice);
+  $("#cupPlayer").textContent = names[choice] + "   /   " + types[choice];
+  $("#roundMark").textContent =
+    run.round === 4 ? "Final boss" : "Fight 0" + (run.round + 1) + "  /  05";
+  tour.style.setProperty(
+    "--venue",
+    "url(/" + worlds[route[run.round]] + ".webp)",
+  );
+  $("#path").innerHTML = rivals
+    .map((id, i) => {
+      const boss = i === 4;
+      const status =
+        i === run.round
+          ? "Up next"
+          : i < run.round
+            ? "Cleared"
+            : boss
+              ? "Final boss"
+              : "Rival";
+      return `<div aria-current="${i === run.round}" class="${i < run.round ? "cleared" : ""}" style="--tone:${boss ? "#ff5144" : colors[id]};--map:url(/${worlds[route[i]]}.webp)">
+       <small>0${i + 1}　/　${status}</small>
+       <img alt="" src="/${names[id]}-face.webp">
+       <b>${boss ? "Omega" : names[id]}</b><em>${stages[route[i]]}</em>
+       <span>${"★".repeat(run.best[i]) + "☆".repeat(3 - run.best[i])}</span>
+    </div>`;
+    })
     .join("");
-  $("#prize").textContent = run.unlocked
-    ? "Glacial skin unlocked • " + run.best.reduce((a, b) => a + b, 0) + "/15 ★"
-    : "Beat 5 rivals to unlock the Glacial skin";
+  $("#prize").textContent =
+    (run.unlocked
+      ? "Glacial skin unlocked"
+      : "Win all 5 fights for the Glacial skin") +
+    "   ·   " +
+    run.best.reduce((a, b) => a + b, 0) +
+    "/15 ★";
   $("#advance").textContent =
-    run.round + 1 + "/5 • " + stages[route[run.round]];
+    "Fight " + (run.round === 4 ? "Omega" : names[rivals[run.round]]) + "   ›";
   tour.showModal();
-};
+  $("#advance").focus();
+}
 $("#exitCup").onclick = () => tour.close();
 $("#advance").onclick = () => {
   tour.close();
@@ -485,7 +518,7 @@ function showPage(next: Page) {
     page === "fight" ? names[choice].toUpperCase() : "SETTINGS";
 
   if (page === "home" && document.documentElement.dataset.input !== "touch")
-    $("#brawl").focus({ preventScroll: true });
+    $("#arcade").focus({ preventScroll: true });
   if (page === "selectHero")
     $("#roster button[aria-pressed=true]")?.focus({ preventScroll: true });
 }
@@ -505,7 +538,19 @@ async function choose(i: number, next: Page) {
     dress();
     pose = pick.animate;
     $(".heroTitle span").textContent = name.toUpperCase();
-    $("#className").textContent = types[i] + " · " + styles[i].title;
+    $("#className").textContent = selectCup
+      ? "Ultimate   /   " + styles[i].title
+      : types[i] + " · " + styles[i].title;
+    $(".powers").hidden = selectCup;
+    $("#attributes").hidden = !selectCup;
+    $("#attributes").innerHTML = (["speed", "damage", "reach"] as const)
+      .map((stat) => {
+        const value = styles[i][stat];
+        const fill = (value / Math.max(...styles.map((s) => s[stat]))) * 100;
+        return `<div>${stat}<b>${value}</b><i style="--value:${fill}%"></i></div>`;
+      })
+      .join("");
+
     lobby.style.setProperty("--aura", colors[i]);
     Array.from($("#roster").children).forEach((b, j) =>
       b.setAttribute("aria-pressed", String(i === j)),
@@ -548,7 +593,7 @@ const enemySelect = $<HTMLSelectElement>("#enemy");
 const levels = ["Easy", "Normal", "Hard", "Expert", "Legendary"];
 function setLevel(i: number) {
   level = i;
-  $(".profile small").textContent = "Duel · " + levels[i];
+
   Array.from($("#difficulty").children).forEach((el, j) =>
     el.setAttribute("aria-pressed", String(i === j)),
   );
@@ -577,6 +622,12 @@ function setup() {
 function startRound(foe = -1, cinematic = false) {
   sequence.closeMovie();
   skip();
+  $("#arcRound").hidden = !arcade;
+  $("#arcRound").textContent = arcade
+    ? run.round === 4
+      ? "FINAL BOSS"
+      : "ARCADE   /   0" + (run.round + 1)
+    : "";
   const rank = arcade ? [0, 0, 1, 2, 2][run.round] : level;
   const boss = arcade && run.round === 4;
   const title = boss ? "OMEGA" : names[foe]?.toUpperCase();
@@ -780,7 +831,7 @@ function result() {
       const first = !run.unlocked;
       if (!run.win(stars))
         notify("Progress will only be saved for this session.");
-      $("#again").textContent = run.round ? "NEXT MATCH" : "BACK TO TOURNAMENT";
+      $("#again").textContent = run.round ? "NEXT MATCH" : "VIEW LADDER";
       if (!run.round)
         $("#ending").textContent = first ? "GLACIAL SKIN UNLOCKED" : "CHAMPION";
     }
@@ -826,11 +877,8 @@ $("#again").onclick = () => {
   if (duel) {
     clear();
     if (arcade && duel.winner === 1) {
-      if (run.round) void battle(false, true);
-      else
-        void choose(selected, "home").then(() => {
-          if (page === "home") $("#arcade").click();
-        });
+      selectCup = true;
+      void choose(selected, "selectHero").then(showLadder);
     } else startRound(duel.cpu.hero);
   }
 };
@@ -1317,6 +1365,7 @@ form.onsubmit = async (e) => {
     active = s.arena;
     floor = map;
     arcade = false;
+    $("#arcRound").hidden = true;
     liftNodes = [0, 1, 2, 3].map((i) => floor.findByName("Lift" + i));
     while (shade.length < s.count) shade.push(shadow());
     startBrawl(s);
@@ -2237,9 +2286,9 @@ function drawBrawl(q: Brawl, dt: number) {
   }
 }
 
-$("#battle").onclick = $("#ready").onclick = () => void battle();
-$("#heroes").onclick = $("#profile").onclick = () =>
-  void choose(selected, "selectHero");
+$("#battle").onclick = () => void battle();
+$("#ready").onclick = () => (selectCup ? showLadder() : void battle());
+$("#heroes").onclick = $("#profile").onclick = () => fighterSelect(false);
 $("#back").onclick = home;
 $("#toHome").onclick = () => {
   dialog.close();
@@ -2268,7 +2317,7 @@ for (const [i, name] of names.entries()) {
   const b = document.createElement("button");
   b.setAttribute("aria-label", name.toUpperCase());
   b.style.setProperty("--tone", colors[i]);
-  b.innerHTML = '<img src="/' + name + '-face.webp" alt="">';
+  b.innerHTML = `<img src="/${name}-face.webp" alt=""><small>${name}</small>`;
   b.onclick = () => {
     audio.play("swing");
     void choose(i, "selectHero");
@@ -2322,8 +2371,10 @@ function showcase(dt: number) {
   since += dt;
   const homePage = page === "home",
     aspect = innerWidth / innerHeight;
-  const h = homePage ? Math.max(2.72, 5.02 / aspect) : 3.04;
-  const x = 2 * h * aspect * ((homePage ? 0.543 : 0.284) - 0.5);
+  const h = homePage
+    ? Math.max(2.72, 5.02 / aspect)
+    : Math.max(3.04, 5.42 / aspect);
+  const x = 2 * h * aspect * ((homePage ? 0.553 : 0.261) - 0.5);
   const pitch = 8 + 0.65 * Math.sin(clock * 0.64);
   cam.camera!.orthoHeight = h;
   cam.setEulerAngles(-pitch, 0, 0);
@@ -2523,7 +2574,24 @@ addEventListener("keydown", (e) => {
   }
   if (page !== "fight") {
     if (page === "selectHero" && e.code === "Escape") home();
-    if (page === "selectHero" && e.code.startsWith("Arrow")) {
+    if (
+      page === "selectHero" &&
+      selectCup &&
+      e.code === "Enter" &&
+      document.activeElement?.closest("#roster")
+    ) {
+      e.preventDefault();
+      if (!e.repeat) showLadder();
+      return;
+    }
+    if (
+      page === "selectHero" &&
+      (e.code === "ArrowLeft" || e.code === "ArrowRight") &&
+      !e.defaultPrevented &&
+      !e.altKey &&
+      !e.metaKey &&
+      !e.ctrlKey
+    ) {
       e.preventDefault();
       $(e.code === "ArrowLeft" ? "#prev" : "#next").click();
     }
@@ -3083,10 +3151,8 @@ function draw(dt = 0) {
                   ? "COUNTER!"
                   : duel.banner > 0
                     ? duel.event
-                    : duel.elapsed < 1.15
-                      ? arcade
-                        ? "ARCADE " + (run.round + 1) + "/5"
-                        : "DUEL"
+                    : duel.elapsed < 1.15 && !arcade
+                      ? "DUEL"
                       : "";
       $("#callout").classList.toggle(
         "away",

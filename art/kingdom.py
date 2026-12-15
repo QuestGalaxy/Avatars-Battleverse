@@ -379,6 +379,81 @@ for s in [-1,1]:
 box(0,-.47,-.7,11.4,1.25,1.4,stone())
 box(0,.08,-.13,11.5,.23,1.3,'129dcf')
 save('Sluice')
+# The Last Bell. Seven gilded vanes rotate independently of the sentinel's core.
+violet='ad63ff'; enamel='303450'; wine='812244'
+for i in range(7):
+    a=(i-3)*.46
+    def spoke(rad): return (rad*sin(a),rad*cos(a))
+    x,y=spoke(1.43)
+    thorn(x,y,0,.45,1.86-.16*abs(i-3),enamel,-a)
+    thorn(x,y,.29,.17,1.94-.16*abs(i-3),gold,-a)
+    x,y=spoke(1.69)
+    gem(x,y,.51,.19,red)
+ring(0,0,0,1.64,.16,gold,32)
+ring(0,0,.1,1.47,.09,red,32)
+save('SunDial')
+for s in [-1,1]:
+    for k in range(3):
+        egg(s*(.57+.31*k),.62-.11*k,.75,.68,.42,.69,enamel,s*.21)
+        box(s*(.57+.31*k),.63-.11*k,1.4,.19,.72,.12,gold,-s*.39)
+    for k in range(5):
+        thorn(s*(.38+.15*k),-.45-k*.17,.78,.29,1.24-.09*k,wine,pi-s*.25)
+ring(0,0,1.55,.63,.16,gold,12)
+ring(0,0,1.56,.46,.06,red,12)
+gem(0,0,1.61,.37,fire)
+save("Regalia")
+# High collar, hollow mask, suspended pauldrons and a constellation of runes.
+profile(0,0,0,.95,1,.73,[(-1,1.05),(-.5,.77),(.12,.55),(.67,1.1),(.85,.66)],enamel,12)
+for i in range(10):
+    a=tau*i/10
+    thorn(.81*sin(a),-.61,.69*cos(a),.19,.68+.23*cos(a*3),wine,pi)
+    gem(.69*sin(a),-.24,.56*cos(a),.14,violet)
+egg(0,1.03,0,.88,.98,.76,enamel)
+egg(0,1.01,.38,.71,.79,.61,black)
+for s in [-1,1]:
+    thorn(s*.66,1.31,0,.21,.92,gold,-s*.4)
+    egg(s*.29,1,.96,.2,.073,.086,violet,s*.3)
+    box(s*.52,1.39,.73,.93,.13,.19,gold,s*.39)
+gem(0,.22,.91,.25,violet)
+save('Oracle')
+ring(0,0,0,.48,.09,gold,12)
+gem(0,0,.13,.32,violet)
+save('Sigil')
+# Crown-road marker and debris. All pivots rest at the fracture plane.
+for i in range(3):bar(0,.18+i*.3,0,.83-i*.14,.35,stone(),n=8)
+bar(0,1.86,0,.46,2,iron,n=8)
+for y in [1,2.56,2.84]:bar(0,y,0,.54,.14,gold,n=8)
+for i in [-1,1]:thorn(.31*i,2.71,0,.17,1.04,gold,-i*.24)
+gem(0,3.29,0,.32,aqua)
+save('Reliquary')
+egg(0,0,0,.34,.31,.29,stone(),.4,.32,n=6)
+box(0,.13,0,.45,.11,.46,trim,.29)
+save('Chip')
+for i in range(9):
+    a=tau*i/9
+    for k in range(3):
+        d=.35+.61*k
+        start=len(V)
+        box(0,0,0,.83,.023,.11-.024*k,'17172b')
+        for j in range(start,len(V)):
+            x,y,z=V[j];q=a+.18*cos(2*k)
+            V[j]=(d*cos(a)+x*cos(q)-y*sin(q),d*sin(a)+x*sin(q)+y*cos(q),z)
+save('Rift')
+# Multi-layer, wind-swept arch silhouettes above the final gate
+for s in [-1,1]:
+    for j in range(3):
+        x=(6.8+j*1.5)*s
+        y=11-j*1.9
+        bar(x,y/2-2,0,.87,y+4,iron,n=8)
+        for h in [0,y-1,y]:bar(x,h,0,1.09,.28,gold,n=8)
+        thorn(x,y,0,1.1,4.5,trim)
+        gem(x,y+4.6,0,.4,fire)
+        box(x,y*.5,1,.25,y-.6,.18,gold)
+    for k in range(13):
+        a=(k+.5)*pi/26
+        box(s*6.8*cos(a),10+6.8*sin(a),0,1.6,.84,2,stone(),s*a)
+        box(s*6.15*cos(a),10+6.15*sin(a),1.06,.16,.79,.17,gold,s*a)
+save('LastGate')
 base=Path(__file__).resolve().parents[1]
 bpy.context.preferences.filepaths.save_version=0
 bpy.ops.wm.save_as_mainfile(filepath=str(base/'art/kingdom.blend'))

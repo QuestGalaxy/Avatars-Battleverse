@@ -1,3 +1,4 @@
+@import "@fontsource/barlow-condensed/latin-700.css";
 @import "../title.css";
 @import "@fontsource/montserrat/latin-900-italic.css";
 * {
@@ -373,4 +374,141 @@ meter::-webkit-meter-optimum-value {
   box-shadow:
     0 0 0 0.7dvh #50ecff,
     0 0 4dvh #2be5ff;
+}
+
+/* Keep the chapter typography for the story itself. */
+#row button,
+#pause,
+#skip,
+#bars b,
+#chain,
+#place,
+#goal,
+#chapter,
+#campaignLinks a {
+  font:
+    700 3.5dvh/1.15 "Barlow Condensed",
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+#row button,
+#pause,
+#skip,
+#bars {
+  border: 1px solid #cfb7899c;
+  border-radius: 0.4dvh;
+  background: linear-gradient(115deg, #232734ee, #080b13ed);
+}
+#row #play {
+  font-size: 4.7dvh;
+  background: linear-gradient(115deg, #d49a56, #fff0b8 44%, #e0aa5e);
+  border-color: #fff1b5;
+  box-shadow: inset 0 -0.55dvh #81522742;
+  clip-path: polygon(0 0, 100% 0, 100% 84%, 94% 100%, 0 100%);
+}
+#bars img {
+  border-radius: 0;
+  border: 0;
+  border-right: 1px solid #cfb78999;
+}
+#quest {
+  max-width: 42vw;
+  min-width: min(43dvh, 42vw);
+  padding: 1.2dvh 2.2vw;
+  background: linear-gradient(100deg, #070a1180, #080b13e8 18% 82%, #070a1177);
+  border-top: 1px solid #d7b273;
+}
+#place,
+#chapter {
+  font-size: 2.9dvh;
+  letter-spacing: 0.13em;
+}
+#goal {
+  font-size: min(3.6dvh, 2.2vw);
+  margin-top: 0.45dvh;
+}
+#campaignLinks a {
+  font-size: 3.3dvh;
+}
+#campaignLinks a + a {
+  font-size: 3dvh;
+  color: #ffe0a0;
+}
+#buttons #hit {
+  background: linear-gradient(120deg, #e5a456, #fff0b7, #dfa344);
+}
+@media (max-aspect-ratio: 3/2) {
+  #bars {
+    left: 1.6vw;
+    padding-right: 1.3dvh;
+  }
+  #bars img {
+    width: 8.9dvh;
+  }
+  #quest {
+    left: 52%;
+  }
+  #place {
+    font-size: 2.4dvh;
+  }
+}
+#styleRank {
+  position: fixed;
+  top: 15%;
+  right: max(3vw, env(safe-area-inset-right));
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  gap: 0 1.6dvh;
+  padding: 0.5dvh 1.8dvh 1.2dvh;
+  color: #fff;
+  background: linear-gradient(106deg, transparent, #080b18d9 22%, #070918ec);
+  font:
+    700 3.4dvh/1 "Barlow Condensed",
+    sans-serif;
+  text-transform: uppercase;
+  text-align: right;
+  pointer-events: none;
+}
+#styleRank #grade {
+  grid-row: span 2;
+  color: var(--glow);
+  font: italic 900 7.2dvh/0.98 Montserrat;
+  letter-spacing: -0.06em;
+  text-shadow:
+    0 0 1.4dvh #000,
+    0 0.3dvh #63302c;
+}
+#styleRank #chain {
+  position: static;
+  font: inherit;
+  letter-spacing: 0.06em;
+  color: white;
+}
+#styleRank small {
+  font-size: min(2.8dvh, 1.54vw);
+  color: var(--glow);
+  letter-spacing: 0.03em;
+}
+#styleRank i {
+  grid-column: 1/-1;
+  margin-top: 0.72dvh;
+  height: 0.56dvh;
+  background: linear-gradient(
+    90deg,
+    var(--glow) var(--score),
+    #434255 var(--score)
+  );
+}
+@media (prefers-reduced-motion: no-preference) {
+  #styleRank:not([hidden]) {
+    animation: stamp 0.19s ease-out;
+  }
+  @keyframes stamp {
+    from {
+      opacity: 0.25;
+      transform: scale(1.17);
+    }
+  }
 }

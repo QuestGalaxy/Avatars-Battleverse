@@ -48,7 +48,7 @@ function drive(fight) {
           Math.abs(e.y - g.y) < 2.8 &&
           Math.abs(e.z - j.z) < 2.5,
       );
-      if (fight && enemy && !j.chase && g.ground) {
+      if ((fight || j.showdown) && enemy && !j.chase && g.ground) {
         p.hit = true;
         p.x = 0;
       }
@@ -72,11 +72,11 @@ function drive(fight) {
         }
       }
     }
-    const r = j.respawn;
+    const r = j.respawn,
+      before = j.hits;
     j.step(0.01, p);
     if (!r && j.respawn) fails++;
-    if (j.freeze > 0.04 && j.g.connected && j.freeze > 0.044 && j.freeze < 0.05)
-      hits++;
+    hits += Math.max(0, j.hits - before);
     chron = frame;
   }
   console.log(
@@ -180,7 +180,17 @@ assert.deepEqual(
 );
 assert.deepEqual(
   [...new Set(opening.flatMap((j) => j.foes.map((e) => e.kind)))].sort(),
-  ["Guard", "Hound", "Kite", "Lynx", "Scarab", "Wisp"],
+  [
+    "Guard",
+    "Hound",
+    "Kite",
+    "Lynx",
+    "Oracle",
+    "Phantom",
+    "Regent",
+    "Scarab",
+    "Wisp",
+  ],
 );
 const bell = opening[1];
 bell.skip();
@@ -206,4 +216,32 @@ for (const part of [0, 2]) {
 }
 console.log(
   "Opening cast, tower traversal, cinematic bells, aerial chains and ripostes passed.",
+);
+for (const part of [0, 2]) {
+  const j = new Chapter({ ...fresh(), part });
+  j.skip();
+  Object.assign(j.foes[0], { x: 3, hp: 200, kind: "Hound" });
+  for (let frame = 0; frame < 61; frame++)
+    j.step(0.01, { ...blank(), hit: true, skill: frame === 22 });
+  assert.equal(j.g.action, part === 0 ? "linkPulse" : "linkFloor");
+  assert(j.hits >= 2);
+  const score = j.style;
+  j.rank(j.g.action, 20, "Repeat");
+  assert.equal(j.style, score + 3);
+}
+const gate = new Chapter({ ...fresh(), part: 3, checkpoint: 210 });
+assert.equal(gate.g.x, 180);
+gate.g.x = 187;
+gate.step(0.01, blank());
+assert.equal(gate.film, "gate");
+gate.skip();
+let warning = false;
+for (let i = 0; i < 2200 && gate.showdown; i++) {
+  gate.step(0.01, { ...right, hit: i > 210, skill: i % 245 === 211 });
+  warning ||= gate.regent.mode === "wind";
+  assert.equal(gate.part, 3);
+}
+assert(warning && !gate.showdown && gate.finishTime > 0);
+console.log(
+  "Both hero links, style repetition, old save recovery, Regent lock-on and finisher passed.",
 );
