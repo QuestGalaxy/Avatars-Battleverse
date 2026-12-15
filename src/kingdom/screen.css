@@ -57,7 +57,7 @@ button:active,
 #menu {
   background:
     linear-gradient(90deg, #020d21ef, transparent 85%),
-    url(/kingdom0.webp) center/cover;
+    var(--landscape, url(/kingdom0.webp)) center/cover;
   display: flex;
   flex-direction: column;
   align-items: start;
@@ -351,4 +351,26 @@ meter::-webkit-meter-optimum-value {
   .deviceDemo * {
     animation: none !important;
   }
+}
+#campaignLinks {
+  display: flex;
+  gap: 4dvh;
+  align-items: center;
+}
+#campaignLinks a {
+  padding: 1.3dvh 0;
+  font-size: 3dvh;
+}
+#campaignLinks a + a {
+  font-size: 2.6dvh;
+  color: #c0d3e6;
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+#buttons #jump.prompt {
+  border-color: white;
+  background: #107eaf;
+  box-shadow:
+    0 0 0 0.7dvh #50ecff,
+    0 0 4dvh #2be5ff;
 }

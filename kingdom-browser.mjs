@@ -28,14 +28,42 @@ try {
   await page.waitForSelector("#loading", { state: "detached" });
   await page.tap("#enter");
   await page.tap("#story");
-  await page.waitForTimeout(400);
+  await page.waitForSelector("#play:enabled");
+  assert.equal(new URL(page.url()).search, "?kingdom");
+  await shot("chapter");
+  await page.tap('a[href="/?classic"]');
+  await page.waitForSelector("#atlas[open]");
   await shot("map");
   const prior = await page.evaluate(() =>
     localStorage.getItem("battleverse.shattered.v1"),
   );
   await page.tap("#fallen");
+  await page.tap('a[href="/?home"]');
+  await page.tap("#story");
   await page.waitForSelector("#play:enabled");
+  await page.evaluate(() =>
+    localStorage.setItem(
+      "battleverse.kingdom.1",
+      JSON.stringify({ part: 0, checkpoint: 50, beacons: ["0.50"], wins: 0 }),
+    ),
+  );
+  await page.reload();
+  await page.waitForSelector("#play:enabled");
+  assert.match(await page.innerText("#play"), /Continue/);
+  await shot("resume");
   await page.tap("#play");
+  await page.waitForSelector("#pad");
+  assert.equal(await page.locator("#skip").isVisible(), false);
+  await page.tap("#pause");
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.tap("#restart");
+  assert.equal(
+    await page.evaluate(
+      () =>
+        JSON.parse(localStorage.getItem("battleverse.kingdom.1")).checkpoint,
+    ),
+    undefined,
+  );
   await page.tap("#skip");
   await page.waitForSelector("#pad");
   await page.waitForTimeout(380);

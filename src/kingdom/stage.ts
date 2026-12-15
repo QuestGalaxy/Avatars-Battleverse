@@ -11,13 +11,19 @@ const vert = `
 attribute vec3 vertex_position;attribute vec3 vertex_normal;
 attribute vec4 vertex_color;
 uniform mat4 matrix_model;uniform mat4 matrix_viewProjection;
-uniform float clock;
+uniform float clock;uniform float route;uniform float cloth;
 varying vec3 w,n,c;
 void main(){
  c=vertex_color.rgb;
  n=normalize(mat3(matrix_model)*vertex_normal);
  w=(matrix_model*vec4(vertex_position,1.)).xyz;
  if(c.g>c.r*1.3&&c.g>c.b&&vertex_position.y>0.)w.x+=min(.16,vertex_position.y*.038)*sin(2.*clock+w.z+w.x*.84);
+ w.z+=route*sin(w.x*.069);
+ if(cloth>0.){
+   float f=clamp(-vertex_position.y*.16,0.,1.);
+   w.z+=f*(.54+.5*sin(w.y*1.9+clock*4.+w.x));
+   w.x+=f*.32*sin(w.y+clock*3.);
+ }
  gl_Position=matrix_viewProjection*vec4(w,1.);
 }`;
 const frag = `
@@ -42,6 +48,15 @@ void main(){
  col+=vec3(.1,.65,.94)*max(N.y,0.)*.95/(1.+dot(w-heroPos,w-heroPos));
  if(c.r>.97||c.g>.97)col=c*(.74+.51*max(0.,N.y)+.35*fres+.16*sin(clock*4.+w.y))+vec3(.78,.61,.41)*pow(max(N.y,0.),4.);
  col+=vec3(.85,.36,.08)*pow(max(0.,dot(N,normalize(vec3(-.73,.26,-.65)))),4.)*.44;
+ if(abs(c.b-.69)<.005&&abs(c.r-.133)<.005){
+    float streak=noise(vec2(w.x*1.7+w.z*.61,w.z*.3+clock*.22));
+    col=mix(vec3(.036,.085,.29),vec3(.23,.83,1.),streak*streak+.11*sheen);
+    col+=vec3(.1,.37,.55)*pow(max(0.,cos(w.x*2.1+w.z+streak*7.+clock)),16.)*sheen;
+ }
+ if(abs(c.r-.071)<.009&&abs(c.g-.616)<.009){
+   float foam=noise(vec2(w.x*7.,w.y*.52+clock*6.));
+   col=mix(vec3(.02,.33,.53),vec3(.72,.98,1.),foam*foam+.17);
+ }
  if(w.z< -5.)col=mix(col,mist,.18);
  if(c.r>.8&&c.g<.75&&c.g>.4)col+=vec3(.32,.14,.04)*(.35+.65*l);
  col=mix(col,mist,smoothstep(4.,32.,-w.z)*.95);
@@ -97,6 +112,8 @@ export async function stage(j: Chapter) {
   mat.cull = pc.CULLFACE_NONE;
   for (const renderer of kit.findComponents("render") as pc.RenderComponent[])
     for (const mi of renderer.meshInstances) mi.material = mat;
+  const bend = (x: number) => (j.part < 4 ? 3.6 * sin(x * 0.069) : 0);
+  mat.setParameter("cloth", 0);
   const pools = new Map<string, pc.Entity[]>(),
     used: Record<string, number> = {};
   function obj(
@@ -120,10 +137,12 @@ export async function stage(j: Chapter) {
           ? shadow()
           : (kit.findByName(name) as pc.Entity).clone();
       if (!e.parent) app.root.addChild(e);
+      if (name === "Silk")
+        for (const mi of e.render!.meshInstances) mi.setParameter("cloth", 1);
       pool.push(e);
     }
     e.enabled = true;
-    e.setPosition(x, y, z);
+    e.setPosition(x, y, z + (name === "shadow" ? bend(x) : 0));
     e.setEulerAngles(rx, ry, rz);
     e.setLocalScale(size, size, size);
     return e;
@@ -152,7 +171,7 @@ export async function stage(j: Chapter) {
   window.addEventListener("resize", fit);
   const vec = new pc.Vec3();
   function xy(x: number, y: number, z: number) {
-    const v = camera.worldToScreen(vec.set(x, y, z));
+    const v = camera.worldToScreen(vec.set(x, y, z + bend(x)));
     return [v.x, v.y];
   }
   let cx = 0,
@@ -285,6 +304,25 @@ export async function stage(j: Chapter) {
       pitch = 1.3;
       yaw = j.far ? -7 : -2;
     }
+    if (j.part < 4 && !still && !f) {
+      yaw = -1.7 + 3.1 * sin(x * 0.058);
+      pitch += 1.05 * cos(x * 0.09);
+      d += 1.3 * sin(x * 0.066) - 1.4;
+      if (j.foes.some((e) => e.hp > 0 && abs(x - e.x) < 6)) d -= 1;
+      if (j.contact.strong) d -= j.contact.life * 9;
+    }
+    if (j.part === 1 && f === "cross") {
+      fx = 6;
+      fy = 4;
+      pitch = 1.5;
+      d = 20;
+    }
+    if (j.part === 2 && f === "cross") {
+      fx = x + 0.7;
+      fy = 2;
+      d = 10 + 7 * smooth(age / 2);
+      pitch = 1 + 3 * smooth(age / 2);
+    }
     if (f === "memory") {
       fx = 1.1;
       fy = 1.9;
@@ -356,9 +394,10 @@ export async function stage(j: Chapter) {
     cam.setPosition(
       cx + yaw + shake * sin(173 * t),
       cy + pitch + shake * cos(137 * t),
-      dist * max(1, 1.57 / (W / H)),
+      bend(cx) + dist * max(1, 1.57 / (W / H)),
     );
-    cam.lookAt(cx, cy, 0);
+    cam.lookAt(cx, cy, bend(cx));
+    mat.setParameter("route", j.part < 4 ? 3.6 : 0);
     light(1.12 + (j.rage || j.echoPulse) * 0.66);
     mat.setParameter("mist", colors[j.region]);
     mat.setParameter("sun", rays[j.region]);
@@ -378,7 +417,11 @@ export async function stage(j: Chapter) {
         Z = b.z,
         i = Math.round(X / 10) + j.part * 7;
       obj(
-        "Road" + (b.type === "!" ? 2 : j.region),
+        j.part === 2
+          ? b.type === "!"
+            ? "Fracture"
+            : "Glass"
+          : "Road" + (b.type === "!" ? 2 : j.region),
         X,
         Y,
         Z,
@@ -391,6 +434,30 @@ export async function stage(j: Chapter) {
         b.d / 4.5,
       );
       if (b.type === "loft" || b.type === "arm") continue;
+      if (j.part < 4) {
+        const n = Math.round(X / 10);
+        if (n % 2 === 0 && b.type !== "!") obj("Vault", X, Y, 1.55);
+        const tower =
+          (j.part === 0 && X === j.end - 10) || (j.part === 1 && n % 10 === 1);
+        if (tower) {
+          obj("Belfry", X, Y, -10);
+          obj("Chime", X, Y + 9, -10, 1, 0, still ? 0 : sin(t * 4.34) * 24);
+          for (const side of [-1, 1]) obj("Silk", X + 4.8 * side, Y + 8, -8);
+        } else if ((n + j.part * 2) % 8 === 0) {
+          const x = X - 5;
+          obj("Rose", x, Y + 4.2, -11, 0.95);
+          obj("Frame", x, Y + 4.2, -11.7, 0.95);
+          const [rx, ry] = xy(x, Y + 4.2, -11);
+          halo(rx, ry, u * 3, blue, 0.46);
+        } else if ((n + j.part) % 6 === 3) {
+          obj("Sluice", X, Y + 2, -20, 0.76);
+          obj("Cascade", X, Y + 1.4, -19.41, 0.75);
+          obj("Ruin", X, Y + 2, -20, 0.88);
+        }
+        if (j.part === 3 && n % 2 === 0)
+          obj("Cedar", X, Y - 3, -10, 1.17, i * 41);
+        if (j.part === 2 && n % 3 === 1) obj("Spire", X, Y - 4, -10, 1.24);
+      }
       if (i > 2 && !j.boss && !j.chase && (i % 6 === 2 || i % 5 === 1)) {
         const tree =
           j.region === 1 ? "Cedar" : j.region === 2 ? "Spire" : "Maple";
@@ -403,7 +470,12 @@ export async function stage(j: Chapter) {
           i * 17,
         );
       }
-      if (i !== 0 && (i % 4 === 0 || i % 5 === 3) && !j.boss)
+      if (
+        (j.part >= 4 || (X % 80 !== 0 && !(j.part === 1 && X % 100 === 10))) &&
+        i !== 0 &&
+        (i % 4 === 0 || i % 5 === 3) &&
+        !j.boss
+      )
         obj(
           j.region === 2 || i % 3 === 0 ? "Ruin" : "Cloister",
           X,
@@ -471,28 +543,85 @@ export async function stage(j: Chapter) {
         c = e.z,
         dir = e.dir,
         tilt = e.hp <= 0 ? (e.t - 0.65) * 230 : e.flash * 138 * dir;
+      if (e.mode === "hide") continue;
       shade(a, e.base, c, 3);
-      if (e.kind === "Hound") {
-        obj(
-          "Hound",
+      if (["Hound", "Kite", "Lynx", "Scarab"].includes(e.kind)) {
+        const bird = e.kind === "Kite",
+          beetle = e.kind === "Scarab",
+          cat = e.kind === "Lynx";
+        const run =
+          (e.mode === "idle" && e.t <= 0 && abs(x - a) < 16) ||
+          e.mode === "retreat";
+        const phase = t * (cat ? 17 : 12) + e.home;
+        const bounce = run ? 0.16 * abs(sin(phase)) : 0.045 * sin(t * 5);
+        const body = obj(
+          e.kind,
           a,
-          b + 1.22 + 0.09 * sin(t * 12) - wind * 0.25,
+          b + 1.17 + bounce - 0.32 * wind,
           c,
-          1,
+          cat ? 0.9 : 1,
           dir === 1 ? -14 : 194,
-          tilt + 12 * smash - 9 * wind,
+          tilt,
         );
-        for (const k of [-1, 1])
-          for (const l of [-1, 1])
-            obj(
-              "Paw",
-              a + k * 0.78,
-              b + 1.17 - wind * 0.22,
-              c + l * 0.39,
+        body.rotateLocal(
+          0,
+          0,
+          smash * (beetle ? 0 : bird ? -32 : 12) -
+            wind * 12 +
+            sin(phase) * (run ? 6 : 1),
+        );
+        // Socket transforms follow the same recoil, bank and death tumble as the torso.
+        function joint(
+          name: string,
+          dx: number,
+          dy: number,
+          dz: number,
+          roll: number,
+          scale = 1,
+          flap = 0,
+        ) {
+          const point = body
+            .getWorldTransform()
+            .transformPoint(vec.set(dx, dy, dz));
+          const limb = obj(name, point.x, point.y, point.z, scale);
+          limb.setRotation(body.getRotation());
+          limb.rotateLocal(flap, 0, roll);
+        }
+        joint(
+          e.kind + "Mask",
+          0.91,
+          0.04,
+          0,
+          wind * 28 - smash * 16 + sin(t * 5) * 4,
+          cat ? 0.94 : 1,
+        );
+        for (const side of [-1, 1]) {
+          if (bird)
+            joint(
+              "Quill",
+              0.3,
+              0.37,
+              side * 0.43,
+              wind * 25,
               1,
-              dir === 1 ? 0 : 180,
-              tilt + k * l * 29 * sin(t * 11) * Number(e.t <= 0),
+              side * (47 + sin(t * 12) * 36 + smash * 22),
             );
+          else
+            for (const k of beetle ? [-1, 0, 1] : [-1, 1]) {
+              const stride = sin(phase + (k < 0 ? PI : 0) + side * 1.57);
+              joint(
+                beetle ? "Claw" : "Paw",
+                k * 0.75,
+                -0.04 + (run ? 0.2 * max(0, stride) : wind * 0.2),
+                side * 0.47,
+                run ? stride * 34 : smash ? k * 27 : wind * k * 16,
+                cat ? 0.88 : 1,
+                side * (beetle ? -24 : -6),
+              );
+            }
+        }
+        if (!beetle && !bird)
+          joint("Barb", -1, 0.1, 0, 16 * sin(t * 7) - wind * 41);
       } else if (e.kind === "Wisp")
         obj("Wisp", a, b + 1.24, c, 0.9, dir * 26, t * 48);
       else monster(a, b, c, 0.96, false, wind, smash, tilt, dir);
@@ -596,6 +725,7 @@ export async function stage(j: Chapter) {
             : 8,
         0.7,
       );
+      fury.translate(0, 0, bend(fury.getPosition().x));
       fury.setLocalScale(0.84, 0.84, 0.84);
     }
     g.roll = j.dash * 1.38;
@@ -625,14 +755,73 @@ export async function stage(j: Chapter) {
             : j.rage
               ? 1 - j.rage / 0.78
               : 1 - j.land / 0.19;
+    if (j.part === 2 && f === "cross") {
+      g.preview = "breakChains";
+      g.phase = clamp(age / 1.52);
+      if (age < 0.84) {
+        const [hx, hy] = xy(x, y + 1.6, z);
+        circle(hx, hy, u * (2.2 + smooth((age - 0.42) / 0.42) * 3), pink, 3);
+        halo(hx, hy, u * 3, pink, 0.43);
+      }
+    } else if (
+      !f &&
+      !j.flying &&
+      !j.rage &&
+      g.punch < 0 &&
+      !g.hurt &&
+      !j.dash
+    ) {
+      if (j.counter > 0.6) {
+        g.preview = "brace";
+        g.phase = 1 - (j.counter - 0.6) / 0.24;
+      } else if (j.land) g.preview = "stoneLand";
+      else if (
+        g.ground &&
+        !g.guard &&
+        abs(g.vx) < 0.3 &&
+        j.age % 6 > 4.8 &&
+        !j.caught
+      ) {
+        g.preview = "listen";
+        g.phase = ((j.age % 6) - 4.8) / 1.2;
+      }
+    }
     pose(g);
     const drop = f === "wake" ? 13 * (1 - smooth(age / 1.14)) : 0;
     const vy = drop + (f === "heart" ? 6 * sin(PI * clamp((age - 1) / 4)) : 0);
     const vx = f === "heart" ? x + (31 - x) * smooth((age - 1.3) / 1.9) : x;
     volt.enabled = !j.memory;
-    player.setPosition(vx, y + vy, z);
+    player.setPosition(vx, y + vy, z + bend(vx));
+    if (["stoneLand", "brace", "breakChains"].includes(g.preview)) {
+      const rows = bank[g.hero][g.preview][2];
+      player.translate(
+        0,
+        rows[Math.round(clamp(g.phase) * (rows.length - 1))][2] * 0.001,
+        0,
+      );
+    }
+    if (f === "cross" && j.part === 2 && age < 1.25) {
+      const release = clamp((age - 0.45) / 0.8);
+      for (const side of [-1, 1]) {
+        const wrist = player
+          .findByName(side === 1 ? "HandL" : "HandR")!
+          .getPosition();
+        for (let i = 0; i < 12; i++) {
+          const dx = side * (0.34 * i + release * 3);
+          obj(
+            "Link",
+            wrist.x + dx,
+            wrist.y + i * 0.17 + release * (3 * sin(i) - 5 * release),
+            wrist.z - bend(wrist.x),
+            1,
+            60 * (i % 2),
+            side * (24 + release * i * 60),
+          );
+        }
+      }
+    }
     player.enabled = !(f === "wake" && age > 7.55);
-    if (j.memory && !f && vx > j.end - 20) {
+    if (j.part === 8 && !f && vx > j.end - 20) {
       volt.enabled = true;
       const endY = j.map.at(-1)!.y;
       guest.preview = "wakeStorm";
@@ -676,9 +865,25 @@ export async function stage(j: Chapter) {
           arc(px, 0, px, py, blue, 2.4, u * 0.4);
       }
     }
+    for (const actor of [volt, fury])
+      if (actor.enabled) {
+        for (const side of ["L", "R"]) {
+          const hand = actor.findByName("Hand" + side)!,
+            point = hand.getPosition();
+          const cuff = obj(
+            actor === volt ? "StormCuff" : "EmberCuff",
+            point.x,
+            point.y,
+            point.z - bend(point.x),
+            actor === volt ? 0.84 : 0.72,
+          );
+          cuff.setRotation(hand.getRotation());
+          cuff.rotateLocal(90, 0, 0);
+        }
+      }
     if (fury.enabled && !j.memory && f !== "heart") {
       const p = fury.getPosition(),
-        [X, Y] = xy(p.x, p.y + 1.62, p.z);
+        [X, Y] = xy(p.x, p.y + 1.62, p.z - bend(p.x));
       circle(X, Y, u * 2.29, pink, 2);
       halo(X, Y, u * 3, pink, 0.31);
     }
@@ -735,10 +940,29 @@ export async function stage(j: Chapter) {
         }
       }
     }
-    if (j.freeze > 0 && g.connected && !still) {
-      const [hx, hy] = xy(vx + g.dir * 2.55, y + 1.83, z + 1.25);
-      halo(hx, hy, 3.18 * u, gold, 0.91);
-      for (let i = 0; i < 12; i++) {
+    if (j.contact.life > 0 && !still) {
+      const hit = j.contact,
+        k = 1 - hit.life / 0.17;
+      const [hx, hy] = xy(hit.x, hit.y, hit.z);
+      ctx.globalAlpha = 1 - k;
+      circle(
+        hx,
+        hy,
+        (0.41 + k * (hit.strong ? 3.2 : 1.9)) * u,
+        j.memory ? pink : blue,
+        u * 0.095 * (1 - k),
+      );
+      if (hit.strong) circle(hx, hy, (0.85 + k * 3.5) * u, gold, u * 0.052);
+
+      halo(
+        hx,
+        hy,
+        (hit.strong ? 2.87 : 1.96) * u,
+        hit.strong ? gold : j.memory ? pink : blue,
+        (1 - k) * 0.82,
+      );
+      ctx.globalAlpha = (1 - k) ** 2;
+      for (let i = 0; i < (hit.strong ? 12 : 7); i++) {
         const a = i * 2.4,
           rad = u * (i % 2 ? 2.46 : 1.25);
         arc(
@@ -752,22 +976,29 @@ export async function stage(j: Chapter) {
         );
       }
     }
-    if (g.punch > 0.044 && g.punch < 0.24) {
-      const a = g.dir === 1 ? 0 : PI,
-        front = a + g.dir * (g.punch * 10 - 1.45);
-      for (let i = 0; i < 5; i++) {
-        ctx.globalAlpha = 1 - i * 0.18;
-        circle(
-          px,
-          py - u * 0.1,
-          (2.46 + i * 0.088) * u,
-          g.action === "finish" ? gold : j.memory ? pink : blue,
-          u * 0.062,
-          front - 0.97 + i * 0.13,
-          front + 0.52,
-        );
+    ctx.globalAlpha = 1;
+    if (g.punch >= 0) {
+      const [start, length] = bank[g.hero][g.action];
+      const phase = (g.punch * 60 - start + 2) / (length + 4);
+      if (phase > 0 && phase < 1) {
+        const a = g.dir === 1 ? 0 : PI,
+          front =
+            a +
+            g.dir * ((g.action === "upper" ? 1 : -1) * (1.36 - phase * 2.35));
+        for (let i = 0; i < 5; i++) {
+          ctx.globalAlpha = 1 - i * 0.18;
+          circle(
+            px,
+            py - u * 0.1,
+            (2.46 + i * 0.088) * u,
+            g.action === "finish" ? gold : j.memory ? pink : blue,
+            u * 0.062,
+            front - 0.97 + i * 0.13,
+            front + 0.52,
+          );
+        }
+        ctx.globalAlpha = 1;
       }
-      ctx.globalAlpha = 1;
     }
     for (const p of j.sparks) {
       const [X, Y] = xy(p.x, p.y, p.z);

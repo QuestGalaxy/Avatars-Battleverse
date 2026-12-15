@@ -10,28 +10,28 @@ export const roads = [
     "Reach the bell tower",
     "FURY",
     "Volt… if you can hear me, run.",
-    "...a.._...w.^.._..a...",
+    "...a.._...w.^.._..k...",
   ],
   [
     "The bell tower",
     "Follow Fury’s signal",
     "VOLT",
     "Three bells. That was our signal. She’s still out there.",
-    "..+.+.w..^._..g..-.-..a.^^..w.",
+    "..+.+.b..^._..g..-.-..l.^^..k.",
   ],
   [
     "Glass causeway",
-    "Escape the storm",
+    "Lead Fury across the bridge",
     "FURY",
-    "Watch the white cracks. The bridge is coming apart!",
-    "..!..a.!_..!!..w..!.._..!!.g..!..",
+    "I slipped the chains, Volt. The glass won’t hold!",
+    "..!..k.!_..!!..l..!.._..!!.b..!..",
   ],
   [
     "The watch",
     "Find the forest road",
     "VOLT",
-    "Those are the King’s sentries. Why are they hunting us?",
-    ".g.^.a..|..w..+..|.g.._..-..a..^..g.",
+    "Fury made it across. I’ll draw the pack away.",
+    ".g.^.p..|..k..+..|.b.._..-..l..^..g.",
   ],
   [
     "Wings of the lost",
@@ -161,7 +161,12 @@ export const blue = "#56eeff",
   gold = "#ffbc51",
   pink = "#ff3869";
 export const key = "battleverse.kingdom.1";
-export type Save = { part: number; beacons: string[]; wins: number };
+export type Save = {
+  part: number;
+  checkpoint?: number;
+  beacons: string[];
+  wins: number;
+};
 export const fresh = (): Save => ({ part: 0, beacons: [], wins: 0 });
 export type Input = {
   x: number;
@@ -215,6 +220,10 @@ export class Chapter {
   buffer = 0;
   jumpBuffer = 0;
   guardTime = 0;
+  liftBuffer = 0;
+  counter = 0;
+  contact = { x: 0, y: 0, z: 0, life: 0, strong: false };
+  bell = 0;
   line = "";
   sayTime = 0;
   film = "";
@@ -246,7 +255,7 @@ export class Chapter {
     return this.row[4] === "flight";
   }
   get memory() {
-    return this.part === 8;
+    return this.part === 2 || this.part === 8;
   }
   get caught() {
     return this.foes.some(
@@ -278,6 +287,37 @@ export class Chapter {
     this.persist = persist;
     this.sound = sound;
     this.build();
+    const x = save.checkpoint;
+    if (
+      x &&
+      !this.boss &&
+      x > 0 &&
+      x < this.end &&
+      (this.flying
+        ? Number.isInteger(x / 144)
+        : this.map.some((f) => f.type === "." && f.x === x))
+    ) {
+      this.checkpoint = x;
+      this.film = "";
+      this.reset();
+    }
+  }
+  mark(x: number) {
+    if (x <= this.checkpoint || x >= this.end) return;
+    this.save.checkpoint = this.checkpoint = x;
+    this.persist();
+  }
+  get jumpCue() {
+    if (this.flying || this.boss || this.respawn || this.g.vx < 0) return "";
+    const g = this.g;
+    const span = Math.floor((g.x + 5) / 10);
+    if (this.row[4][span] === "_") {
+      if (g.jumps === 1 && g.vy < 2.6) return "Jump again";
+      return g.jumps === 0 ? "Jump now" : "Keep moving right";
+    }
+    if (this.row[4][span + 1] !== "_") return "";
+    if (!g.ground && g.jumps > 0) return "Keep moving right";
+    return span * 10 + 5 - g.x < 2.3 ? "Jump now" : "Jump at the edge";
   }
   build() {
     this.map = [];
@@ -290,7 +330,11 @@ export class Chapter {
     this.g.tx = 8;
     this.z = 0;
     this.trail = -19;
-    this.guardTime =
+    this.contact.life =
+      this.liftBuffer =
+      this.counter =
+      this.bell =
+      this.guardTime =
       this.hitCD =
       this.checkpoint =
       this.age =
@@ -361,9 +405,36 @@ export class Chapter {
         span(x, y + 3.35, "loft", -1.85, 4.2, 2);
         this.echo(x, y + 5, -1.85);
       }
-      if ("awg".includes(k)) {
-        const kind = k === "a" ? "Hound" : k === "w" ? "Wisp" : "Guard",
-          hp = (k === "a" ? 56 : k === "w" ? 44 : 105) + this.region * 13;
+      if (this.part < 4 && k === "^") {
+        for (let m = 1; m <= 2; m++) {
+          const lead = x + m * 9;
+          span(lead, y + 3.35 + m * 0.52, "loft", -2.3, 4.6, 2.1);
+          this.echo(lead, y + 5 + m * 0.52, -2.3);
+        }
+      }
+      if ("awgkblp".includes(k)) {
+        const kind = (
+            {
+              a: "Hound",
+              p: "Hound",
+              w: "Wisp",
+              g: "Guard",
+              k: "Kite",
+              b: "Scarab",
+              l: "Lynx",
+            } as Record<string, string>
+          )[k],
+          hp =
+            (kind === "Hound"
+              ? 56
+              : kind === "Wisp"
+                ? 44
+                : kind === "Kite"
+                  ? 52
+                  : kind === "Lynx"
+                    ? 69
+                    : 105) +
+            this.region * 13;
         this.foes.push({
           x,
           y,
@@ -381,13 +452,22 @@ export class Chapter {
           flash: 0,
           wind: 0,
         });
+        if (k === "p")
+          this.foes.push({
+            ...this.foes.at(-1)!,
+            kind: "Lynx",
+            x: x + 5,
+            home: x + 5,
+            z: -3,
+            mode: "hide",
+          });
       }
       if (!this.boss && n % 9 === 5 && k === ".")
         this.echo(x, y + 1.7, (n % 2 ? 1 : -1) * 2.25);
     }
     this.end = this.map.at(-1)!.x;
     this.cut(
-      this.memory
+      this.part === 8
         ? "memory"
         : this.part === 0
           ? "wake"
@@ -396,7 +476,7 @@ export class Chapter {
             : this.chase
               ? "pursuit"
               : "cross",
-      this.memory
+      this.part === 8
         ? 5
         : this.part === 0
           ? 11
@@ -425,6 +505,7 @@ export class Chapter {
       this.done = true;
       this.save.wins++;
       this.save.part = 0;
+      delete this.save.checkpoint;
       this.persist();
       this.sound("victory");
       return;
@@ -485,9 +566,18 @@ export class Chapter {
       this.inv = 0.65;
       this.energy = min(100, this.energy + 28);
       this.freeze = 0.094;
+      this.counter = 0.84;
+      for (const e of this.foes)
+        if (e.hp > 0 && e.mode === "rush" && abs(e.x - g.x) < 5) {
+          e.mode = "stun";
+          e.t = 0.84;
+          e.vx = dir * 2;
+          e.vy = 2;
+          e.flash = 0.17;
+        }
       this.sound("block");
       this.burst(g.x, g.y + 1.6, this.z, blue);
-      this.say("Perfect guard  ·  Counter now", 1.1);
+      this.say("Perfect guard  ·  Strike to counter", 1.1);
       return;
     }
     if (g.guard) {
@@ -544,6 +634,11 @@ export class Chapter {
   }
   strike(act: string) {
     const g = this.g;
+    if (this.counter > 0 && act === "jab") {
+      act = "riposte";
+      this.counter = 0;
+    }
+    this.liftBuffer = 0;
     g.action = act;
     g.punch = 0;
     g.connected = false;
@@ -557,13 +652,24 @@ export class Chapter {
     const g = this.g,
       p = tip(g);
     if (!p || g.connected) return;
-    const big = ["finish", "surge", "upper", "meteor", "quake"].includes(
-        g.action,
-      ),
+    const big = [
+        "finish",
+        "surge",
+        "upper",
+        "meteor",
+        "quake",
+        "riposte",
+      ].includes(g.action),
       reach = abs(p[0] - g.x);
     const dmg =
       (this.memory ? 1.25 : 1) *
-      (g.action === "surge" ? 38 : big ? 30 : 17) *
+      (g.action === "riposte"
+        ? 58
+        : g.action === "surge"
+          ? 38
+          : big
+            ? 30
+            : 17) *
       (1 + min(0.28, this.save.beacons.length * 0.014));
     for (const e of this.foes) {
       if (
@@ -575,15 +681,51 @@ export class Chapter {
           reach + (e.kind === "Wisp" ? 1.06 : e.kind === "Guard" ? 1.53 : 1.64)
       )
         continue;
-      const block = e.kind === "Guard" && e.mode === "wind" && !big;
+      const block =
+        (e.kind === "Guard" || e.kind === "Scarab") &&
+        e.mode === "wind" &&
+        !big &&
+        e.hp > 5;
+      const up = g.action === "upper",
+        slam = g.action === "meteor",
+        juggle = g.action === "air";
       e.hp -= block ? 5 : dmg;
-      e.vx = g.dir * (big ? 14 : 4);
-      e.vy = g.action === "upper" ? 13 : big ? 5 : 0;
+      e.vx =
+        g.dir *
+        (up || block
+          ? 1.6
+          : e.hp <= 0
+            ? 19
+            : big
+              ? this.memory
+                ? 17
+                : 14
+              : 4);
+      e.vy = up ? 12 : slam ? -19 : juggle ? 5 : e.hp <= 0 ? 8 : big ? 5 : 0;
+      if (juggle) g.vy = max(g.vy, 3);
+      if (slam) g.vy = 5;
       e.flash = 0.17;
       if (!block) {
         e.mode = e.hp <= 0 ? "dead" : "stun";
-        e.t = e.hp <= 0 ? 0.65 : big ? 0.55 : 0.27;
+        e.t = e.hp <= 0 ? 0.65 : up ? 0.86 : juggle ? 0.48 : big ? 0.55 : 0.27;
       }
+      if (block) {
+        this.sound("block");
+        g.connected = true;
+        this.burst(e.x, p[1], e.z, gold, 9);
+        continue;
+      }
+      if (e.hp <= 0)
+        for (const other of this.foes) {
+          if (
+            other.hp > 0 &&
+            (other.mode === "idle" || other.mode === "wind") &&
+            abs(e.x - other.x) < 9
+          ) {
+            other.mode = "retreat";
+            other.t = 0.48;
+          }
+        }
       this.impact(
         g.x + g.dir * min(abs(g.x - e.x), reach),
         clamp(p[1], e.y + 0.53, e.y + 2.41),
@@ -615,13 +757,21 @@ export class Chapter {
   impact(x: number, y: number, z: number, big: boolean) {
     const g = this.g;
     g.connected = true;
+    this.contact = { x, y, z, strong: big, life: 0.17 };
     this.freeze = big ? 0.089 : 0.048;
     this.shake = big ? 0.21 : 0.09;
     this.hits++;
     this.hitCD = 1.8;
     this.energy = min(100, this.energy + (big ? 12 : 7));
     this.sound(big ? "heavy" : "hit");
-    this.burst(x, y, z, big ? gold : blue, big ? 29 : 14, big ? 14 : 8);
+    this.burst(
+      x,
+      y,
+      z,
+      big ? gold : this.memory ? pink : blue,
+      big ? 25 : 9,
+      big ? 14 : 8,
+    );
   }
   bossHit(n: number) {
     if (this.finishing || this.film) return;
@@ -697,14 +847,32 @@ export class Chapter {
       const dx = g.x - e.x,
         dz = this.z - e.z,
         d = abs(dx),
-        fly = e.kind === "Wisp",
+        kite = e.kind === "Kite",
+        cat = e.kind === "Lynx",
+        shell = e.kind === "Scarab",
+        fly = e.kind === "Wisp" || kite,
         dog = e.kind === "Hound";
+      if (e.mode === "hide") {
+        if (d > 12) continue;
+        e.mode = "idle";
+        this.say("Ambush  ·  Watch the flank", 1.3);
+      }
+      if (e.mode === "retreat") {
+        e.x -= sign(dx) * 5 * dt;
+        if (e.t <= 0) e.mode = "idle";
+        continue;
+      }
       if (e.mode === "dead" || e.mode === "stun") {
         e.vy -= 29 * dt;
         e.y += e.vy * dt;
         e.x += e.vx * dt;
         e.vx *= Math.exp(-5 * dt);
         if (e.hp > 0 && e.y < e.base) {
+          if (e.vy < -16) {
+            this.burst(e.x, e.base, e.z, gold, 18);
+            this.sound("wall");
+            this.shake = 0.13;
+          }
           e.y = e.base;
           e.vy = 0;
         }
@@ -714,7 +882,18 @@ export class Chapter {
         }
         continue;
       }
-      if (fly) e.y = e.base + 1.7 + 0.55 * sin(this.time * 3 + e.home);
+      if (fly) {
+        const height = kite
+          ? e.mode === "wind"
+            ? 3.8
+            : e.mode === "rush"
+              ? 0.12
+              : 2
+          : 1.7;
+        e.y +=
+          (e.base + height + 0.44 * sin(this.time * 3 + e.home) - e.y) *
+          min(1, dt * 10);
+      }
       if (!fly) {
         const support = this.floor(e.x, e.z, e.y + 0.15);
         if (support) {
@@ -733,14 +912,17 @@ export class Chapter {
       if (e.mode === "wind") {
         if (e.t <= 0) {
           e.mode = "rush";
-          e.t = dog ? 0.29 : 0.21;
-          e.vx = e.dir * (dog ? 16 : fly ? 23 : 5);
+          e.t = shell ? 0.64 : cat ? 0.36 : kite ? 0.4 : dog ? 0.29 : 0.21;
+          e.vx =
+            e.dir *
+            (shell ? 13 : cat ? 21 : kite ? 19 : dog ? 16 : fly ? 23 : 5);
           this.sound("swing");
         }
       } else if (e.mode === "rush") {
         e.x += e.vx * dt;
+        if (cat) e.y = e.base + 1.6 * sin(PI * clamp(e.t / 0.36));
         if (d < (dog ? 2.5 : 3.4) && abs(dz) < 2 && abs(g.y - e.y) < 2.75)
-          this.hurt(dog ? 11 : fly ? 9 : 20, e.dir);
+          this.hurt(cat ? 13 : shell ? 16 : dog ? 11 : fly ? 9 : 20, e.dir);
         if (e.t <= 0) {
           e.mode = "idle";
           e.t = 1.38;
@@ -748,13 +930,35 @@ export class Chapter {
       } else {
         e.dir = sign(dx) || 1;
         if (d < 16 && e.t < 0) {
-          if (d < (dog ? 6.6 : fly ? 7.5 : 3.9) && abs(dz) < 2.1) {
+          if (
+            d < (shell ? 8 : cat ? 6 : dog ? 6.6 : fly ? 7.5 : 3.9) &&
+            abs(dz) < 2.1
+          ) {
+            if (
+              this.foes.some(
+                (o) =>
+                  o !== e &&
+                  (o.mode === "rush" || o.mode === "wind") &&
+                  abs(o.x - e.x) < 10,
+              )
+            )
+              continue;
             e.mode = "wind";
-            e.wind = e.t = dog ? 0.65 : fly ? 0.84 : 1.09;
+            e.wind = e.t = cat
+              ? 0.45
+              : shell
+                ? 1.18
+                : dog
+                  ? 0.65
+                  : fly
+                    ? 0.84
+                    : 1.09;
           } else {
-            const nx = e.x + e.dir * dt * (dog ? 5.7 : fly ? 4.5 : 3.35);
+            const nx =
+              e.x + e.dir * dt * (cat ? 7.4 : dog ? 5.7 : fly ? 4.5 : 3.35);
             if (d > 2 && (fly || this.floor(nx, e.z, e.y + 1))) e.x = nx;
-            e.z += clamp(dz, -1, 1) * dt * 3;
+            e.z +=
+              clamp(cat && d > 7 ? -2.8 - e.z : dz, -1, 1) * dt * (cat ? 7 : 3);
           }
         }
       }
@@ -769,12 +973,22 @@ export class Chapter {
       return;
     }
     if (input.jump) this.jumpBuffer = 0.155;
+    if (input.lift) this.liftBuffer = 0.18;
     if (input.hit) this.buffer = 0.2;
     if (this.freeze > 0) {
       this.freeze -= dt;
       return;
     }
+    this.contact.life = max(0, this.contact.life - dt);
     this.time += dt;
+    if (
+      this.part === 1 &&
+      this.bell < 3 &&
+      this.age > this.bell * 1.45 + 0.25
+    ) {
+      this.bell++;
+      this.sound("chime");
+    }
     this.age += dt;
     g.t += dt;
     for (const p of this.sparks) {
@@ -786,6 +1000,8 @@ export class Chapter {
     }
     if (this.sparks.length) this.sparks = this.sparks.filter((p) => p.life > 0);
     for (const k of [
+      "liftBuffer",
+      "counter",
       "shake",
       "inv",
       "skillCD",
@@ -831,7 +1047,7 @@ export class Chapter {
       if (input.jump) g.vy = 17;
       g.y = clamp(g.y + dt * g.vy, -5.4, 5.4);
       g.cloth(dt);
-      this.checkpoint = Math.floor(g.x / 144) * 144;
+      this.mark(Math.floor(g.x / 144) * 144);
       for (const d of this.debris)
         if (!d.collected && abs(g.x - d.x) < 2.1 && abs(g.y - d.y) < 2.4) {
           d.collected = true;
@@ -869,7 +1085,16 @@ export class Chapter {
       g.hurt = max(0, g.hurt - dt);
       if (g.punch >= 0) {
         g.punch += dt;
-        if (g.punch * 60 >= bank[g.hero][g.action][2].length - 1) g.punch = -1;
+        if (
+          g.connected &&
+          g.action === "upper" &&
+          g.punch > 0.16 &&
+          (this.jumpBuffer > 0 || this.buffer > 0)
+        ) {
+          g.punch = -1;
+          this.jumpBuffer = 0.1;
+        } else if (g.punch * 60 >= bank[g.hero][g.action][2].length - 1)
+          g.punch = -1;
       }
       const free =
         this.rage <= 0 && this.lock <= 0 && g.punch < 0 && this.dash <= 0;
@@ -916,7 +1141,7 @@ export class Chapter {
         } else if (
           (input.skill && this.skillCD <= 0) ||
           this.buffer > 0 ||
-          input.lift
+          this.liftBuffer > 0
         ) {
           const enemy = this.foes
             .filter((e) => e.hp > 0 && abs(g.x - e.x) < 5.6)
@@ -925,12 +1150,12 @@ export class Chapter {
             g.face = g.dir = sign((enemy?.x ?? this.bossX) - g.x) || 1;
           if (enemy && abs(enemy.z - this.z) < 3.4)
             this.z += (enemy.z - this.z) * 0.49;
-          this.combo = this.chain ? (this.combo + 1) % 3 : 0;
+          this.combo = this.chain && !this.counter ? (this.combo + 1) % 3 : 0;
           this.chain = 0.79;
           this.strike(
             input.skill && this.skillCD <= 0
               ? "surge"
-              : input.lift
+              : this.liftBuffer > 0
                 ? "upper"
                 : !g.ground
                   ? g.vy < 0
@@ -956,6 +1181,17 @@ export class Chapter {
             g.vx) *
           (1 - Math.exp(-dt * 22));
         this.z = clamp(this.z + input.z * dt * 7, -3.55, 3.55);
+      }
+      // Vault the low steps before reaching their vertical faces.
+      if (this.part < 4 && g.ground && input.x > 0.2 && g.vx > 0) {
+        const step = this.floor(g.x + 2.9, this.z, g.y + 2.5);
+        if (step && step.y > g.y + 1.8 && step.type !== "loft") {
+          g.vy = 13.6;
+          g.ground = false;
+          g.jumps = 1;
+          this.groundTime = 0;
+          this.sound("jump");
+        }
       }
       g.x = clamp(
         g.x + g.vx * dt,
@@ -991,7 +1227,7 @@ export class Chapter {
           this.sound("lava");
         }
         if (!this.boss && f.type === "." && f.x > this.checkpoint + 42) {
-          this.checkpoint = f.x;
+          this.mark(f.x);
         }
       } else g.ground = false;
       if (!g.ground && g.vy < 0 && input.x > 0.25 && g.jumps > 0) {
@@ -1028,6 +1264,7 @@ export class Chapter {
         this.burst(e.x, e.y, e.z, blue, 25);
       }
     if (!this.boss && g.x >= this.end) {
+      delete this.save.checkpoint;
       this.save.part++;
       this.persist();
       this.build();

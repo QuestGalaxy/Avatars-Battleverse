@@ -192,14 +192,17 @@ for j in range(5):
     egg(.81-j*.38,.22,0,.4,.65-j*.036,.76,iron,-.32)
     thorn(.81-j*.38,.65,0,.2,.62,trim,.78)
 for s in [-1,1]:
+    for i in range(3):egg(.55-i*.4,.16,.74*s,.084,.26,.08,red,-.34)
+save('Hound')
+for s in [-1,1]:
     box(1.16,.12,s*.33,1.14,1,.55,'554259',-.23)
     thorn(1.17,.54,s*.36,.28,.91,trim,.4)
     egg(1.43,.18,s*.62,.27,.085,.075,red,-.31)
     for j in range(4):thorn(1.43+j*.16,-.15,s*.27,.081,.29,white,pi)
 box(1.8,-.02,0,.88,.47,.69,black)
 box(1.86,-.46,0,.87,.14,.61,trim,.11)
-thorn(-.99,0,0,.27,1.57,red,1.1)
-save('Hound')
+for i,(x,y,z) in enumerate(V):V[i]=(x-.91,y,z)
+save('HoundMask')
 egg(0,-.27,0,.24,.54,.27,iron,-.27)
 bar(.11,-.68,0,.18,.69,trim,t=.11)
 box(.24,-1,0,.61,.31,.39,black)
@@ -220,6 +223,162 @@ for i in range(8):
     a=tau*i/8
     gem(3.28*cos(a),3.28*sin(a),0,.19,aqua)
 save('Halo')
+# The reliquary. Gold leading, alternating panes and twelve lancets.
+for radius,width,col in [(5.35,.64,iron),(5.09,.2,gold),(4.8,.35,trim),(4.59,.09,aqua),(2,.17,gold),(1.3,.33,iron),(1.13,.07,gold)]:
+    ring(0,0,0,radius,width,col,48)
+for i in range(12):
+    a=tau*i/12
+    def radial(dist,z,w,h,d,col):
+        egg(dist*sin(a),dist*cos(a),z,w,h,d,col,-a,n=8)
+    radial(3.23,-.19,.84,1.6,.12,'11799d' if i%2 else '343c83')
+    radial(3.31,-.03,.47,1.15,.1,'46eaff' if i%2 else '9272df')
+    radial(3.24,.1,.12,.83,.09,white)
+    radial(1.52,.12,.3,.57,.16,fire)
+    radial(5.32,.27,.21,.69,.26,gold)
+    a+=pi/12
+    box(3.31*sin(a),3.31*cos(a),0,.15,2.9,.32,trim,-a)
+gem(0,0,.1,.87,aqua)
+save('Rose')
+for s in [-1,1]:
+    for z in [-.8,.8]:
+        x=s*4.8
+        bar(x,1,z,.93,22,stone(),n=8)
+        for y in [-3,1,8.5,11.6]:
+            bar(x,y,z,1.21,.77,iron,n=8)
+            bar(x,y+.4,z,1.18,.14,gold,n=8)
+        thorn(x,11.7,z,1.25,6.2,'155164')
+        thorn(x,16,z,.3,3.6,gold)
+    for k in range(10):
+        a=(k+.5)*.148
+        box(s*4.8*cos(a),8+4.8*sin(a),0,1.27,.75,1.6,stone(),s*a)
+        box(s*4.22*cos(a),8+4.22*sin(a),.83,.14,.66,.2,gold,s*a)
+box(0,9,0,9.8,.58,1,trim)
+for k in range(5):bar(0,13+k*.75,0,4.9-k*.96,.89,'275068',n=8)
+thorn(0,16,0,.56,4,gold)
+save('Belfry')
+profile(0,0,0,1,1,1,[(-5,2.64),(-4.8,2.66),(-4.1,1.99),(-2,1.62),(-1.3,1.42),(-.91,.72),(-.4,.47),(0,.38)],'ac633b',32)
+for y,w in [(-4.82,2.68),(-4.28,2.22),(-3.92,1.99),(-1.66,1.64),(-1.84,1.69)]:
+    bar(0,y,0,w,.14,gold,n=32)
+for i in range(16):
+    a=tau*i/16
+    gem(1.87*cos(a),-3,1.87*sin(a),.34,fire if i%2 else gold)
+egg(0,-5.2,0,.57,.63,.57,gold)
+save('Chime')
+# Split silk pennant. Its local height controls the wind envelope.
+for i in range(16):
+    for x,w,c in [(0,1.71,'8a2049'),(-.89,.12,gold),(.89,.12,gold)]:
+        box(x,-i*.4,0,w,.42,.085,c)
+for s in [-1,1]:
+    box(.45*s,-6.44,0,1.31,.14,.1,gold,.72*s)
+    box(.39*s,-3,.1,.17,1.65,.12,gold,-.51*s)
+gem(0,-3.8,.13,.34,fire)
+bar(0,.14,0,.12,2.57,trim,axis=2)
+save('Silk')
+for i in range(22):
+    x=r(-2.4,2.4)
+    box(x,-9,r(-.45,.45),r(.26,.65),20,.3,'129dcf')
+    egg(x,-18.5,.32,.85,r(.5,1.6),.61,white)
+save('Cascade')
+# Counterweight struts below the vaulted spans
+for s in [-1,1]:
+    box(2.6*s,-3,0,.67,7,.78,iron,-s*.81)
+    box(2.6*s,-3,.42,.09,7,.08,gold,-s*.81)
+bar(0,-6,0,1.1,10,iron)
+for y in [-2,-3.3,-6]:bar(0,y,0,1.32,.23,trim)
+ring(0,-2,1.2,.78,.2,gold)
+gem(0,-2,1.31,.41,aqua)
+save('Vault')
+# Riveted bracers with a luminous inset, fitted in wrist space
+for name,col in [('Storm',aqua),('Ember',red)]:
+    for d,w,c in [(-.13,.32,trim),(0,.34,black),(.12,.33,gold)]:
+        bar(0,d,0,w,.14,c)
+    for i in range(6):
+        a=tau*i/6
+        gem(.34*cos(a),0,.34*sin(a),.095,col)
+    save(name+'Cuff')
+# Sunken court bestiary. Individual parts pivot at their attachment points.
+for name,col in [('Kite','41527f'),('Scarab','17656e'),('Lynx','68244c')]:
+    beetle=name=='Scarab'
+    egg(0,0,0,1.26,.83,.8,black,n=16)
+    for s in [-1,1]:
+        egg(-.22,.32,s*.41,1.06,.76,.49,col,-.18,n=14)
+        for i in range(4):
+            x=.53-i*.42
+            thorn(x,.73,s*.36,.19,.38+.13*i,gold if i==0 else col,.63)
+            egg(x,.19,s*.87,.084,.28,.054,red,-.4)
+    if beetle:
+        thorn(.77,.28,0,.35,1.67,gold,-.73)
+        thorn(1.7,1.24,0,.19,.67,gold,.14)
+    save(name)
+    egg(.14,.04,0,.72,.61,.64,col,n=14)
+    for s in [-1,1]:
+        egg(.57,.08,s*.45,.29,.135,.14,red,-.34)
+        egg(.43,.32,s*.48,.43,.115,.15,trim,-.28)
+        if name=='Lynx':
+            thorn(-.16,.38,s*.32,.31,.87,col,.33)
+            thorn(.68,-.21,s*.28,.12,.55,white,pi)
+        if beetle:thorn(.41,-.29,s*.33,.19,.89,trim,-1.4)
+    if name=='Kite':thorn(.51,-.08,0,.26,.88,gold,-1.87)
+    gem(.73,.37,0,.12,fire)
+    save(name+'Mask')
+for i in range(7):
+    a=.27+i*.2
+    l=3.2-i*.19
+    for z,w,c in [(0,.31,'31345c'),(.16,.066,red)]:
+        egg(-l*.48*sin(a),l*.48*cos(a),z,w,l*.56,.16,c,a,n=8)
+save('Quill')
+for j in range(3):
+    egg(-.21*j,.16*j,0,.23,.31,.24,iron,.65)
+thorn(-.42,.39,0,.2,1.12,red,.73)
+save('Barb')
+box(.28,-.21,0,.83,.27,.32,trim,-.49)
+thorn(.6,-.31,0,.22,.84,black,-2.93)
+save('Claw')
+# Fractured enamel bridge. Branching seams mark the panels that give way.
+for broken in (False,True):
+    for i in range(5):
+        x=2*i-4
+        for j in range(5):
+            z=1.8*(j-2)
+            box(x,-.19,z,1.995,.38,1.796,'225bb0')
+            if broken and (i+j)%2:
+                ax=x-.98;az=z+r(-.5,.5)
+                for k in range(6):
+                    bx=ax+.333; bz=z+r(-.55,.55)
+                    dx=bx-ax;dz=bz-az
+                    start=len(V)
+                    box(0,.025,0,(dx*dx+dz*dz)**.5,.04,.04,'daffff')
+                    for q in range(start,len(V)):
+                        vx,vy,vz=V[q]
+                        length=(dx*dx+dz*dz)**.5
+                        V[q]=((ax+bx)*.5+(vx*dx+vy*dz)/length,-(az+bz)*.5+(vy*dx-vx*dz)/length,vz)
+                    ax=bx;az=bz
+        for s in [-1,1]:
+            box(x,-.27,s*4.47,2,.62,.24,trim)
+            box(x,.03,s*4.25,2,.06,.112,aqua)
+            gem(x,-.31,s*4.64,.27,aqua)
+            thorn(x,-.39,s*4.25,.62,r(1.4,3.9),'225bb0',pi)
+    save('Fracture' if broken else 'Glass')
+for s in [-1,1]:
+    bar(5.24*s,-2,0,.59,20,iron)
+    for y in [-5,-3,0,3,5]:
+        bar(5.24*s,y,0,.72,.25,trim)
+    thorn(5.24*s,8,0,.74,5,gold)
+    box(2.6*s,-5.6,0,5.3,.58,.8,iron)
+save('Frame')
+ring(0,0,0,.21,.069,gold,10)
+save('Link')
+# Aqueduct lip and abutments
+for s in [-1,1]:
+    x=s*5.32
+    bar(x,-8,0,1.39,16,iron,n=8)
+    for i in range(3):
+        bar(x,-.72-i*3,0,1.54,.39,trim,n=8)
+        box(s*(3.5+i*.67),-.57,0,1.12,1.3,2.1,stone())
+    box(s*3.35,-3,0,.86,6,1.5,iron,.68*s)
+box(0,-.47,-.7,11.4,1.25,1.4,stone())
+box(0,.08,-.13,11.5,.23,1.3,'129dcf')
+save('Sluice')
 base=Path(__file__).resolve().parents[1]
 bpy.context.preferences.filepaths.save_version=0
 bpy.ops.wm.save_as_mainfile(filepath=str(base/'art/kingdom.blend'))

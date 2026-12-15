@@ -134,3 +134,76 @@ assert(boss.done);
 console.log(
   "Contact timing, invulnerability, ledge recovery, three phase transitions and finish passed.",
 );
+for (const [part, checkpoint] of [
+  [0, 50],
+  [4, 144],
+  [8, 50],
+]) {
+  const save = { ...fresh(), part };
+  const trip = new Chapter(save);
+  trip.skip();
+  trip.g.x = checkpoint;
+  trip.step(0.01, blank());
+  assert.equal(save.checkpoint, checkpoint);
+  const restored = new Chapter(structuredClone(save));
+  assert.equal(restored.film, "");
+  assert.equal(restored.g.x, checkpoint);
+  trip.g.x = trip.end;
+  trip.step(0.01, blank());
+  assert.equal(save.part, part + 1);
+  assert.equal(save.checkpoint, undefined);
+}
+const invalid = new Chapter({ ...fresh(), checkpoint: 60 });
+assert.equal(invalid.film, "wake");
+const bridge = new Chapter({ ...fresh(), checkpoint: 50 });
+const right = { ...blank(), x: 1 };
+const cues = new Set();
+for (let tick = 0; tick < 360; tick++) {
+  const cue = bridge.jumpCue;
+  const jump =
+    cue.startsWith("Jump ") &&
+    !cues.has(cue) &&
+    ["Jump now", "Jump again"].includes(cue);
+  if (jump) cues.add(cue);
+  bridge.step(0.01, { ...right, jump });
+}
+assert.equal(cues.size, 2);
+assert(bridge.g.x > 73 && bridge.g.ground);
+console.log(
+  "Ground and flight resume, invalid checkpoints, checkpoint clearing and guided jump passed.",
+);
+
+const opening = [0, 1, 2, 3].map((part) => new Chapter({ ...fresh(), part }));
+assert.deepEqual(
+  opening.map((j) => j.g.hero),
+  [0, 0, 1, 0],
+);
+assert.deepEqual(
+  [...new Set(opening.flatMap((j) => j.foes.map((e) => e.kind)))].sort(),
+  ["Guard", "Hound", "Kite", "Lynx", "Scarab", "Wisp"],
+);
+const bell = opening[1];
+bell.skip();
+for (let i = 0; i < 560; i++) bell.step(0.01, { ...blank(), x: 1 });
+assert(bell.g.x > 40 && bell.g.y >= 4.7 && bell.bell === 3);
+for (const part of [0, 2]) {
+  const fight = new Chapter({ ...fresh(), part });
+  fight.skip();
+  const enemy = fight.foes[0];
+  Object.assign(enemy, { x: 3, kind: "Hound", hp: 100 });
+  for (let i = 0; i < 52; i++)
+    fight.step(0.01, { ...blank(), lift: i === 0, hit: i > 8 });
+  assert(fight.hits >= 2 && fight.g.y > 1 && enemy.y > 1);
+  assert(fight.contact.x > fight.g.x);
+  const duel = new Chapter({ ...fresh(), part });
+  duel.skip();
+  const foe = duel.foes[0];
+  Object.assign(foe, { x: 2.4, kind: "Hound", hp: 100, mode: "rush", t: 0.24 });
+  duel.step(0.01, { ...blank(), guard: true });
+  assert(duel.counter > 0 && duel.hp === 100 && foe.mode === "stun");
+  for (let i = 0; i < 28; i++) duel.step(0.01, { ...blank(), hit: true });
+  assert(duel.g.action === "riposte" && foe.hp < 50 && duel.counter === 0);
+}
+console.log(
+  "Opening cast, tower traversal, cinematic bells, aerial chains and ripostes passed.",
+);

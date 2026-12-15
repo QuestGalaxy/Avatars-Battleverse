@@ -56,7 +56,8 @@ const old = () => {
   } catch {}
   return fresh();
 };
-let store = old(),
+let saveOK = true,
+  store = old(),
   muted = false,
   running = false,
   paused = false,
@@ -89,10 +90,14 @@ const j = new Chapter(
   () => {
     try {
       localStorage.setItem(key, JSON.stringify(store));
-    } catch {}
+      saveOK = true;
+    } catch {
+      saveOK = false;
+    }
   },
   (name) => {
     if (!running) return;
+    if (name === "chime") return audio.towerBell();
     if (name === "heavy" || name === "hit")
       audio.contact(
         j.memory ? 1 : 0,
@@ -123,36 +128,48 @@ document.body.insertAdjacentHTML(
 <h1>The Fallen<br>Kingdom</h1>
 <p id="note">The crown has taken Fury. Follow her heartbeat.</p>
 <div id="row"><button id="play" disabled>Loading…</button><button id="restart" hidden>Restart</button><button id="sound" aria-label="Sound">Sound on</button></div>
-<a href="/">‹ Battleverse</a>
+<nav id="campaignLinks"><a href="/?home">‹ Main menu</a><a href="/?classic">Classic Story</a></nav>
 </div>`,
 );
 document.getElementById("bootStyle")?.remove();
 const btn = $("#play") as HTMLButtonElement;
 const updateMenu = () => {
+  const continuing = j.part > 0 || j.checkpoint > 0;
+  const passage = j.part + 1 + " / " + roads.length + "   ·   " + j.row[0];
+  $("#menu").style.setProperty(
+    "--landscape",
+    "url(/kingdom" + j.region + ".webp)",
+  );
   $("#chapter").textContent = j.done
     ? "CHAPTER I　 /　 COMPLETE"
     : paused
-      ? "PAUSED　 /　 " + j.row[0]
+      ? "PAUSED　 /　 " + passage
       : "THE SHATTERED HEART　 /　 I";
   $("#note").textContent = j.done
     ? "Titan is free. Beyond the ruins, the forest calls Fury’s name."
-    : paused
-      ? "Your progress is saved at the start of each passage."
-      : j.part
-        ? "Continue from " +
-          j.row[0] +
-          "  ·  " +
-          j.save.beacons.length +
-          " echoes"
-        : "The crown has taken Fury. Follow her heartbeat.";
-  $("#restart").hidden = (!paused && !j.part) || j.done;
+    : !saveOK
+      ? "Storage unavailable. Keep this tab open to continue."
+      : paused
+        ? j.checkpoint
+          ? "Saved at the last checkpoint."
+          : "Reloading starts this passage from the beginning."
+        : continuing
+          ? passage +
+            "  ·  " +
+            (j.checkpoint
+              ? Math.floor((j.checkpoint / j.end) * 100) + "%  ·  "
+              : "") +
+            j.save.beacons.length +
+            (j.save.beacons.length === 1 ? " echo" : " echoes")
+          : "The crown has taken Fury. Follow her heartbeat.";
+  $("#restart").hidden = (!paused && !continuing) || j.done;
   btn.textContent = !ready
     ? "Loading…"
     : j.done
       ? "Play again"
       : paused
         ? "Resume"
-        : j.part
+        : continuing
           ? "Continue  ›"
           : "Begin  ›";
 };
@@ -216,6 +233,7 @@ $("#restart").onclick = () => {
   if (!confirm("Return to the first passage? Collected echoes will be kept."))
     return;
   store.part = 0;
+  delete store.checkpoint;
   j.persist();
   j.build();
   btn.click();
@@ -371,7 +389,9 @@ function hud() {
                   : t < 6
                     ? ""
                     : "TITAN   /   I remember you both."
-                : j.row[0],
+                : j.part === 2
+                  ? "FURY   /   The other side of the tower"
+                  : j.row[0],
     );
     return;
   }
@@ -397,11 +417,14 @@ function hud() {
         : j.phase === 1 && j.g.y < 3
           ? "Climb the stone steps"
           : "Strike the exposed core";
-  else if (gap && gap.x - j.g.x > 14.8 && gap.x - j.g.x < 23)
-    goal = "Double jump across";
+  else if (j.jumpCue) goal = j.jumpCue;
   else if (gap?.type === "+" && gap.x - j.g.x < 11)
     goal = "Jump onto the ledge";
   write("#goal", goal);
+  $("#jump").classList.toggle(
+    "prompt",
+    goal === "Jump now" || goal === "Jump again",
+  );
   $("#distance").style.width =
     (j.boss ? j.bossHP : Math.max(0, (j.g.x / j.end) * 100)) + "%";
   $("#distance").style.background = j.boss ? "#ff6577" : "#70ffec";
@@ -415,31 +438,39 @@ function hud() {
     "#sub",
     j.respawn
       ? "Returning to safety…"
-      : j.echoPulse
-        ? "Echo recovered   ·   Health & power restored"
-        : j.sayTime
-          ? j.line
-          : j.part === 0 && j.g.x < 13
-            ? touch
-              ? "Move right   ·   Hold the fist to chain hits"
-              : "Move right   ·   Hold A to chain hits"
-            : j.part === 0 && j.g.x > 34 && j.g.x < 54
-              ? touch
-                ? "Double tap ↑ to cross the broken bridge"
-                : "Press ↑ twice to cross the broken bridge"
-              : j.part === 0 && j.g.x > 95 && j.g.x < 113
+      : j.counter > 0
+        ? touch
+          ? "Perfect guard  ·  Tap the fist"
+          : "Perfect guard  ·  Press A"
+        : j.part === 0 && j.g.x > 14 && j.g.x < 30 && !j.hits
+          ? touch
+            ? "Tap ↑ to launch, then hold the fist"
+            : "W to launch, then hold A"
+          : j.echoPulse
+            ? "Echo recovered   ·   Health & power restored"
+            : j.sayTime
+              ? j.line
+              : j.part === 0 && j.g.x < 13
                 ? touch
-                  ? "Use ⚡ to dash through enemies"
-                  : "Press S to dash through enemies"
-                : j.part === 1 && j.g.x < 24
+                  ? "Move right   ·   Hold the fist to chain hits"
+                  : "Move right   ·   Hold A to chain hits"
+                : j.part === 0 && j.g.x > 34 && j.g.x < 54
                   ? touch
-                    ? "Slide the stick up or down to sidestep"
-                    : "Use I and K to sidestep"
-                  : !j.flying && j.energy === 100
+                    ? "Jump again near the top of your jump"
+                    : "Press ↑ again near the top of your jump"
+                  : j.part === 0 && j.g.x > 95 && j.g.x < 113
                     ? touch
-                      ? "Tap ♥ for Heartstorm"
-                      : "Press E for Heartstorm"
-                    : "",
+                      ? "Use ⚡ to dash through enemies"
+                      : "Press S to dash through enemies"
+                    : j.part === 1 && j.g.x < 24
+                      ? touch
+                        ? "Slide the stick up or down to sidestep"
+                        : "Use I and K to sidestep"
+                      : !j.flying && j.energy === 100
+                        ? touch
+                          ? "Tap ♥ for Heartstorm"
+                          : "Press E for Heartstorm"
+                        : "",
   );
 }
 try {

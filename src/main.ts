@@ -210,7 +210,9 @@ let page: Page = inspect
   ? "inspect"
   : params.get("play") === "1"
     ? "fight"
-    : "splash";
+    : params.has("home") || params.has("classic")
+      ? "home"
+      : "splash";
 const names = ["volt", "fury", "aero", "ion", "blaze"];
 const types = ["Lightning", "Rage", "Wind", "Plasma", "Fire"];
 const colors = ["#49faff", "#ff679f", "#ffe379", "#a6f7ff", "#ff9b32"];
@@ -3297,6 +3299,7 @@ if (params.get("play") === "1" && !inspect) startRound();
 if (inspect) preview(0);
 if (lobby.hidden) draw();
 else showcase(0);
+if (page === "home" && params.has("classic")) story.openClassic();
 app.once("frameend", () => {
   $("#loading").remove();
   performance.mark("ready");

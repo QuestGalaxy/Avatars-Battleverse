@@ -666,3 +666,22 @@ export function contact(id: number, move: string, force: number, dir: number) {
   if (force > 0.63)
     note(pitch * 0.29, 36, 0.21, v * 1.35, "sine", 0.037, -dir * 0.22);
 }
+
+// Slightly detuned partials give the tower its long, beating decay.
+export function towerBell() {
+  for (const [i, partial] of [
+    1, 1.002, 2.01, 2.39, 3.02, 4.17, 5.43,
+  ].entries()) {
+    const f = 147 * partial;
+    note(
+      f * 1.004,
+      f,
+      3.7 - i * 0.39,
+      0.055 / (1 + i * 0.42),
+      "sine",
+      0,
+      i % 2 ? 0.28 : -0.28,
+    );
+  }
+  texture(2600, 380, 0.12, 0.042);
+}

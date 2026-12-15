@@ -60,7 +60,7 @@ let scene: StoryScene | undefined,
 const num = (n: number) => String(n + 1).padStart(2, "0");
 function label() {
   el("#story").innerHTML =
-    `<span>◆ &nbsp;STORY</span><small>${num(s.chapter)} / 10</small>`;
+    `<span>◆ &nbsp;STORY</span><small>CH. I</small>`;
   document.body.style.setProperty(
     "--homeStory",
     `url('/${chapters[s.chapter][3]}.webp')`,
@@ -280,10 +280,11 @@ panel.onclick = (e) => {
 panel.oncancel = (e) => {
   if (busy) e.preventDefault();
 };
-el("#story").onclick = () => {
+el("#story").onclick = () => location.assign("/?kingdom");
+export function openClassic() {
   selected = s.chapter < s.done && s.done < 10 ? s.done : s.chapter;
   show();
-};
+}
 el("#camp").onclick = () => {
   selected = s.chapter;
   show();
