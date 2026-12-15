@@ -512,3 +512,42 @@ meter::-webkit-meter-optimum-value {
     }
   }
 }
+
+#buttons #tag {
+  left: max(2vw, env(safe-area-inset-left));
+  bottom: 60dvh;
+  width: max(44px, 14dvh);
+  height: max(44px, 14dvh);
+  padding: 0;
+  border-color: #ff93bd;
+  background: center 25% / cover url("/fury-face.webp") #6f133a;
+}
+#buttons #tag.volt {
+  border-color: #78f4ff;
+  background-image: url("/volt-face.webp");
+  background-color: #103e78;
+}
+#buttons #tag[hidden] {
+  display: none;
+}
+#buttons #tag svg {
+  position: absolute;
+  bottom: -6%;
+  right: -11%;
+  padding: 5%;
+  width: 49%;
+  height: 49%;
+  color: white;
+  background: #071433;
+  border-radius: 50%;
+}
+#buttons #tag.link,
+#buttons #ult.twin {
+  border-color: #fff6ad;
+  box-shadow:
+    0 0 0 0.45dvh #fcbd38,
+    0 0 3dvh #ffae22;
+}
+#buttons #ult.twin {
+  background: linear-gradient(120deg, #009bea, #df0058);
+}

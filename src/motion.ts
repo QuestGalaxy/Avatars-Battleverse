@@ -1,7 +1,11 @@
+import timed from "./precision.json" with { type: "json" };
 import { bank } from "./baked.ts";
 import { clamp, type Sim } from "./sim.ts";
 export const attacks = Object.keys(bank[0]).slice(0, 31);
-export function clip(f: Sim) {
+const finishers = timed as unknown as typeof bank;
+export function clip(f: Sim & { precision?: boolean }) {
+  if (f.precision && finishers[f.hero]?.[f.action])
+    return finishers[f.hero][f.action];
   return bank[f.hero]?.[f.action];
 }
 export function sample(f: Sim, frame: number) {

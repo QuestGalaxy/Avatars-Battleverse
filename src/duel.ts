@@ -126,6 +126,9 @@ export class Fighter extends Sim {
   bufferedRoute = -1;
   precision = false;
   bufferedPrecision = false;
+  // Hold away on the confirmed second beat to trade launch distance for pursuit.
+  bufferReturn = false;
+  returnHit = false;
   completed = -1;
   completions = 0;
   markTime = 0;
@@ -856,6 +859,11 @@ export class Fighter extends Sim {
           this.confirmed === this.combo &&
           this.flash >= 0 &&
           this.flash < 0.065;
+        this.bufferReturn =
+          this.hero < 2 &&
+          this.combo === 2 &&
+          this.bufferedPrecision &&
+          this.stick * this.dir < -0.58;
       }
       return;
     }
@@ -887,6 +895,8 @@ export class Fighter extends Sim {
     }
     const input =
       this.bufferedRoute >= 0 ? this.bufferedRoute : this.routeInput;
+    this.returnHit = this.bufferReturn && this.combo === 3;
+    this.bufferReturn = false;
     this.precision = this.bufferedPrecision;
     this.bufferedRoute = -1;
     this.bufferedPrecision = false;
@@ -1150,6 +1160,7 @@ export class Fighter extends Sim {
     this.brakeQueue = this.riposte = 0;
     this.confirmed = 0;
     this.route = this.bufferedRoute = -1;
+    this.returnHit = this.bufferReturn = false;
     this.precision = this.bufferedPrecision = false;
     this.launchPending = false;
     this.dropCounter = this.pursuit = 0;
@@ -2799,6 +2810,33 @@ export class Duel {
       b.vx *= stale / b.mass;
       b.vy *= stale / Math.sqrt(b.mass);
     }
+    const pursuitFinish =
+      done &&
+      a.returnHit &&
+      a.precision &&
+      a.hero < 2 &&
+      a.stamina >= 0.28 &&
+      !b.outside;
+    if (pursuitFinish) {
+      a.stamina -= 0.28;
+      b.vx *= a.hero === 0 ? 0.58 : 0.31;
+      if (a.hero === 0) {
+        // Close the gap without teleporting through edges. Jump can chase the pop.
+        b.vy = clamp(b.vy, 7, 12);
+        a.vx = direction * 10;
+        a.blink = 0.18;
+        a.pursuit = 0.52;
+      } else {
+        // An upward rebound creates a read for both players. Retain air escape.
+        b.vy = clamp(Math.abs(b.vy) * 1.25, 10, 15);
+        a.armor = 0.16;
+        a.grabLock = 0;
+        a.scar = 0.85;
+        a.scarX = b.x;
+      }
+      a.impact = 2.1;
+      this.slow = 0.14;
+    }
     if (shatter) {
       b.ice = 0;
       b.breakIce = 0.35;
@@ -2915,6 +2953,11 @@ export class Duel {
         dmg * 0.0028 +
         (finisher ? 0.034 : 0) +
         (a.hero === 1 ? 0.014 : 0) +
+        (done && a.precision && a.hero < 2
+          ? a.hero === 0
+            ? 0.009
+            : 0.021
+          : 0) +
         (a.sweet ? 0.008 : 0) +
         (a.arenaWidth > 1 && finisher
           ? 0.009 * clamp(Math.abs(a.vx) / 10)
@@ -2939,8 +2982,12 @@ export class Duel {
     }
     if (done)
       this.announce(
-        (a.precision ? "★ " : "") +
-          titles[a.hero][link].toLocaleUpperCase("en-US"),
+        pursuitFinish
+          ? a.hero === 0
+            ? "FLASH CHASE"
+            : "CRIMSON BOUNCE"
+          : (a.precision ? "★ " : "") +
+              titles[a.hero][link].toLocaleUpperCase("en-US"),
         0.65,
       );
     else if (a.sweet) this.announce("DIRECT HIT!", 0.43);

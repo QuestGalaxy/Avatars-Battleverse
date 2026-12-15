@@ -1038,7 +1038,7 @@ test("Blender additive facial curves include eleven distinct clips per hero", as
   assert.equal(expressions.length, 5);
   for (const set of expressions) {
     assert.equal(set.length, 11);
-    assert.equal(new Set(set.map(x=>JSON.stringify(x))).size,11)
+    assert.equal(new Set(set.map((x) => JSON.stringify(x))).size, 11);
     for (const frames of set) {
       assert(frames.length >= 10);
       assert(
@@ -1220,3 +1220,33 @@ test("ledge vault is spent until landing", () => {
   a.climb(true);
   assert.ok(a.safe < 0.1 && a.vx === 4);
 });
+
+for (const id of [0, 1]) {
+  test("Confirmed return finisher trades knockback for position " + id, () => {
+    const finish = (axis, stamina) => {
+      const d = bout(id),
+        f = d.player;
+      f.strike();
+      for (let beat = 1; beat <= 3; beat++) {
+        for (let n = 0; n < 90 && f.hits < beat; n++) d.tick(0);
+        assert.equal(f.hits, beat);
+        if (beat === 3) break;
+        if (beat === 2) {
+          f.stick = axis * f.dir;
+          f.stamina = stamina;
+        }
+        f.strike();
+        f.stick = 0;
+      }
+      return d;
+    };
+    const drive = finish(-1, 1),
+      normal = finish(0, 1),
+      tired = finish(-1, 0);
+    assert(drive.player.returnHit);
+    assert(Math.abs(drive.cpu.vx) < Math.abs(normal.cpu.vx));
+    assert.equal(tired.cpu.vx, normal.cpu.vx);
+    assert(drive.player.stamina < normal.player.stamina);
+    assert(id === 0 ? drive.player.pursuit >= 0.5 : drive.cpu.vy >= 10);
+  });
+}

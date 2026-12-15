@@ -123,6 +123,8 @@ export function rig(hero: pc.Entity) {
       if (
         name === "readyBreath" ||
         name === "signatureWalk" ||
+        name === "duet" ||
+        name === "handoff" ||
         name === "ultimate" ||
         name === "podium" ||
         g.beat > 0

@@ -245,3 +245,49 @@ assert(warning && !gate.showdown && gate.finishTime > 0);
 console.log(
   "Both hero links, style repetition, old save recovery, Regent lock-on and finisher passed.",
 );
+for (const part of [0, 2])
+  for (const lift of [false, true]) {
+    const j = new Chapter({ ...fresh(), part });
+    j.skip();
+    const enemy = j.foes[0];
+    Object.assign(enemy, { kind: "Hound", x: 3, hp: 260 });
+    j.skillCD = 2;
+    j.energy = 80;
+    for (let i = 0; i < 59; i++)
+      j.step(0.01, {
+        ...blank(),
+        hit: !lift && i === 0,
+        lift: lift && i === 0,
+        tag: i === 16 || i === 35,
+      });
+    assert.equal(j.g.hero, part === 0 ? 1 : 0);
+    assert.equal(j.hits, 2);
+    assert.equal(
+      j.g.action,
+      lift ? (part === 0 ? "diveIn" : "linkSky") : "entry",
+    );
+    assert(j.duetReady && j.reserveCD > 0 && !j.skillCD);
+    for (let i = 0; i < 110 && !j.duo; i++)
+      j.step(0.01, { ...blank(), ult: true });
+    assert(j.duo > 0 && !j.energy && !j.contributors);
+    assert(enemy.hp > 0);
+    for (let i = 0; i < 50; i++) j.step(0.01, blank());
+    assert.equal(enemy.hp, 0);
+    assert.equal(j.moveName, "Twin Heartstorm");
+  }
+for (const part of [4, 8, last]) {
+  const j = new Chapter({ ...fresh(), part });
+  j.skip();
+  assert(!j.canTag);
+}
+const cells = new Chapter(fresh());
+cells.skip();
+for (let i = 0; i < 3; i++) cells.impact(1, 1, 0, false);
+assert.equal(cells.sparksHeld, 3);
+cells.strike("surge");
+assert(cells.chargedStrike && cells.sparksHeld === 0);
+cells.strike("jab");
+assert(!cells.chargedStrike);
+console.log(
+  "Ground and air swaps both ways, cooldowns, shared energy, dual impact, solo beats and overcharge passed.",
+);

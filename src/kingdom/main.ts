@@ -22,9 +22,11 @@ const actions = [
   "dash",
   "lift",
   "ult",
+  "tag",
 ] as const;
 type Action = (typeof actions)[number];
 const icons = {
+  tag: "M3 8H21L16 3M21 16H3L8 21",
   jump: "M5 17 12 10 19 17 M5 10 12 3 19 10",
   hit: "M4 14 3 8Q3 5 7 6V4Q8 2 11 4Q14 1 16 5Q20 3 20 8V14L15 21H8Z M7 6V10M11 4V9M16 5V9 M4 14 10 11 13 13 9 16",
   skill: "M14 2 4 14H11L9 22 20 9H13Z",
@@ -42,6 +44,7 @@ const keys: Record<string, Action> = {
   KeyQ: "dash",
   KeyW: "lift",
   KeyE: "ult",
+  KeyR: "tag",
 };
 const old = () => {
   try {
@@ -151,7 +154,7 @@ document.body.insertAdjacentHTML(
 <div id="styleRank" hidden><b id="grade"></b><span id="chain"></span><small id="moveName"></small><i></i></div>
 <div id="pad"><i></i></div>
 <div id="buttons">${actions.map((a) => '<button aria-label="' + a + '" id="' + a + '"><svg viewBox="0 0 24 24"><path d="' + icons[a] + '"/></svg></button>').join("")}</div>
-<div id="help">← → Move　↑ Jump ×2　↕ I / K Depth　 A Strike　 S Surge　 D Guard　 Q Dash　 W Launch　 E Heartstorm</div>
+<div id="help">← → Move　↑ Jump ×2　↕ I / K Depth　 A Strike　 S Surge　 D Guard　 Q Dash　 W Launch　 E Heartstorm　 R Swap</div>
 </div>
 <div id="sub"></div>
 <button id="pause" hidden aria-label="Pause">Ⅱ</button><button id="skip" hidden>SKIP ›</button>
@@ -361,7 +364,7 @@ function input(): Input {
       (j.flying ? held("ArrowUp") : 0) ||
     dead(p?.axes[1] || 0);
   for (const [i, k] of actions.entries()) {
-    const current = !!p?.buttons[[0, 2, 3, 4, 5, 1, 7][i]]?.pressed;
+    const current = !!p?.buttons[[0, 2, 3, 4, 5, 1, 7, 6][i]]?.pressed;
     a[k] =
       pressed.has(k) ||
       (current && (!padKeys[i] || k === "guard" || k === "hit"));
@@ -482,7 +485,16 @@ function hud() {
     j.boss || j.showdown ? "#ff6577" : "#70ffec";
   ($("#hp") as HTMLMeterElement).value = j.hp;
   ($("#energy") as HTMLMeterElement).value = j.energy;
-  write("#lvl", "✧ " + store.beacons.length);
+  write(
+    "#lvl",
+    j.flying
+      ? "✧ " + store.beacons.length
+      : j.memory
+        ? j.furyTime
+          ? "RAGE " + Math.ceil(j.furyTime)
+          : "✧ " + store.beacons.length
+        : "◆".repeat(j.sparksHeld) + "◇".repeat(3 - j.sparksHeld),
+  );
   const rank = $("#styleRank");
   rank.hidden = j.flying || !j.styleTime;
   if (!rank.hidden) {
@@ -491,13 +503,28 @@ function hud() {
       "#chain",
       j.hits > 0 ? j.hits + (j.hits === 1 ? " HIT" : " HITS") : "STYLE",
     );
-    write("#moveName", j.furyTime ? "RAGE  /  " + j.moveName : j.moveName);
+    write(
+      "#moveName",
+      j.memory && j.furyTime ? "RAGE  /  " + j.moveName : j.moveName,
+    );
     rank.style.setProperty("--score", Math.min(1, j.style / 210) * 100 + "%");
     rank.style.setProperty(
       "--glow",
-      j.furyTime ? "#ff7299" : j.style >= 140 ? "#ffce6d" : "#67edff",
+      j.memory && j.furyTime
+        ? "#ff7299"
+        : j.style >= 140
+          ? "#ffce6d"
+          : "#67edff",
     );
   }
+  const other = j.memory ? "Volt" : "Fury";
+  const tag = $("#tag");
+  tag.hidden = !j.canTag;
+  tag.setAttribute("aria-label", "Swap to " + other);
+  tag.classList.toggle("volt", j.memory);
+  tag.classList.toggle("cool", j.tagCD > 0.2);
+  tag.classList.toggle("link", !j.tagCD && j.hitCD > 1.72);
+  $("#ult").classList.toggle("twin", j.duetReady);
   $("#ult").classList.toggle("charged", j.energy === 100);
   $("#skill").classList.toggle("cool", !!j.skillCD);
   write(
@@ -506,51 +533,80 @@ function hud() {
       ? "Returning to safety…"
       : j.finishTime
         ? "Crown broken  ·  The gate is open"
-        : j.dodge
-          ? "Perfect dodge  ·  Strike now"
-          : j.hits > 0 &&
-              j.hitCD > 1.32 &&
-              !j.skillCD &&
-              !j.boss &&
-              !j.flying &&
-              !j.showdown
-            ? (touch ? "Tap ⚡" : "Press S") +
-              (j.memory ? " for a seismic throw" : " for chain lightning")
-            : j.counter > 0
-              ? touch
-                ? "Perfect guard  ·  Tap the fist"
-                : "Perfect guard  ·  Press A"
-              : j.part === 0 && j.g.x > 14 && j.g.x < 30 && !j.hits
-                ? touch
-                  ? "Tap ↑ to launch, then hold the fist"
-                  : "W to launch, then hold A"
-                : j.part === 0 && j.g.x > 66 && j.g.x < 92
-                  ? "Keep running  ·  The bridge is falling"
-                  : j.echoPulse
-                    ? "Echo recovered   ·   Health & power restored"
-                    : j.sayTime
-                      ? j.line
-                      : j.part === 0 && j.g.x < 13
+        : j.duo
+          ? "TWIN HEARTSTORM"
+          : j.duetReady && !j.caught
+            ? (touch
+                ? "Tap ♥"
+                : navigator.getGamepads?.()[0]
+                  ? "RT"
+                  : "Press E") + "  ·  Twin Heartstorm"
+            : j.canTag && !j.tagCD && j.hitCD > 1.72 && !j.caught
+              ? (touch
+                  ? "Tap ⇄"
+                  : navigator.getGamepads?.()[0]
+                    ? "LT"
+                    : "Press R") +
+                "  ·  " +
+                other +
+                " follow-up"
+              : !j.memory &&
+                  j.sparksHeld === 3 &&
+                  !j.skillCD &&
+                  !j.caught &&
+                  !j.flying
+                ? (touch
+                    ? "Tap ⚡"
+                    : navigator.getGamepads?.()[0]
+                      ? "Y"
+                      : "Press S") + "  ·  Overcharge"
+                : j.dodge
+                  ? "Perfect dodge  ·  Strike now"
+                  : j.hits > 0 &&
+                      j.hitCD > 1.32 &&
+                      !j.skillCD &&
+                      !j.boss &&
+                      !j.flying &&
+                      !j.showdown
+                    ? (touch ? "Tap ⚡" : "Press S") +
+                      (j.memory
+                        ? " for a seismic throw"
+                        : " for chain lightning")
+                    : j.counter > 0
+                      ? touch
+                        ? "Perfect guard  ·  Tap the fist"
+                        : "Perfect guard  ·  Press A"
+                      : j.part === 0 && j.g.x > 14 && j.g.x < 30 && !j.hits
                         ? touch
-                          ? "Move right   ·   Hold the fist to chain hits"
-                          : "Move right   ·   Hold A to chain hits"
-                        : j.part === 0 && j.g.x > 34 && j.g.x < 54
-                          ? touch
-                            ? "Jump again near the top of your jump"
-                            : "Press ↑ again near the top of your jump"
-                          : j.part === 0 && j.g.x > 95 && j.g.x < 113
-                            ? touch
-                              ? "Tap » to dodge an attack"
-                              : "Press Q to dodge an attack"
-                            : j.part === 1 && j.g.x < 24
-                              ? touch
-                                ? "Slide the stick up or down to sidestep"
-                                : "Use I and K to sidestep"
-                              : !j.flying && j.energy === 100
+                          ? "Tap ↑ to launch, then hold the fist"
+                          : "W to launch, then hold A"
+                        : j.part === 0 && j.g.x > 66 && j.g.x < 92
+                          ? "Keep running  ·  The bridge is falling"
+                          : j.echoPulse
+                            ? "Echo recovered   ·   Health & power restored"
+                            : j.sayTime
+                              ? j.line
+                              : j.part === 0 && j.g.x < 13
                                 ? touch
-                                  ? "Tap ♥ for Heartstorm"
-                                  : "Press E for Heartstorm"
-                                : "",
+                                  ? "Move right   ·   Hold the fist to chain hits"
+                                  : "Move right   ·   Hold A to chain hits"
+                                : j.part === 0 && j.g.x > 34 && j.g.x < 54
+                                  ? touch
+                                    ? "Jump again near the top of your jump"
+                                    : "Press ↑ again near the top of your jump"
+                                  : j.part === 0 && j.g.x > 95 && j.g.x < 113
+                                    ? touch
+                                      ? "Tap » to dodge an attack"
+                                      : "Press Q to dodge an attack"
+                                    : j.part === 1 && j.g.x < 24
+                                      ? touch
+                                        ? "Slide the stick up or down to sidestep"
+                                        : "Use I and K to sidestep"
+                                      : !j.flying && j.energy === 100
+                                        ? touch
+                                          ? "Tap ♥ for Heartstorm"
+                                          : "Press E for Heartstorm"
+                                        : "",
   );
 }
 try {

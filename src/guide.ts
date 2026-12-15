@@ -164,7 +164,13 @@ function draw() {
       : "Hold " + k(3) + " + " + k(1) + " to grab.") +
     " At MAX, release direction and press " +
     k(2) +
-    " for your Ultimate.";
+    " for your Ultimate." +
+    (hero < 2
+      ? " On hit two, press Back + " +
+        k(1) +
+        " for " +
+        (hero === 0 ? "Flash Chase." : "Crimson Bounce.")
+      : "");
   el("stepsToggle").textContent = progress >= 5 ? "Replay tips" : "Skip tips";
   el("keysToggle").textContent = showKeys ? "Hide key bar" : "Show key bar";
   el("keysToggle").hidden = touch;

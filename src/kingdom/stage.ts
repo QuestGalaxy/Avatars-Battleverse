@@ -280,6 +280,13 @@ export async function stage(j: Chapter) {
       );
     }
   }
+  function duetPhase(hero: number, remaining: number) {
+    const [start, , rows] = bank[hero].duet;
+    const contact = start / (rows.length - 1);
+    return remaining > 0.52
+      ? (contact * (0.78 - remaining)) / 0.26
+      : contact + (1 - contact) * (1 - remaining / 0.52);
+  }
   return function draw(dt: number) {
     t += dt;
     const pose = j.memory ? emote : original,
@@ -410,6 +417,13 @@ export async function stage(j: Chapter) {
             ? g.dir * 3.2 * sin(j.finishTime * 2)
             : 1.2;
       pitch = intro ? -1.3 : end ? 1.8 : 3.8;
+    }
+    if (!still && !f && j.duo) {
+      const beat = sin((PI * j.duo) / 0.78);
+      d += (19 - d) * beat;
+      yaw += beat * 6 * g.dir;
+      fx += (x - g.dir * 1.25 - fx) * beat;
+      fy += (y + 2.35 - fy) * beat;
     }
     if (j.freeze > 0 && !still) d -= j.contact.strong ? 1.65 : 0.55;
     if (!still && !f && j.contact.life) {
@@ -986,12 +1000,21 @@ export async function stage(j: Chapter) {
         );
       }
     }
+    if (j.duo && !f) {
+      g.preview = "duet";
+      g.phase = duetPhase(g.hero, j.duo);
+    }
     pose(g);
     const drop = f === "wake" ? 13 * (1 - smooth(age / 1.14)) : 0;
     const vy = drop + (f === "heart" ? 6 * sin(PI * clamp((age - 1) / 4)) : 0);
-    const vx = f === "heart" ? x + (31 - x) * smooth((age - 1.3) / 1.9) : x;
+    const duetWeight = still || f ? 0 : sin((PI * j.duo) / 0.78);
+    const front = z + duetWeight * 2.6;
+    const vx =
+      f === "heart"
+        ? x + (31 - x) * smooth((age - 1.3) / 1.9)
+        : x - g.dir * duetWeight * 1.52;
     volt.enabled = !j.memory;
-    player.setPosition(vx, y + vy, z + bend(vx));
+    player.setPosition(vx, y + vy, front + bend(vx));
     if (["stoneLand", "brace", "breakChains"].includes(g.preview)) {
       const rows = bank[g.hero][g.preview][2];
       player.translate(
@@ -1020,6 +1043,7 @@ export async function stage(j: Chapter) {
         }
       }
     }
+    player.setLocalScale(1, 1, 1);
     player.enabled = !(f === "wake" && age > 7.55);
     if (j.part === 8 && !f && vx > j.end - 20) {
       volt.enabled = true;
@@ -1042,9 +1066,18 @@ export async function stage(j: Chapter) {
       const [tx, ty] = xy(j.trail + 3, y + 1, -1);
       halo(tx, ty, 5 * u, gold, 0.51);
     }
-    const [px, py] = xy(vx, y + vy + 1.71, z + 0.91);
-    if (j.furyTime || j.dodge || j.finishTime) {
-      const accent = j.furyTime ? pink : blue;
+    const [px, py] = xy(
+      vx + g.dir * duetWeight * 2.85,
+      y + vy + 1.71,
+      front + 0.91,
+    );
+    if (
+      (j.memory && j.furyTime) ||
+      (!j.memory && j.sparksHeld === 3) ||
+      j.dodge ||
+      j.finishTime
+    ) {
+      const accent = j.memory && j.furyTime ? pink : blue;
       halo(px, py, 3.3 * u, accent, 0.24);
       if (!still)
         for (let i = 0; i < 8; i++) {
@@ -1107,7 +1140,43 @@ export async function stage(j: Chapter) {
           cuff.rotateLocal(90, 0, 0);
         }
       }
-    if (fury.enabled && !j.memory && f !== "heart") {
+    if (!f && (j.duo || j.relay)) {
+      const duo = j.duo > 0,
+        phase = clamp(1 - (duo ? j.duo / 0.78 : j.relay / 0.41));
+      const mate = j.memory ? volt : fury,
+        partner = j.memory ? guest : girl;
+      const tint = j.memory ? blue : pink;
+      partner.dir = partner.face = g.dir;
+      partner.t = t;
+      partner.preview = duo ? "duet" : "handoff";
+      partner.phase = duo ? duetPhase(partner.hero, j.duo) : phase;
+      mate.enabled = true;
+      if (j.memory) original(partner);
+      else emote(partner);
+      const gap = duo ? 2.55 + 1.4 * cos(phase * PI) : 1.2 + phase * 3.2;
+      const mx = vx - g.dir * gap,
+        my = y + (still ? 0 : sin(phase * PI) * (duo ? 1.65 : 0.96));
+      const size = duo
+        ? smooth(phase * 6) * smooth((1 - phase) * 5)
+        : 1 - smooth(phase);
+      mate.setLocalScale(size, size, size);
+      mate.setPosition(mx, my, front + bend(mx) - 0.75);
+      const [sx, sy] = xy(mx, my + size * 1.6, front - 0.75);
+      halo(sx, sy, u * (duo ? 3.3 : 2.8 * size), tint, 0.48);
+      if (!still) {
+        arc(sx, sy, px, py, tint, 3, u * 0.27);
+        if (duo)
+          arc(
+            sx,
+            sy,
+            px + g.dir * 3 * u,
+            py,
+            phase > 0.32 ? blue : pink,
+            4,
+            u * 0.54,
+          );
+      }
+    } else if (fury.enabled && !j.memory && f !== "heart") {
       const p = fury.getPosition(),
         [X, Y] = xy(p.x, p.y + 1.62, p.z - bend(p.x));
       circle(X, Y, u * 2.29, pink, 2);
@@ -1149,7 +1218,7 @@ export async function stage(j: Chapter) {
             u * 0.13,
           );
       if (!still && (j.rage || (f === "heart" && age < 5))) {
-        for (let k = 0; k < 7; k++)
+        for (let k = 0; k < (j.duo ? 3 : 7); k++)
           arc(
             px,
             py,
@@ -1183,17 +1252,17 @@ export async function stage(j: Chapter) {
       halo(
         hx,
         hy,
-        (hit.strong ? 2.87 : 1.96) * u,
+        (hit.strong ? 2.18 : 1.76) * u,
         hit.strong ? gold : j.memory ? pink : blue,
-        (1 - k) * 0.82,
+        (1 - k) * 0.54,
       );
       ctx.globalAlpha = (1 - k) ** 2;
       for (let i = 0; i < (hit.strong ? 12 : 7); i++) {
         const a = i * 2.4,
           rad = u * (i % 2 ? 2.46 : 1.25);
         arc(
-          hx,
-          hy,
+          hx + 0.39 * u * cos(a),
+          hy + 0.39 * u * sin(a),
           hx + rad * cos(a),
           hy + rad * sin(a),
           i % 3 ? gold : blue,
@@ -1235,7 +1304,8 @@ export async function stage(j: Chapter) {
       ctx.moveTo(X, Y);
       ctx.lineTo(X - p.vx * u * 0.027, Y + p.vy * u * 0.027);
       ctx.stroke();
-      if (p.life / p.max > 0.69) halo(X, Y, u * 0.65, p.color, 0.5);
+      if (!still && p.life / p.max > 0.69)
+        halo(X, Y, u * 0.49, p.color, j.duo ? 0.12 : 0.29);
     }
     ctx.globalAlpha = 1;
     if (!still && j.part < 4) {
