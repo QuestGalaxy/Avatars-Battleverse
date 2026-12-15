@@ -481,3 +481,4 @@ main.expedition #special em {
   white-space: normal;
   text-wrap: balance;
 }
+#fallen { background:linear-gradient(110deg,#53edf4,#c8ffef);padding:1.6dvh 2.6dvh;border-radius:2dvh;font-size:min(3dvh,1.65vw);color:#0d1737;text-decoration:none;box-shadow:0 0 2dvh #12cefe80;white-space:nowrap}

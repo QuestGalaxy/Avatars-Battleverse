@@ -112,7 +112,7 @@ function show(t = 0) {
     )
     .join("");
   const playable = unlocked && !busy;
-  panel.innerHTML = `<header><button id="leave" aria-label="Back">‹</button><h1>${title}</h1><div>♥ ${s.done}/10 &nbsp; ◈ ${s.coins} &nbsp; LV ${level(s)}</div></header>
+  panel.innerHTML = `<header><button id="leave" aria-label="Back">‹</button><h1>${title}</h1><a id="fallen" href="/?kingdom">✦ Fallen Kingdom ›</a><div>♥ ${s.done}/10 &nbsp; ◈ ${s.coins} &nbsp; LV ${level(s)}</div></header>
  <nav>${["Map", "Team", "Inventory", "Journal"].map(row).join("")}</nav>
  <section>${
    t === 0

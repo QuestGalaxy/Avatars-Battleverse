@@ -34,6 +34,12 @@
       name="apple-mobile-web-app-status-bar-style"
       content="black-translucent"
     />
+    <style id="bootStyle">
+      html { background: #061127; }
+      body > :not(#loading) { visibility: hidden; }
+      #loading { position:fixed; inset:0; display:grid; place-items:center; background:radial-gradient(#1c345b,#04091c); }
+      #loading img { position:absolute; width:min(68vw,86vh); }
+    </style>
   </head>
   <body>
     <div id="sky"></div>
@@ -379,6 +385,6 @@
     <div id="loading">
       <img src="/logo.webp" alt="Avatars Battleverse" /><i></i>
     </div>
-    <script type="module" src="/src/main.ts"></script>
+    <script type="module" src="/src/boot.ts"></script>
   </body>
 </html>

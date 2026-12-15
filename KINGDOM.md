@@ -1,0 +1,44 @@
+# The Fallen Kingdom
+
+Open [the chapter](https://play.avatarsai.net/?kingdom) or choose Story and then Fallen Kingdom on the world map. The original campaign uses a separate save. The new mode stores the current passage, echoes and completion count under `battleverse.kingdom.1` on the current origin. A reload starts the current passage from its entrance. Lantern checkpoints within a passage are temporary.
+
+Move with the arrow keys and jump with Up or Space. Jump again in midair over broken bridges. Use I and K to change depth. On a phone, drag the left stick and use the blue double arrow to jump. In flight, steer vertically and pass through the blue rings. The rings and ordinary fights are optional.
+
+| Action | Keyboard | Xbox layout |
+|---|---|---|
+| Jump | Up / Space | A |
+| Chain hits | Hold A | Hold X |
+| Surge | S | Y |
+| Guard / parry | D | LB |
+| Dash | Q | RB |
+| Launch | W | B |
+| Heartstorm | E | RT |
+| Pause | Esc / P | Start |
+
+For Titan, let the red marker lock on and dash away. Attack when the core is vulnerable. In the second phase double jump onto the broken steps. In the final phase step to either side of the red lane. Strike once prompted to break the crown.
+
+## Development
+
+Run from the repository root with Node 24 after npm ci. Use npm run dev and append /?kingdom to the printed URL. For browser tests build first and start Vite preview. Use a fresh browser profile for each control test.
+
+```sh
+node kingdom-check.mjs
+npm run build
+npm run preview -- --port 5378 --strictPort
+# In a second terminal
+URL=http://localhost:5378/ node kingdom-browser.mjs
+```
+
+The simulation check plays both a combat route and a bypass route with fixed inputs. Its simulated duration is a benchmark, not a playtime guarantee. The browser test uses a separate Chromium context, emulates two-finger input and loads a temporary test checkpoint for the boss.
+
+## Asset sources
+
+The game uses the existing Volt and Fury rigs. To rebuild the new geometry, action curves and two original music tracks, use Blender 5.3 and the project dependencies.
+
+```sh
+blender -b -t 4 --python-exit-code 1 -P art/kingdom.py
+blender -b -t 4 --python-exit-code 1 -P art/kingdom_motion.py
+node art/kingdom-score.mjs
+```
+
+The three distant landscapes are static WebP backgrounds generated with ImageGen. The playable geometry, lighting, characters and effects render at runtime.
