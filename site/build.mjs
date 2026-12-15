@@ -53,3 +53,4 @@ for (const file of [
   await cp("site/" + file, dir + file, { recursive: true });
 for (const name of ["volt", "fury", "aero", "ion", "blaze", "podium"])
   await copyFile("public/" + name + ".glb", dir + name + ".glb");
+await copyFile("public/battleverse-clash.jpg", dir + "battleverse-clash.jpg");
