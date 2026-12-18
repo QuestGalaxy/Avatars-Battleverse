@@ -45,7 +45,7 @@ function sync() {
 document.addEventListener("fullscreenchange", sync);
 installed.addEventListener("change", sync);
 sync();
-if (standalone.matches || installed.matches) void landscape();
+if ((standalone.matches || installed.matches) && location.search) void landscape();
 fullBtn.onclick = () => {
   if (document.fullscreenElement) void document.exitFullscreen();
   else void full(true);

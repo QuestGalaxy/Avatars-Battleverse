@@ -927,3 +927,28 @@ body #keyStrip kbd:not(.lit) {
     padding: 0.9dvh;
   }
 }
+
+#lobby #menu #royale, body[data-page="splash"] #verticalRoyale {
+  color: #fff;
+  text-transform: uppercase;
+  text-decoration: none;
+  font: 700 min(4dvh,2.4vw)/1 var(--fight-type);
+  background: linear-gradient(110deg,#203b62,#47206e);
+  border-left: .5dvh solid #59faff;
+  padding: 1.5dvh 3dvh;
+  letter-spacing: .06em;
+  clip-path: var(--cut);
+}
+#lobby #menu #royale:is(:hover,:focus-visible) {background:#6237a6}
+@media (orientation: portrait) {
+  body[data-page="splash"] #verticalRoyale {
+    display: block !important;
+    position: fixed;
+    z-index: 9999;
+    bottom: max(5dvh,env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: min(5vw,3dvh);
+    white-space: nowrap;
+  }
+}

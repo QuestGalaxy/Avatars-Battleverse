@@ -3,7 +3,9 @@
   "version": "1.0.0",
   "description": "A 3D platform fighter for the browser with up to eight fighters and a ten-world campaign",
   "scripts": {
-    "test": "node --test tests.mjs story-tests.mjs brawl-tests.mjs",
+    "test": "node --test tests.mjs story-tests.mjs brawl-tests.mjs royale-tests.mjs",
+    "test:royale": "node royale-check.mjs",
+    "test:royale:browser": "node royale-browser.mjs",
     "build": "tsc --noEmit && vite build && node cache.mjs",
     "start": "node serve.mjs",
     "lan": "./restart.sh",

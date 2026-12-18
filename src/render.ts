@@ -31,6 +31,9 @@ const fragmentGLSL = `
 varying float depthZ;
 varying vec3 N;
 varying vec3 P;
+#ifdef ROOFTOP
+uniform mat4 matrix_view;
+#endif
 uniform vec3 tint;
 uniform vec4 surface;uniform float localRim;
 uniform float island;uniform float flow;uniform float breeze;
@@ -43,6 +46,9 @@ float hash(vec3 v){
 void main(){
  vec3 n=normalize(N);
  if(!gl_FrontFacing)n=-n;
+ #ifdef ROOFTOP
+ n=mat3(matrix_view)*n;
+ #endif
  float grain=hash(floor(P*158.))-.5;
  float metal=surface.x, silk=surface.y, lens=surface.z, glow=surface.w;
  vec3 key=normalize(vec3(.72,.89,.58));
@@ -187,6 +193,14 @@ c=mix(c,tint*1.14,glow);
  c=mix(c,vec3(.38,.505,.805)+.06*skyLight,haze);
  }
  #endif
+ #ifdef ROOFTOP
+ // Dual neon softboxes and the purple bounce from the district floor.
+ vec3 strip=mix(vec3(.06,.71,1.),vec3(1.,.12,.51),smoothstep(-.3,.3,n.x));
+ float fresnel=pow(1.-abs(n.z),2.);
+ c=c*.74+tint*.11+strip*(.34*fresnel+.085*metal);
+ c+=vec3(.16,.04,.21)*max(-n.y,0.);
+ c+=vec3(.55,.85,1.)*pow(max(0.,1.-abs(R.y-.43)),24.)*(.25*metal+.44*lens);
+ #endif
  gl_FragColor=vec4(c,1.);
 }`;
 export const canvas = document.querySelector<HTMLCanvasElement>("#game")!;
@@ -225,7 +239,7 @@ export function resize(dpr = 1.5, ultra = false) {
   app.graphicsDevice.resizeCanvas(innerWidth, innerHeight);
 }
 resize();
-export async function load(name: string, echo = false) {
+export async function load(name: string, echo = false, overhead = false) {
   const asset = await new Promise<pc.Asset>((resolve, reject) =>
     app.assets.loadFromUrl("/" + name + ".glb", "container", (e, a) =>
       e ? reject(e) : resolve(a!),
@@ -262,14 +276,14 @@ export async function load(name: string, echo = false) {
         continue;
       }
       const mat = new pc.ShaderMaterial({
-        uniqueName: echo ? "VoltEcho" : "Storm",
+        uniqueName: echo ? "VoltEcho" : overhead ? "Rooftop" : "Storm",
         vertexGLSL,
         fragmentGLSL: echo
           ? fragmentGLSL.replace(
               "gl_FragColor=vec4(c,1.);",
               "gl_FragColor=vec4(c*.4+vec3(.07,.6,.89)*(.63+rim)+.12*sin(P.y*92.),.67);",
             )
-          : fragmentGLSL,
+          : overhead ? "#define ROOFTOP\n"+fragmentGLSL : fragmentGLSL,
         attributes: {
           vertex_position: pc.SEMANTIC_POSITION,
           vertex_normal: pc.SEMANTIC_NORMAL,
