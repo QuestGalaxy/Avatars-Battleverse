@@ -57,6 +57,9 @@ export const styles = [
   },
 ];
 export class Fighter extends Sim {
+  z = 0;
+  vz = 0;
+  neon = false;
   arenaWidth = 1;
   gateLock = 0;
   wallSprint = 0;
@@ -95,6 +98,10 @@ export class Fighter extends Sim {
   runCharge = 0;
   plasma = 0;
   mine = 0;
+  mineZ = 0;
+  lavaZ = 0;
+  wallZ = 0;
+  shelfZ = 0;
   mineX = 0;
   mineY = 0;
   burstTime = 0;
@@ -222,12 +229,25 @@ export class Fighter extends Sim {
   techLock = 0;
   hitsStarted = 0;
   get edge() {
+    if (this.neon) {
+      const center = -0.54 * this.arenaWidth;
+      return (
+        center +
+        (this.x < center ? -1 : 1) *
+          Math.max(0, this.arenaWidth * 9.21 - Math.abs(this.z))
+      );
+    }
     return this.x < 0 ? -9.75 * this.arenaWidth : 8.67 * this.arenaWidth;
   }
   expedition = false;
   dropAllowed = true;
   get outside() {
     if (this.expedition) return false;
+    if (this.neon)
+      return (
+        Math.abs(this.x + 0.54 * this.arenaWidth) + Math.abs(this.z) >
+        9.21 * this.arenaWidth
+      );
     return this.x < -9.75 * this.arenaWidth || this.x > 8.67 * this.arenaWidth;
   }
   climb(jump = false) {
@@ -310,6 +330,7 @@ export class Fighter extends Sim {
     if (this.hero === 0) this.safe = Math.max(this.safe, 0.064);
     if (this.hero === 3 && !this.shelf) {
       this.shelf = 1.1;
+      this.shelfZ = this.z;
       this.shelfX = this.x;
       this.shelfY = this.y - 0.12;
     }
@@ -383,7 +404,7 @@ export class Fighter extends Sim {
       b.storm >= 0 ||
       b.grapple ||
       (b.performance === "caught" && b.beat > 0) ||
-      Math.abs(b.x - this.x) > 4.1 ||
+      Math.hypot(b.x - this.x, b.z - this.z) > 4.1 ||
       Math.abs(this.y - b.y) > 1.37
     ) {
       this.lock = 0.29;
@@ -477,6 +498,7 @@ export class Fighter extends Sim {
         this.vy = -22;
         this.signature();
       } else if (this.hero === 3 && i === 3 && this.shelf > 0) {
+        this.wallZ = this.z;
         this.wallX = this.shelfX;
         this.wallY = this.shelfY;
         this.ward = Math.min(1.6, this.shelf + 0.26);
@@ -485,6 +507,7 @@ export class Fighter extends Sim {
       } else if (this.hero === 4 && i === 3 && this.overheat > 0) {
         this.overheat = 0;
         this.element = 0.25;
+        this.lavaZ = this.z;
         this.lavaX = this.x;
         this.lavaY = this.y;
         this.lava = 1.38;
@@ -1038,6 +1061,7 @@ export class Fighter extends Sim {
         this.sound("jump");
       } else if (this.hero === 3 && !this.shelf && this.element <= 0) {
         this.shelf = 1.48;
+        this.shelfZ = this.z;
         this.shelfX = this.x + this.dir * 1.57;
         this.shelfY = this.y - 0.14;
         this.element = 3;
@@ -1050,6 +1074,7 @@ export class Fighter extends Sim {
       ) {
         this.element -= 0.35;
         this.lava = 1.14;
+        this.lavaZ = this.z;
         this.lavaX = this.x;
         this.lavaY = this.y;
         this.vx = this.dir * 16;
@@ -1122,6 +1147,7 @@ export class Fighter extends Sim {
       !this.element
     ) {
       this.faceTarget();
+      this.wallZ = this.z;
       this.wallX = this.x + this.dir * 1.65;
       this.wallY = this.y;
       this.ward = 2.25;
@@ -1258,7 +1284,8 @@ export class Fighter extends Sim {
       this.dash &&
       this.lava > 0
     )
-      this.lavaX = this.x + this.dir * 1.24;
+      this.lavaZ = this.z;
+    this.lavaX = this.x + this.dir * 1.24;
     if (this.hero === 2) {
       if (this.ground) this.element = Math.max(0, this.element - d * 1.52);
       this.gliding =
@@ -1303,6 +1330,7 @@ export class Fighter extends Sim {
     if (this.vertical > -0.35) this.dropping = false;
     if (
       this.free &&
+      !this.neon &&
       this.vertical < -0.77 &&
       !this.dropping &&
       !this.guard &&
@@ -1407,6 +1435,7 @@ export class Fighter extends Sim {
         (this.punch + d) * 60 >= motion[0]
       ) {
         this.lava = 2.5;
+        this.lavaZ = this.z;
         this.lavaX = this.x + this.dir * 2.32;
         this.lavaY = this.y;
         this.sound("lava");
@@ -1553,12 +1582,13 @@ export class Fighter extends Sim {
     const oldVy = this.vy,
       wasGround = this.ground;
     const shelf = this.shelf ? this : this.rival.shelf ? this.rival : null;
-    this.surfaces = shelf
-      ? [
-          ...this.terrain,
-          [shelf.shelfX - 1.83, shelf.shelfX + 1.83, shelf.shelfY],
-        ].sort((a, b) => b[2] - a[2])
-      : this.terrain;
+    this.surfaces =
+      shelf && Math.abs(shelf.shelfZ - this.z) < 1.83
+        ? [
+            ...this.terrain,
+            [shelf.shelfX - 1.83, shelf.shelfX + 1.83, shelf.shelfY],
+          ].sort((a, b) => b[2] - a[2])
+        : this.terrain;
     // A cast can hover, but a platform that fell during the cast no longer supports a jump.
     if (
       this.storm >= 0 &&
@@ -1708,6 +1738,7 @@ export class Fighter extends Sim {
       this.free &&
       !this.gripLock &&
       this.outside &&
+      (!this.neon || Math.abs(this.z) < 8 * this.arenaWidth) &&
       this.punch < 0 &&
       !this.guard &&
       this.vy < 0 &&
@@ -2331,6 +2362,13 @@ export class Duel {
   target(a: Fighter) {
     const b = a.rival,
       gap = b.x - a.x;
+    const distance = Math.hypot(gap, b.z - a.z);
+    if (
+      a.neon &&
+      distance >
+        (a.storm >= 0 ? a.style.reach : Math.max(3.6, Math.abs(gap) + 0.35))
+    )
+      return null;
     if (a.connected || b.safe > 0 || b.storm >= 0) return null;
     if (a.storm >= 0) {
       if (
@@ -2356,7 +2394,11 @@ export class Duel {
     const [x, y] = point;
     const radius = this.radius(a);
     for (const [dx, height, r] of this.volumes(b)) {
-      if ((x - b.x - dx) ** 2 + (y - b.y - height) ** 2 <= (radius + r) ** 2)
+      if (
+        (x - (a.neon ? a.x + a.dir * distance : b.x) - dx) ** 2 +
+          (y - b.y - height) ** 2 <=
+        (radius + r) ** 2
+      )
         return point;
     }
     return null;
@@ -2695,6 +2737,7 @@ export class Duel {
       if (a.hero === 3) b.ice = 0.28;
       if (a.hero === 4 && !a.overheat) {
         a.lava = 1.48;
+        a.lavaZ = b.z;
         a.lavaX = b.x;
         a.lavaY = b.y;
       }
@@ -2786,6 +2829,7 @@ export class Duel {
         if (link === 0) a.element = Math.max(0, a.element - 1.1);
         if (link === 1) {
           a.shelf = 1.5;
+          a.shelfZ = a.z;
           a.shelfX = a.x + direction * 1.2;
           a.shelfY = a.y + 1.35;
         }
@@ -2796,6 +2840,7 @@ export class Duel {
         if (link === 1) a.vy = 7.5;
         if (link === 3) b.percent += Math.floor(a.element * 4);
         a.lava = link === 2 ? 2.25 : 1.1;
+        a.lavaZ = b.z;
         a.lavaX = b.x;
         a.lavaY = b.y;
       }
@@ -2867,6 +2912,7 @@ export class Duel {
       !a.overheat &&
       b.y < 0.3
     ) {
+      a.lavaZ = b.z;
       a.lavaX = b.x;
       a.lavaY = b.y;
       a.lava = 1.45;
@@ -3085,6 +3131,8 @@ export class Duel {
   }
   protected grappleStep(f: Fighter, input: number, d: number) {
     const v = f.rival;
+    v.z = f.z;
+    v.vz = 0;
     if (f === this.player && f.grapple > 0.2) this.announce("AIM", 0.32);
     f.grapple = Math.max(0, f.grapple - d);
 
@@ -3165,6 +3213,7 @@ export class Duel {
     this.announce(up ? "LAUNCH!" : down ? "SLAM!" : "THROW!");
   }
   protected separate(a: Fighter, b: Fighter, d: number) {
+    if (Math.abs(a.z - b.z) > 1.45) return;
     if (
       Math.abs(a.y - b.y) < 2.38 &&
       !a.roll &&
@@ -3212,7 +3261,7 @@ export class Duel {
       f.mine = Math.max(0, f.mine - d);
       if (
         f.mine < 2.62 &&
-        Math.abs(v.x - f.mineX) < 1.28 &&
+        Math.hypot(v.x - f.mineX, v.z - f.mineZ) < 1.28 &&
         Math.abs(v.y - f.mineY) < 1.45 &&
         !v.safe &&
         !v.roll &&
@@ -3248,7 +3297,7 @@ export class Duel {
       !v.guard &&
       !v.roll &&
       v.storm < 0 &&
-      Math.abs(v.x - f.lavaX) < 1.97 &&
+      Math.hypot(v.x - f.lavaX, v.z - f.lavaZ) < 1.97 &&
       Math.abs(v.y - f.lavaY) < 0.18
     ) {
       f.burnCD = 0.49;

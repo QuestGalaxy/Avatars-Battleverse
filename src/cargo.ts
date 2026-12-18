@@ -1,9 +1,13 @@
+import { section } from "./neon.ts";
 import type { Brawl } from "./brawl.ts";
 import type { Fighter } from "./duel.ts";
 
 export const rooftop = 5;
-export function cargoAt(x: number, y: number) {
+export function cargoAt(x: number, y: number, z = 0) {
   return {
+    homeZ: z,
+    z,
+    vz: 0,
     homeX: x,
     homeY: y,
     x,
@@ -23,11 +27,9 @@ export function spawnCargo(q: Brawl) {
     cargoAt(stage.center + sign * Math.min(10.5, q.width * 5.7), 0),
   );
   for (const l of stage.lifts
-    .filter(
-      (l) => l.homeY > 6 && l.homeY < 9 && Math.abs(l.x - stage.center) > 4,
-    )
+    .filter((l) => l.homeY === 3.6 && Math.abs(l.x - stage.center) > 4)
     .slice(0, 2))
-    boxes.push(cargoAt(l.x, l.y));
+    boxes.push(cargoAt(l.x, l.y, l.z));
   return boxes;
 }
 export function nearby(q: Brawl, f: Fighter) {
@@ -36,7 +38,7 @@ export function nearby(q: Brawl, f: Fighter) {
       !c.reset &&
       c.owner < 0 &&
       c.carrier < 0 &&
-      Math.abs(c.x - f.x) < 2.15 &&
+      Math.hypot(c.x - f.x, c.z - f.z) < 2.15 &&
       Math.abs(c.y - f.y) < 0.65,
   );
 }
@@ -46,16 +48,20 @@ export function interact(q: Brawl, f: Fighter, grab: boolean) {
   const id = q.fighters.indexOf(f);
   const held = q.cargo.find((c) => c.carrier === id);
   if (held) {
-    const aim = Math.abs(f.stick) > 0.32 ? Math.sign(f.stick) : f.dir;
+    const norm = Math.hypot(f.stick, f.vertical);
+    const aim = norm > 0.32 ? f.stick / norm : f.dir,
+      depth = norm > 0.32 ? -f.vertical / norm : 0;
     f.release();
-    f.dir = aim;
+    f.dir = Math.sign(aim) || f.dir;
     Object.assign(held, {
       carrier: -1,
       owner: id,
       x: f.x + aim * 0.92,
       y: f.y + 1.3,
       vx: aim * 24,
-      vy: 5.7 + f.vertical * 9,
+      z: f.z + depth * 0.92,
+      vz: depth * 24,
+      vy: 5.7,
     });
     f.perform(f.vertical > 0.6 ? "tossUp" : "toss", 0.32);
     f.lock = 0.24;
@@ -75,7 +81,7 @@ export function interact(q: Brawl, f: Fighter, grab: boolean) {
 function shatter(c: Cargo) {
   c.owner = c.carrier = -1;
   c.reset = 7;
-  c.vx = c.vy = 0;
+  c.vz = c.vx = c.vy = 0;
 }
 export function stepCargo(q: Brawl, dt: number) {
   const stage = q.stage!;
@@ -83,7 +89,7 @@ export function stepCargo(q: Brawl, dt: number) {
     if (c.reset) {
       c.reset = Math.max(0, c.reset - dt);
       if (!c.reset) {
-        Object.assign(c, cargoAt(c.homeX, c.homeY));
+        Object.assign(c, cargoAt(c.homeX, c.homeY, c.homeZ));
         const lift = stage.lifts.find(
           (l) => l.homeX === c.homeX && l.homeY === c.homeY,
         );
@@ -100,6 +106,7 @@ export function stepCargo(q: Brawl, dt: number) {
         shatter(c);
         continue;
       }
+      c.z = f.z;
       c.x = f.x + f.dir * 0.42;
       c.y = f.y + 3.88 * f.size;
       c.angle = f.dir * -7;
@@ -118,6 +125,7 @@ export function stepCargo(q: Brawl, dt: number) {
     }
     const prev = c.y;
     if (c.owner >= 0) {
+      c.z += c.vz * dt;
       c.x += c.vx * dt;
       c.angle -= c.vx * dt * 21;
     }
@@ -131,19 +139,20 @@ export function stepCargo(q: Brawl, dt: number) {
           b.safe ||
           b.roll ||
           b.storm >= 0 ||
-          Math.abs(c.x - b.x) > 1.36 * b.size ||
+          Math.hypot(c.x - b.x, c.z - b.z) > 1.36 * b.size ||
           c.y > b.y + 3.2 * b.size ||
           c.y + 1.4 < b.y
         )
           continue;
         const a = q.fighters[c.owner];
-        if (b.guard && b.dir * c.vx < 0) {
+        if (b.guard && b.dir * c.vx <= 0) {
           b.sound("block");
           b.stamina = Math.max(0, b.stamina - 0.15);
         } else {
           b.cancel();
           b.percent += 16;
-          b.vx = (Math.sign(c.vx) * (12 + b.percent * 0.073)) / b.mass;
+          b.vz = ((c.vz / 24) * (12 + b.percent * 0.073)) / b.mass;
+          b.vx = ((c.vx / 24) * (12 + b.percent * 0.073)) / b.mass;
           b.vy = 9 / Math.sqrt(b.mass);
           b.ground = false;
           b.hurt = 0.38;
@@ -162,11 +171,13 @@ export function stepCargo(q: Brawl, dt: number) {
     }
     if (c.reset) continue;
     const floor =
-      stage.surfaces.find(
+      section(stage.center, 9.21 * q.width, stage.plan!, c.z).find(
         ([left, right, h]) =>
           c.x >= left && c.x <= right && prev >= h - 0.001 && c.y <= h,
       )?.[2] ??
-      (Math.abs(c.x - stage.center) <= 9.21 * q.width && prev >= 0 && c.y <= 0
+      (Math.abs(c.x - stage.center) + Math.abs(c.z) <= 9.21 * q.width &&
+      prev >= 0 &&
+      c.y <= 0
         ? 0
         : undefined);
     if (floor !== undefined && c.vy < 0) {

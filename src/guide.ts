@@ -10,6 +10,7 @@ const book = el("guide") as HTMLDialogElement;
 const coach = el("coach");
 const strip = el("keyStrip");
 const byInput = () => document.documentElement.dataset.input;
+let district = false;
 const lessons = [
   "Move left or right",
   "Jump",
@@ -100,18 +101,22 @@ function draw() {
   const keyboard = !pad && !touch;
   el("moveKeys").innerHTML =
     "<div>" + k(keyboard ? 0 : 7) + "</div>" + k(5) + k(8) + k(6);
-  el("moveHint").textContent = pad
-    ? "Left stick or D-pad"
-    : touch
-      ? "Drag the joystick"
-      : keys[0] +
-        " Jump · " +
-        keys[5] +
-        " " +
-        keys[6] +
-        " Move · " +
-        keys[8] +
-        " Drop";
+  el("moveHint").textContent = district
+    ? keyboard
+      ? "W A S D · Move in any direction"
+      : "Move in any direction"
+    : pad
+      ? "Left stick or D-pad"
+      : touch
+        ? "Drag the joystick"
+        : keys[0] +
+          " Jump · " +
+          keys[5] +
+          " " +
+          keys[6] +
+          " Move · " +
+          keys[8] +
+          " Drop";
   el("actionKeys").innerHTML = keyboard
     ? [9, 7, 4, 1, 2, 3]
         .map(
@@ -181,7 +186,7 @@ function draw() {
     " Move " +
     k(0) +
     " Jump " +
-    (keyboard ? k(8) + " Drop " + k(7) + " Aim" : "") +
+    (district ? "" : keyboard ? k(8) + " Drop " + k(7) + " Aim" : "") +
     "</div><div>" +
     k(1) +
     " Strike " +
@@ -290,7 +295,9 @@ export function clearKeys() {
     paint();
   }
 }
-export function startGuide(id: number, teach: boolean) {
+export function startGuide(id: number, teach: boolean, neon = false) {
+  district = neon;
+  lessons[0] = neon ? "Move in any direction" : "Move left or right";
   hero = id;
   solo = teach;
   visible = false;
@@ -306,7 +313,9 @@ export function observe(f: Fighter) {
   if (!learning() || !f.lives) return;
   const success =
     progress === 0
-      ? Math.abs(f.stick) > 0.32 && !f.hurt && Math.abs(f.vx) > 0.5
+      ? Math.hypot(f.stick, district ? f.vertical : 0) > 0.32 &&
+        !f.hurt &&
+        Math.hypot(f.vx, f.vz) > 0.5
       : progress === 1
         ? !f.ground && f.jumps > 0 && f.vy > 1 && !f.hurt
         : progress === 2

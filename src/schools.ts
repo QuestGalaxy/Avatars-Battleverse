@@ -9,6 +9,7 @@ export const techniques = [
 ];
 export const slots = ["surge", "vault", "quake", "reversal"];
 export type Field = {
+  z?: number;
   x: number;
   y: number;
   vx: number;
@@ -24,6 +25,7 @@ export function emit(a: Fighter, i: number) {
     h = a.hero;
   const place = (x: number, y: number, v: number, d: number) =>
     (a.field = {
+      z: a.z,
       x: a.x + s * x,
       y: a.y + y,
       vx: s * v,
@@ -61,6 +63,7 @@ export function emit(a: Fighter, i: number) {
     if (i === 0) place(1.53, 1.55, 19, 0.55);
     if (i === 1) {
       a.shelf = 2.6;
+      a.shelfZ = a.z;
       a.shelfX = a.x + s * 0.88;
       a.shelfY = a.y + 0.72;
     }
@@ -74,6 +77,7 @@ export function emit(a: Fighter, i: number) {
     }
     if (i === 2) {
       a.mine = 3;
+      a.mineZ = a.z;
       a.mineX = clamp(a.x + 3.7 * s, -9.45 * a.arenaWidth, 8.4 * a.arenaWidth);
       a.mineY =
         a.surfaces.find(
@@ -87,6 +91,7 @@ export function emit(a: Fighter, i: number) {
     if (i === 1) place(0.94, 1.52, 0, 0.49);
     if (i >= 2) {
       a.lava = 2.43;
+      a.lavaZ = a.z;
       a.lavaX = a.x + s * 1.44;
       a.lavaY = a.y;
     }
@@ -125,7 +130,7 @@ export function stepField(a: Fighter, d: number) {
   if (
     h === 3 &&
     i === 3 &&
-    Math.abs(dx) < 3.35 &&
+    Math.hypot(dx, b.z - (p.z ?? 0)) < 3.35 &&
     Math.abs(dy) < 1.42 &&
     b.ground
   )
@@ -140,7 +145,10 @@ export function stepField(a: Fighter, d: number) {
         : h === 3 && i === 3
           ? 3.33
           : 1.46 + (p.charge ?? 0) * 0.42;
-  if (Math.abs(dx) > dist || Math.abs(dy) > (h === 4 && i === 1 ? 3 : 1.51))
+  if (
+    Math.hypot(dx, b.z - (p.z ?? 0)) > dist ||
+    Math.abs(dy) > (h === 4 && i === 1 ? 3 : 1.51)
+  )
     return;
   p.spent = true;
   if (i === 0 || h === 0) p.life = Math.min(p.life, 0.112);

@@ -24,6 +24,10 @@ export function drawTraits(
   c.save();
   c.translate(x(f.x), y(f.y));
   c.scale(u, -u);
+  const elevation = (height: number, z: number) =>
+    f.neon
+      ? (height - f.y) * Math.sqrt(2 / 3) - (z - f.z) / Math.sqrt(3)
+      : height - f.y;
   const ink = styles[f.hero].color,
     t = reduced ? 0 : f.t;
   c.lineJoin = "round";
@@ -33,7 +37,7 @@ export function drawTraits(
     const wall = f.ward > 0;
     c.translate(
       (wall ? f.wallX : f.shelfX) - f.x,
-      (wall ? f.wallY : f.shelfY) - f.y,
+      elevation(wall ? f.wallY : f.shelfY, wall ? f.wallZ : f.shelfZ),
     );
     if (wall) {
       c.translate(0, 1.75);
@@ -59,7 +63,7 @@ export function drawTraits(
     for (const mine of [false, true]) {
       if (mine ? !f.mine : !f.lava) continue;
       const dx = (mine ? f.mineX : f.lavaX) - f.x,
-        dy = (mine ? f.mineY : f.lavaY) - f.y;
+        dy = elevation(mine ? f.mineY : f.lavaY, mine ? f.mineZ : f.lavaZ);
       c.beginPath();
       c.ellipse(dx, dy + 0.14, mine ? 0.56 : 1.58, 0.2, 0, 0, Math.PI * 2);
       c.fillStyle = "#fa381aab";

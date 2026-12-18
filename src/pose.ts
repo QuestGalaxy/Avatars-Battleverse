@@ -170,7 +170,11 @@ export function rig(hero: pc.Entity) {
     const cross = Number(g.combo === 2),
       upper = Number(g.combo === 3);
     const air = +!g.ground,
-      run = clamp(abs(g.vx) / 8) * (1 - air) * (1 - pain) * (1 - dodge),
+      run =
+        clamp(Math.hypot(g.vx, "vz" in g ? Number(g.vz) : 0) / 8) *
+        (1 - air) *
+        (1 - pain) *
+        (1 - dodge),
       lift = clamp(g.vy / 13, -1, 1) * air;
     const brace = Math.sqrt(g.windup),
       rush = smooth(g.dash / 0.085),

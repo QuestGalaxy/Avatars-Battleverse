@@ -859,17 +859,18 @@ test("Dedicated grab works for a second local player without a shield macro", ()
 import { stepCargo } from "./src/cargo.ts";
 function rooftops(count = 4, mode = 0) {
   const q = new Brawl(
-    { hero: 0, mode, count, arena: 5, level: 1, live: false },
+    { hero: 0, humans: count, mode, count, arena: 5, level: 1, live: false },
     () => 0.5,
   );
   q.countdown = 0;
   return q;
 }
-test("Neon District uses Brawl's collision surfaces, double jump and drop-through", () => {
+test("Neon District uses Brawl's double jump to land on a roof and walk off the front", () => {
   const q = rooftops(),
     f = q.player;
   const l = q.stage.lifts[0];
   f.x = l.x;
+  f.z = l.z;
   f.y = 0;
   f.ground = true;
   f.jumpDown();
@@ -884,7 +885,7 @@ test("Neon District uses Brawl's collision surfaces, double jump and drop-throug
   assert.ok(f.y > 0 && f.ground);
   const y = f.y;
   f.vertical = -1;
-  for (let i = 0; i < 45; i++) q.tick(0);
+  for (let i = 0; i < 104; i++) q.tick(0);
   assert.ok(f.y < y);
 });
 test("Guard + punch lifts a box. Punch launches and credits damage only once", () => {
@@ -931,4 +932,76 @@ test("Thrown boxes respect teammates and frontal guard", () => {
   assert.equal(mate.percent, 0);
   assert.equal(b.percent, 0);
   assert.ok(c.reset > 0 && b.stamina < 1);
+});
+test("Neon stairs connect the plaza to the bridge in both directions", () => {
+  const q = rooftops(),
+    f = q.player;
+  f.x = q.stage.center;
+  f.vertical = 1;
+  for (let i = 0; i < 132; i++) q.tick(0);
+  assert.ok(f.ground && f.z < -9);
+  assert.equal(f.y, 6);
+  f.vertical = -1;
+  for (let i = 0; i < 165; i++) q.tick(0);
+  assert.ok(f.ground && f.z > 0);
+  assert.equal(f.y, 0);
+});
+test("Neon attacks and grabs miss a fighter on another depth lane", () => {
+  const q = rooftops(2),
+    a = q.player,
+    b = q.cpu;
+  b.x = a.x + 2.6;
+  b.z = 7;
+  a.grab();
+  assert.equal(a.grapple, 0);
+  a.lock = 0;
+  a.press();
+  for (let i = 0; i < 48; i++) q.tick(0);
+  assert.equal(b.percent, 0);
+});
+test("Crates travel along depth and apply knockback in the throw direction", () => {
+  const q = rooftops(2),
+    a = q.player,
+    b = q.cpu,
+    c = q.cargo[0];
+  a.x = b.x = c.x;
+  b.z = 6;
+  a.grab();
+  a.lock = 0;
+  a.vertical = -1;
+  a.press();
+  for (let i = 0; i < 40; i++) stepCargo(q, 1 / 60);
+  assert.equal(b.percent, 16);
+  assert.ok(b.vz > 0);
+  assert.equal(b.vx, 0);
+});
+test("All district spawns have a matching footprint in every size", () => {
+  for (let count = 2; count <= 8; count++)
+    for (let size = 0; size < 4; size++) {
+      const q = new Brawl({
+        hero: 0,
+        mode: 0,
+        count,
+        size,
+        arena: 5,
+        level: 1,
+        live: true,
+      });
+      for (const f of q.fighters)
+        assert.ok(
+          f.terrain.some(([x, r, y]) => f.x >= x && f.x <= r && f.y === y),
+        );
+    }
+});
+test("Side stairs meet both elevated roofs without jumping", () => {
+  for (const side of [0, 1]) {
+    const q = rooftops(),
+      f = q.player,
+      roof = q.stage.plan[side];
+    f.x = roof.x + (side ? -2.5 : 2.5);
+    f.z = 2;
+    f.vertical = 1;
+    for (let i = 0; i < 97; i++) q.tick(0);
+    assert.ok(f.ground && Math.abs(f.y - roof.y) < 0.01);
+  }
 });

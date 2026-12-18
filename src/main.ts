@@ -1543,7 +1543,7 @@ function startBrawl(s: Settings) {
       squad.map((m) => m.model),
       [...battleIslands, ...(roofs?.boxes ?? [])],
     );
-  startGuide(choice, !s.humans && !s.party);
+  startGuide(choice, !s.humans && !s.party, !!roofs);
   $("#versus").innerHTML =
     "<small>" +
     (roofs ? "NEON DISTRICT" : stages[active].toUpperCase()) +
@@ -1693,42 +1693,94 @@ function drawBrawl(q: Brawl, dt: number) {
   const center = q.countdown ? -0.54 * q.width : framing.x;
   const targetY = q.countdown ? (q.stage!.ceiling - 8) * 0.49 : framing.y;
   const blend = 1 - Math.exp(-dt * 7.7);
-  focusX += (center - focusX) * blend;
-  focusY += (targetY + reveal * 2.3 + rise * 0.54 - focusY) * blend;
-  focusH +=
-    (h - focusH) * (1 - Math.exp(-dt * (lift ? 14 : h > focusH ? 7 : 4.6)));
-  const compression =
-    strike?.hitPause && strike.stopLength
-      ? strike.hitPause / strike.stopLength
-      : 0;
-  const kick =
-    prefs.shake && strike
-      ? lift *
-        strike.contactDir *
-        (strike.hero === 1 ? 0.154 : 0.115) *
-        (compression ? 1 - 1.4 * compression : Math.cos(strike.flash * 102))
-      : 0;
-  focusX += kick;
-  focusY -= kick * 0.44;
-  if (!q.countdown && shared.length > 1) {
-    for (const f of shared)
-      focusH = Math.max(
-        focusH,
-        (Math.abs(f.x - focusX) + 2) / (ratio * 0.92),
-        (Math.abs(f.y + 1.7 - focusY) + 2.2) / 0.81,
-      );
+  let kick = 0;
+  const pitch = roofs
+    ? Math.asin(1 / Math.sqrt(3))
+    : 0.105 + pulse * 0.065 + reveal * 0.115 + rise * 0.032;
+  const project = (y: number, z = 0) =>
+    roofs ? y * Math.cos(pitch) - z * Math.sin(pitch) : y;
+  if (roofs) {
+    const targets = shared.length > 1 ? shared : [anchor, anchor.rival];
+    const xs = targets.map((f) => f.x),
+      ys = targets.map((f) => project(f.y + 2, f.z));
+    const cx = (Math.min(...xs) + Math.max(...xs)) / 2,
+      cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+    const intro = !!q.countdown;
+    const w = Math.max(...xs) - Math.min(...xs),
+      v = Math.max(...ys) - Math.min(...ys);
+    const fit = Math.max(
+      10.4 + q.fighters.length * 0.48,
+      (w * 0.5 + 5) / (ratio * 0.79),
+      (v * 0.5 + 5) / 0.72,
+    );
+    const target = intro
+      ? Math.max(8.2 * q.width, (10.8 * q.width) / ratio)
+      : fit;
+    const ease = intro ? 1 : 1 - Math.exp(-dt * 3.8);
+    focusX +=
+      ((intro ? q.stage!.center : cx * 0.48 + q.stage!.center * 0.52) -
+        focusX) *
+      ease;
+    focusY += ((intro ? 1.65 : cy * 0.8 + 1.65) - focusY) * ease;
+    focusH +=
+      (target - focusH) *
+      (intro ? 1 : 1 - Math.exp(-dt * (target > focusH ? 6 : 2)));
+    if (!intro)
+      for (const f of shared.length ? shared : [anchor]) {
+        const bound = Math.max(0, focusH * ratio * 0.6 - 2);
+        focusX = clamp(focusX, f.x - bound, f.x + bound);
+        if (shared.length > 1)
+          focusH = Math.max(
+            focusH,
+            (Math.abs(f.x - focusX) + 3) / (ratio * 0.75),
+            (Math.abs(project(f.y + 2, f.z) - focusY) + 3) / 0.7,
+          );
+      }
+  } else {
+    focusX += (center - focusX) * blend;
+    focusY += (targetY + reveal * 2.3 + rise * 0.54 - focusY) * blend;
+    focusH +=
+      (h - focusH) * (1 - Math.exp(-dt * (lift ? 14 : h > focusH ? 7 : 4.6)));
+    const compression =
+      strike?.hitPause && strike.stopLength
+        ? strike.hitPause / strike.stopLength
+        : 0;
+    kick =
+      prefs.shake && strike
+        ? lift *
+          strike.contactDir *
+          (strike.hero === 1 ? 0.154 : 0.115) *
+          (compression ? 1 - 1.4 * compression : Math.cos(strike.flash * 102))
+        : 0;
+    focusX += kick;
+    focusY -= kick * 0.44;
+    if (!q.countdown && shared.length > 1) {
+      for (const f of shared)
+        focusH = Math.max(
+          focusH,
+          (Math.abs(f.x - focusX) + 2) / (ratio * 0.92),
+          (Math.abs(f.y + 1.7 - focusY) + 2.2) / 0.81,
+        );
+    }
   }
-  const pitch = 0.105 + pulse * 0.065 + reveal * 0.115 + rise * 0.032;
   cam.camera!.orthoHeight = focusH;
   cam.setEulerAngles((-pitch * 180) / Math.PI, 0, 0);
-  cam.setPosition(focusX, focusY + 40 * Math.sin(pitch), 40 * Math.cos(pitch));
+  cam.setPosition(
+    focusX,
+    (roofs ? focusY * Math.cos(pitch) : focusY) + 40 * Math.sin(pitch),
+    40 * Math.cos(pitch) - (roofs ? focusY * Math.sin(pitch) : 0),
+  );
   light(alive.length === 2 && q.fighters.length > 2 ? 1.34 : 1.13);
   if (q.mayhem && relicModel) {
     const p = q.mayhem.drop;
     const kind = p && (p.age < 1.36 ? 10 : p.kind);
     relicBank.forEach((m, i) => (m.enabled = i === kind));
     if (p) {
-      relicModel.setPosition(p.x, p.y + 0.13 * Math.sin(5 * q.elapsed), 1);
+      relicModel.setPosition(
+        p.x,
+        p.y + 0.13 * Math.sin(5 * q.elapsed),
+        (p.z ?? 0) + 1,
+      );
       relicModel.setEulerAngles(0, 36 * Math.sin(q.elapsed * 4), 0);
     }
   }
@@ -1743,7 +1795,7 @@ function drawBrawl(q: Brawl, dt: number) {
   q.stage!.lifts.forEach((l, i) => {
     const node = battleIslands[i];
     node.enabled = !l.hidden;
-    node.setLocalPosition(l.x, l.y, 0);
+    node.setLocalPosition(l.x, l.y, l.z);
   });
   const actor =
     alive.find((f) => f.flash >= 0 && f.flash < 0.16) ?? alive[0] ?? q.player;
@@ -1751,7 +1803,7 @@ function drawBrawl(q: Brawl, dt: number) {
     power?.hero ?? actor.hero,
     reduced ? 0 : power?.storm ? Math.sin((Math.PI * power.storm) / 1.1) : 0,
   );
-  effects(actor, focusX, focusY, focusH, quality, false, q, active);
+  effects(actor, focusX, focusY, focusH, quality, !!roofs, q, active);
   const ctx = front;
   ctx.save();
   ctx.resetTransform();
@@ -1760,19 +1812,63 @@ function drawBrawl(q: Brawl, dt: number) {
   const unit = ctx.canvas.height / (2 * focusH);
   const tags = board.querySelectorAll("div");
   const sx = (x: number) => ctx.canvas.width / 2 + (x - focusX) * unit;
-  const sy = (y: number) => ctx.canvas.height / 2 - (y - focusY) * unit;
-  routes(ctx, q.stage!, sx, sy, unit);
+  const sy = (y: number, z = 0) =>
+    ctx.canvas.height / 2 - (project(y, z) - focusY) * unit;
+  if (!roofs) routes(ctx, q.stage!, sx, sy, unit);
+  if (roofs) {
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    // Local pools of neon light follow the deck corners and the noodle sign.
+    const bloom = (x: number, y: number, z: number, col: string, r: number) => {
+      const a = sx(x),
+        b = sy(y, z),
+        size = r * unit;
+      const g = ctx.createRadialGradient(a, b, 0, a, b, size);
+      g.addColorStop(0, col + "83");
+      g.addColorStop(0.24, col + "34");
+      g.addColorStop(1, col + "00");
+      ctx.fillStyle = g;
+      ctx.fillRect(a - size, b - size, 2 * size, 2 * size);
+    };
+    q.stage!.plan!.slice(0, 4).forEach((l, i) => {
+      const color = ["#00dfff", "#ff119d", "#ff5425", "#ffab14"][i];
+      for (const s of [-1, 1]) {
+        bloom(l.x + s * l.w, l.y, l.z, color, 2.5);
+        bloom(l.x, l.y, l.z + s * l.w, color, 3);
+      }
+    });
+    const bar = q.stage!.plan![5];
+    bloom(bar.x, 9.5, bar.z - bar.depth + 2, "#ff7625", 4);
+    for (const f of alive) {
+      if (f.guard || f.storm >= 0 || f.blockSpark > 0) {
+        const col = f.guard ? "#53eeff" : styles[f.hero].color;
+        bloom(f.x, f.y + 1.7, f.z, col, 3);
+        ctx.lineWidth = 0.09 * unit;
+        ctx.strokeStyle = col;
+        ctx.beginPath();
+        ctx.arc(
+          sx(f.x),
+          sy(f.y + 1.7, f.z),
+          2.18 * unit * f.size,
+          0,
+          2 * Math.PI,
+        );
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
   if (roofs && !reduced) {
     ctx.save();
     for (const c of q.cargo) {
       const x = sx(c.x),
-        y = sy(c.y + 0.74);
+        y = sy(c.y + 0.74, c.z);
       if (c.owner >= 0) {
         const trail = ctx.createLinearGradient(
           x,
           y,
           x - c.vx * 0.14 * unit,
-          y + c.vy * 0.14 * unit,
+          y + project(c.vy, c.vz) * 0.14 * unit,
         );
         trail.addColorStop(0, "#ffda78");
         trail.addColorStop(1, "#ff5e0c00");
@@ -1781,7 +1877,10 @@ function drawBrawl(q: Brawl, dt: number) {
         for (const off of [-0.48, 0, 0.48]) {
           ctx.beginPath();
           ctx.moveTo(x, y + off * unit);
-          ctx.lineTo(x - c.vx * 0.14 * unit, y + (off + c.vy * 0.14) * unit);
+          ctx.lineTo(
+            x - c.vx * 0.14 * unit,
+            y + (off + project(c.vy, c.vz) * 0.14) * unit,
+          );
           ctx.stroke();
         }
       } else if (c.reset > 6.64) {
@@ -1835,7 +1934,7 @@ function drawBrawl(q: Brawl, dt: number) {
       const t = f.flash / 0.24,
         scale = unit * (0.36 + f.contactForce * 0.75);
       ctx.save();
-      ctx.translate(sx(f.ix + f.waveX), sy(f.iy + f.waveY));
+      ctx.translate(sx(f.ix + f.waveX), sy(f.iy + f.waveY, f.z));
       ctx.scale(scale * f.contactDir, scale);
       ctx.rotate(-f.contactRise);
       if (f.hero < 2 && quality < 2) {
@@ -1900,11 +1999,27 @@ function drawBrawl(q: Brawl, dt: number) {
     }
   for (const f of alive) {
     if (Math.abs(f.x - focusX) > focusH * ratio + 6) continue;
-    drawTraits(ctx, f, sx, sy, unit, reduced);
+    drawTraits(ctx, f, sx, (y) => sy(y, f.z), unit, reduced);
+    if (roofs && f.field) {
+      const p = f.field;
+      ctx.save();
+      ctx.translate(sx(p.x), sy(p.y, p.z));
+      ctx.fillStyle = styles[f.hero].color;
+      ctx.shadowColor = ctx.fillStyle;
+      ctx.shadowBlur = unit * 0.7;
+      ctx.beginPath();
+      ctx.arc(0, 0, unit * 0.55, 0, 2 * Math.PI);
+      ctx.fill();
+      ctx.fillStyle = "white";
+      ctx.beginPath();
+      ctx.arc(0, 0, unit * 0.28, 0, 2 * Math.PI);
+      ctx.fill();
+      ctx.restore();
+    }
   }
-  const beacon = (x: number, y: number, r: number, col: string) => {
+  const beacon = (x: number, y: number, r: number, col: string, z = 0) => {
     ctx.save();
-    ctx.translate(sx(x), sy(y));
+    ctx.translate(sx(x), sy(y, z));
     ctx.scale(unit, unit);
     const gradient = ctx.createLinearGradient(0, 0, 0, -5);
     gradient.addColorStop(0, col + "77");
@@ -1922,7 +2037,7 @@ function drawBrawl(q: Brawl, dt: number) {
   const drop = q.mayhem?.drop,
     well = q.mayhem?.well;
   if (drop) {
-    beacon(drop.x, drop.floor, 1.45, "#6effef");
+    beacon(drop.x, drop.floor, 1.45, "#6effef", drop.z);
     if (drop.age > 1.36) {
       ctx.save();
       ctx.font =
@@ -1932,12 +2047,12 @@ function drawBrawl(q: Brawl, dt: number) {
       ctx.lineWidth = 4;
       ctx.fillStyle = "#fff7b9";
       const name = relics[drop.kind].toUpperCase();
-      ctx.strokeText(name, sx(drop.x), sy(drop.y + 1.45));
-      ctx.fillText(name, sx(drop.x), sy(drop.y + 1.45));
+      ctx.strokeText(name, sx(drop.x), sy(drop.y + 1.45, drop.z));
+      ctx.fillText(name, sx(drop.x), sy(drop.y + 1.45, drop.z));
       ctx.restore();
     }
   }
-  if (well) beacon(well.x, well.y, 3, "#bd59ff");
+  if (well) beacon(well.x, well.y, 3, "#bd59ff", well.z);
   if (!reduced && q.stage!.eventTime > 2) {
     const t = q.stage!.eventTime - 2;
     ctx.save();
@@ -1972,7 +2087,7 @@ function drawBrawl(q: Brawl, dt: number) {
       f,
       q.elapsed,
       sx,
-      sy,
+      (y) => sy(y, f.z),
       unit,
       !q.cinematic && (f === anchor || alive.length === 2),
       reduced || (q.cinematic && f.connected),
@@ -1983,7 +2098,7 @@ function drawBrawl(q: Brawl, dt: number) {
     ctx.save();
     ctx.translate(
       clamp(sx(q.koX), 0, ctx.canvas.width),
-      clamp(sy(q.koY), 0, ctx.canvas.height),
+      clamp(sy(q.koY, q.koZ), 0, ctx.canvas.height),
     );
     ctx.globalAlpha = 1 - k;
     ctx.fillStyle = ["#ffd651", "#55eeff", "#ff55c7"][career.finish];
@@ -2054,6 +2169,17 @@ function drawBrawl(q: Brawl, dt: number) {
     }
     m.model.setLocalScale(f.size, f.size, f.size);
     m.animate(f);
+    if (roofs) {
+      m.model.translate(0, 0, f.z);
+      const attacking = f.punch >= 0 || f.grapple || f.storm >= 0;
+      const dz = attacking ? f.rival.z - f.z : f.vz;
+      const dx = attacking ? f.rival.x - f.x : f.vx;
+      m.model.rotate(
+        0,
+        (-Math.atan2(dz * f.dir, Math.max(0.5, Math.abs(dx))) * 180) / Math.PI,
+        0,
+      );
+    }
     if (q.mayhem) {
       let gear = equipped.get(i);
       if (gear && gear.kind !== f.relic) {
@@ -2087,12 +2213,12 @@ function drawBrawl(q: Brawl, dt: number) {
         gear.node.setPosition(
           f.x + x * f.dir,
           f.y + y + 0.08 * Math.sin(q.elapsed * 6),
-          1.24,
+          1.24 + f.z,
         );
         gear.node.setEulerAngles(0, f.dir < 0 ? 180 : 0, -roll);
       }
     }
-    if (f.relic >= 0) beacon(f.x, f.y, 1.45, "#7afffa");
+    if (f.relic >= 0) beacon(f.x, f.y, 1.45, "#7afffa", f.z);
     const mine = i < (q.settings.party?.seats.length ?? 0) || i === q.local;
     tag.classList.toggle("mine", mine);
     if (mine) {
@@ -2119,13 +2245,13 @@ function drawBrawl(q: Brawl, dt: number) {
             : 0.65) *
             altitude,
         ground[2] + 0.06,
-        0.15,
+        f.z + 0.15,
       );
       shadow.setLocalScale(3.85 * spread, 1, 2.65 * spread);
     }
     const size = H * (!mine ? 0.028 : 0.031);
     const px = W / 2 + (f.x - focusX) * unit;
-    const py = H / 2 - (f.y + 4.83 * f.size - focusY) * unit;
+    const py = H / 2 - (project(f.y + 4.83 * f.size, f.z) - focusY) * unit;
     const side = Number(px > W),
       off = px < inset || px > W - inset;
     const grouped = off && flank[side] >= 3 && i !== q.local;

@@ -28,6 +28,7 @@ export class Mayhem {
   next = 3;
   spawn = 0;
   drop?: {
+    z?: number;
     lift?: number;
     x: number;
     y: number;
@@ -35,15 +36,18 @@ export class Mayhem {
     kind: number;
     age: number;
   };
-  well?: { x: number; y: number; life: number; side: number };
+  well?: { z?: number; x: number; y: number; life: number; side: number };
   step(q: Brawl, d: number) {
     const stage = q.stage!;
     if (!this.drop && q.elapsed >= this.next) {
-      const lift = Math.floor(q.random() * stage.lifts.length);
+      const lift = Math.floor(
+        q.random() * (stage.plan ? 6 : stage.lifts.length),
+      );
       const l = stage.lifts[lift];
       const x = this.spawn % 2 ? l.x : 0;
       const floor = this.spawn % 2 ? l.y : 0;
       this.drop = {
+        z: this.spawn % 2 ? l.z : 0,
         lift: this.spawn % 2 ? lift : undefined,
         x,
         y: floor + 9,
@@ -81,12 +85,13 @@ export class Mayhem {
         p &&
         this.drop &&
         p.age > 1.36 &&
-        Math.hypot(f.x - p.x, f.y + 1.4 - p.y) < 1.95
+        Math.hypot(f.x - p.x, f.z - (p.z ?? 0), f.y + 1.4 - p.y) < 1.95
       ) {
         const k = p.kind === 9 ? Math.floor(q.random() * 9) : p.kind;
         f.relic = k;
         f.relicTime = k === 8 ? 24 : 10;
-        if (k === 7) this.well = { x: f.x, y: f.y, life: 5, side: q.side(i) };
+        if (k === 7)
+          this.well = { z: f.z, x: f.x, y: f.y, life: 5, side: q.side(i) };
         f.sound("charge");
         q.announce(
           (i ? "P" + (i + 1) : "YOU") + " · " + relics[k].toUpperCase(),
@@ -101,14 +106,14 @@ export class Mayhem {
           if (
             v.lives &&
             q.side(i) !== q.side(j) &&
-            Math.hypot(v.x - f.x, v.y - f.y) < 8
+            Math.hypot(v.x - f.x, v.y - f.y, v.z - f.z) < 8
           )
             v.vx += Math.sign(f.x - v.x) * 48 * d;
         }
       if (
         well &&
         q.side(i) !== well.side &&
-        Math.hypot(well.x - f.x, well.y - f.y) < 11
+        Math.hypot(well.x - f.x, well.y - f.y, (well.z ?? 0) - f.z) < 11
       ) {
         f.vx += Math.sign(well.x - f.x) * 89 * d;
         if (!f.ground) f.vy += Math.sign(well.y - f.y) * 23 * d;

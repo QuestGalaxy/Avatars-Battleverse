@@ -1,3 +1,4 @@
+import { travel, section } from "./neon.ts";
 import {
   rooftop,
   spawnCargo,
@@ -37,7 +38,9 @@ export type Settings = {
   picks?: number[];
   draw?: number[];
 };
-export function scaleArena(n: number, size = 2) {
+export function scaleArena(n: number, size = 2, arena = 0) {
+  if (arena === rooftop)
+    return (1.86 + 0.077 * (n - 2)) * ([0.9, 0.96, 1, 1.18][size] ?? 1);
   const base = 1.65 + (n - 2) * 0.255;
   return Math.max(1.42, base * ([0.87, 1.11, 1.39, 1.79][size] ?? 1.39));
 }
@@ -93,6 +96,7 @@ export class Brawl extends Duel {
   }));
 
   highlight = 0;
+  koZ = 0;
   knockout = -1;
   killer = -1;
   get raid() {
@@ -126,7 +130,7 @@ export class Brawl extends Duel {
   get objective() {
     if (this.king)
       return this.visibleFighters.filter(
-        (f) => Math.abs(f.x - this.hill) < 3.3 && f.y < 3,
+        (f) => Math.hypot(f.x - this.hill, f.z) < 3.3 && f.y < 3,
       ).length > 1
         ? "CONTESTED"
         : "HOLD THE BEACON";
@@ -166,7 +170,7 @@ export class Brawl extends Duel {
     this.control = ids.map(() => 0);
     if (s.items || s.mode === 3) this.mayhem = new Mayhem();
     this.time = this.timed ? 60 : 120;
-    this.width = scaleArena(s.count, s.size);
+    this.width = scaleArena(s.count, s.size, s.arena);
     this.stage = new Stage(
       s.arena,
       s.live || s.mode === 3,
@@ -196,10 +200,14 @@ export class Brawl extends Duel {
       if (s.mode === 6) f.percent = 300;
       f.baseSize = this.raid && i === 1 ? 1.65 : s.mode === 4 ? 1.35 : 1;
       const start = this.stage!.spawn(i, s.count);
+      f.neon = !!this.stage!.plan;
+      f.z = start.z ?? 0;
       f.x = start.x;
       f.y = start.y;
       f.dir = f.face = f.x < 0 ? 1 : -1;
-      f.terrain = f.surfaces = this.stage!.surfaces;
+      f.terrain = f.surfaces = this.stage!.plan
+        ? section(this.stage!.center, 9.21 * this.width, this.stage!.plan, f.z)
+        : this.stage!.surfaces;
       return brain;
     });
     if (s.arena === rooftop) {
@@ -233,7 +241,7 @@ export class Brawl extends Duel {
           (i && !busy
             ? (assigned.get(v) ?? 0) * (team ? 3.6 : 2.35) - (rescue ? 2.1 : 0)
             : 0) +
-          Math.hypot(f.x - v.x, (f.y - v.y) * 1.35) +
+          Math.hypot(f.x - v.x, (f.y - v.y) * 1.35, f.z - v.z) +
           (v.safe ? 4 : 0) -
           (v === previous ? (busy ? 100 : 0.52) : 0);
         if (cost < best) {
@@ -323,6 +331,7 @@ export class Brawl extends Duel {
     this.lastHit.delete(f);
     this.koX = f.x;
     this.koY = f.y;
+    this.koZ = f.z;
     this.ko = 0.65;
     for (const other of this.fighters) if (other.rival === f) other.grapple = 0;
     if (this.timed) f.lives = 2;
@@ -332,6 +341,7 @@ export class Brawl extends Duel {
         (((i * 3) % this.fighters.length) / (this.fighters.length - 1) - 0.5) *
         10 *
         this.width;
+      f.z = f.vz = 0;
       f.y = 6;
       f.grapple = f.hang = 0;
       f.stick = f.vertical = 0;
@@ -383,7 +393,7 @@ export class Brawl extends Duel {
         [0, -5.5, 4.5, 0, 5, -6][Math.floor(this.elapsed / 10) % 6] *
         this.width;
       const inside = alive.filter(
-        (f) => Math.abs(f.x - this.hill) < 3.3 && f.y < 3 && f.y >= 0,
+        (f) => Math.hypot(f.x - this.hill, f.z) < 3.3 && f.y < 3 && f.y >= 0,
       );
       if (inside.length === 1) this.control[all.indexOf(inside[0])] += d;
     }
@@ -487,6 +497,7 @@ export class Brawl extends Duel {
           const stage = this.stage!,
             offset = f.x - stage.center;
           const atGate =
+            !stage.plan &&
             stage.live &&
             f.ground &&
             f.y < 0.1 &&
@@ -502,6 +513,7 @@ export class Brawl extends Duel {
             f.vertical = -1;
             brain.axis = 0;
           } else if (
+            !stage.plan &&
             stage.live &&
             targetY - f.y > 5 &&
             f.y < 13 &&
@@ -578,10 +590,43 @@ export class Brawl extends Duel {
           if (f.hero === 2 && f.rival.y > f.y + 1) f.jump();
         }
       }
-      const input = i ? brain.axis : axis;
+      let input = i ? brain.axis : axis;
+      const stage = this.stage!;
+      if (stage.plan) {
+        const bot =
+          i >= (this.settings.party?.seats.length ?? this.settings.humans ?? 1);
+        const dz = f.z - (this.king ? 0 : f.rival.z);
+        const direction = bot
+          ? Math.max(-1, Math.min(1, dz * 0.85))
+          : f.vertical;
+        if (bot && Math.abs(dz) > 2 && f.free)
+          input = Math.max(-1, Math.min(1, (f.rival.x - f.x) * 0.5));
+        input = travel(
+          f,
+          input,
+          direction,
+          d,
+          stage.center,
+          9.21 * this.width,
+          stage.plan,
+        );
+      }
       f.stick = input;
       const hanging = f.hang;
+      const oldX = f.x;
       f.advance(input, d);
+      if (stage.plan)
+        for (const l of stage.plan.slice(0, 4)) {
+          const edge = l.w - Math.abs(f.z - l.z);
+          if (
+            f.y < l.y - 0.41 &&
+            Math.abs(f.x - l.x) < edge &&
+            Math.abs(oldX - l.x) >= edge
+          ) {
+            f.x = l.x + Math.sign(oldX - l.x) * edge;
+            f.vx = 0;
+          }
+        }
       if (!hanging && f.hang) {
         // Only the new arrival may hold this edge. A teammate retains their grip.
         const holder = alive.find(
@@ -707,7 +752,18 @@ export class Brawl extends Duel {
                 at: this.elapsed,
               });
           } else this.contact(a, point);
-          if (target.percent > before) relicHit(a, target);
+          if (target.percent > before) {
+            relicHit(a, target);
+            if (a.neon && target.launched) {
+              const dx = target.x - a.x,
+                dz = target.z - a.z,
+                r = Math.hypot(dx, dz);
+              if (r > 0.01) {
+                target.vz = (Math.abs(target.vx) * dz) / r;
+                target.vx *= Math.abs(dx) / r;
+              }
+            }
+          }
           this.stopPair(a, target);
           record(target, before);
         }
@@ -718,7 +774,11 @@ export class Brawl extends Duel {
         let best = Infinity;
         for (const [j, v] of all.entries())
           if (enemy(v, j)) {
-            const gap = Math.hypot(v.x - p.x, v.y + 1.23 - p.y);
+            const gap = Math.hypot(
+              v.x - p.x,
+              v.y + 1.23 - p.y,
+              v.z - (p.z ?? 0),
+            );
             if (gap < best) {
               best = gap;
               a.rival = v;

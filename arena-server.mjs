@@ -133,6 +133,7 @@ export function createArena(players, persist) {
         ko: q.ko,
         koX: q.koX,
         koY: q.koY,
+        koZ: q.koZ,
         event: q.event,
         banner: q.banner,
         winner: q.winner,

@@ -1,3 +1,4 @@
+import { districtPlan, section } from "./neon.ts";
 import { rooftop } from "./cargo.ts";
 import { terraces } from "./terraces.ts";
 import { layouts } from "./platformData.ts";
@@ -49,6 +50,7 @@ export class Stage {
   lava = -4;
   wind = 0;
   lifts;
+  readonly plan;
   surfaces: number[][] = [];
   id: number;
   live: boolean;
@@ -57,25 +59,23 @@ export class Stage {
     this.crowded = count > 2;
     this.width = width;
     const roofs = id === rooftop;
-    // Freight lift events use the shared factory rules.
+    this.plan = roofs ? districtPlan(this.center, 9.21 * width) : null;
     if (roofs) id = 1;
-    this.id = id;
+    this.id = roofs ? rooftop : id;
     this.live = live;
     // Each island uses the corresponding Blender mesh. Widths here are half extents.
     const custom = width > 1;
-    const islands = custom ? terraces(id, width, count) : layouts[id].slice();
-    if (roofs) {
-      islands.forEach(([x, y, w], i) => {
-        const tier = Math.round(y / 4);
-        islands[i] = [x, tier * 3.72, Math.min(w, 4.1)];
-      });
-    }
+    const islands =
+      this.plan?.slice(0, 6).map((l) => [l.x, l.y, l.w]) ??
+      (custom ? terraces(id, width, count) : layouts[id].slice());
+
     this.lifts = islands.map(([x, y, w], i) => {
       const source = i % layouts[id].length;
       return {
         x,
         y,
         w,
+        z: this.plan?.[i].z ?? 0,
         source,
         scale: w / layouts[id][source][2],
         homeX: x,
@@ -90,6 +90,18 @@ export class Stage {
   }
   // The map scout and the authoritative match use the same starting ledges.
   spawn(i: number, n: number) {
+    if (this.plan) {
+      const sign = i % 2 ? 1 : -1;
+      if (i >= 4) {
+        const l = this.plan[i < 6 ? i - 4 : 4];
+        return { x: l.x + (i >= 6 ? sign * l.w * 0.6 : 0), y: l.y, z: l.z };
+      }
+      return {
+        x: this.center + sign * (n <= 2 ? 3.55 : i < 2 ? 10.65 : 3.55),
+        y: 0,
+        z: n === 3 && i === 2 ? 4 : 0,
+      };
+    }
     const slot = i % 2 === 0 ? i / 2 : n - 1 - (i - 1) / 2;
     if (n >= 6 && i >= 4) {
       const side = i % 2 ? -1 : 1;
@@ -133,6 +145,32 @@ export class Stage {
   step(d: number, players: Fighter[]) {
     const t = (this.time += d),
       id = this.id;
+    if (this.plan) {
+      for (const f of players) {
+        f.environmentLock = Math.max(0, f.environmentLock - d);
+        f.gravity = 31;
+        if (
+          this.live &&
+          f.ground &&
+          f.free &&
+          !f.hitPause &&
+          f.y === 0 &&
+          !f.gateLock &&
+          Math.hypot(
+            Math.abs(f.x - this.center) - this.width * 1.95,
+            f.z - this.width * 2.62,
+          ) < 1.1
+        ) {
+          f.vy = 21;
+          f.ground = false;
+          f.gateLock = 0.9;
+          f.perform("takeoff", 0.22);
+          f.sound("jump");
+        }
+      }
+      this.surfaces = section(this.center, 9.21 * this.width, this.plan, 0);
+      return;
+    }
     const phase = t % 18;
     this.eventTime =
       this.live && this.width > 1 && phase >= 11 ? phase - 11 : 0;

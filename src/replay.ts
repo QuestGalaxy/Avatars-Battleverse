@@ -248,6 +248,7 @@ export class Replay {
       node.setLocalRotation(q.slerp(q, end, mix));
       node.setLocalScale(lerp(j + 7), lerp(j + 8), lerp(j + 9));
       if (
+        node.name === "Cargo" ||
         node.name === "Island" ||
         node.name.startsWith("Lift") ||
         node.name === "ContactShadow"
@@ -280,7 +281,15 @@ export class Replay {
       y + (closeShot ? -1.46 : 2.8 + progress * 4),
       30 * Math.cos(angle),
     );
-    cam.lookAt(x, y, 0);
+    if (d.stage?.plan) {
+      const z = (p.z + r.z) / 2;
+      cam.camera!.orthoHeight = Math.max(
+        height,
+        Math.abs(p.z - r.z) * 0.36 + 4,
+      );
+      cam.setPosition(x, y + 20, z + 28);
+      cam.lookAt(x, y, z);
+    } else cam.lookAt(x, y, 0);
     tint.style.filter = "brightness(.53) saturate(1.16)";
     const W = fx.width,
       H = fx.height;

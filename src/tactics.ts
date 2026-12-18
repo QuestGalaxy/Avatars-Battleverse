@@ -1,3 +1,4 @@
+import { districtMap } from "./radar";
 import { Stage } from "./stage";
 import { scaleArena, type Brawl } from "./brawl";
 import { stages, worlds } from "./arcade";
@@ -71,7 +72,7 @@ export function preview(id: number, n: number, size: number, live: boolean) {
   const d = $("scout") as HTMLDialogElement,
     c = $("routeView") as HTMLCanvasElement,
     ctx = c.getContext("2d")!;
-  const stage = new Stage(id, live, scaleArena(n, size), n);
+  const stage = new Stage(id, live, scaleArena(n, size, id), n);
   const accents = ["#77f8ff", "#ffbc43", "#ff7047", "#b0feff", "#ce97ff"];
   const accent = accents[id] ?? "#63faff";
   $("scoutTitle").textContent =
@@ -81,11 +82,13 @@ export function preview(id: number, n: number, size: number, live: boolean) {
     " · " +
     n +
     " fighters · " +
-    stage.lifts.length +
+    (stage.plan ? 6 : stage.lifts.length) +
     " platforms";
-  $("scoutHint").textContent = live
-    ? "Hold ↑ on a gold pad to rise. Hold ↓ in a portal to cross the map."
-    : "Events off · Double jump between tiers. Push down to drop through a platform.";
+  $("scoutHint").textContent = stage.plan
+    ? "Move in any direction · Climb stairs or jump onto roofs · Guard + Punch to lift a crate"
+    : live
+      ? "Hold ↑ on a gold pad to rise. Hold ↓ in a portal to cross the map."
+      : "Events off · Double jump between tiers. Push down to drop through a platform.";
   c.style.backgroundImage =
     "linear-gradient(#0d174533,#10113c55),url(/" +
     (worlds[id] ?? "district-8") +
@@ -106,20 +109,31 @@ export function preview(id: number, n: number, size: number, live: boolean) {
     shade.addColorStop(1, "#0811319e");
     ctx.fillStyle = shade;
     ctx.fillRect(0, 0, 1000, 400);
-    for (const [l, r, h] of stage.surfaces) {
-      ctx.fillStyle = "#142451";
-      ctx.fillRect(x(l), y(h), u * (r - l), 12);
-      ctx.fillStyle = "#ffce67";
-      ctx.fillRect(x(l), y(h) + 9, u * (r - l), 3);
-      ctx.fillStyle = accent;
-      ctx.fillRect(x(l), y(h) - 3, u * (r - l), 5);
-    }
-    routes(ctx, stage, x, y, u);
+    const depth = (v: number) => 200 + (v * 182) / (9.21 * stage.width);
+    if (stage.plan) {
+      ctx.lineWidth = 3;
+      districtMap(ctx, stage, x, depth);
+    } else
+      for (const [l, r, h] of stage.surfaces) {
+        ctx.fillStyle = "#142451";
+        ctx.fillRect(x(l), y(h), u * (r - l), 12);
+        ctx.fillStyle = "#ffce67";
+        ctx.fillRect(x(l), y(h) + 9, u * (r - l), 3);
+        ctx.fillStyle = accent;
+        ctx.fillRect(x(l), y(h) - 3, u * (r - l), 5);
+      }
+    if (!stage.plan) routes(ctx, stage, x, y, u);
     for (let i = 0; i < n; i++) {
       const pos = stage.spawn(i, n);
       const px = x(pos.x);
       ctx.beginPath();
-      ctx.arc(px, y(pos.y) - 14, 10, 0, Math.PI * 2);
+      ctx.arc(
+        px,
+        stage.plan ? depth(pos.z ?? 0) : y(pos.y) - 14,
+        10,
+        0,
+        Math.PI * 2,
+      );
       ctx.fillStyle = i ? "#fa6689" : "#00edff";
       ctx.fill();
       ctx.lineWidth = 2;

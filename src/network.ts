@@ -4,6 +4,7 @@ export const battleOrigin =
   location.origin === "https://play.avatarsai.net"
     ? "https://questgalaxy-battleverse.kazimakgul.workers.dev"
     : location.origin;
+import { section } from "./neon";
 export class Network {
   token = "";
   standings = "";
@@ -199,6 +200,13 @@ export class Network {
             if (state.percent > f.percent) f.sound("hit");
             if (state.lives < f.lives) f.sound("ko");
             Object.assign(f, state);
+            if (q.stage?.plan)
+              f.surfaces = f.terrain = section(
+                q.stage.center,
+                9.21 * q.width,
+                q.stage.plan,
+                f.z,
+              );
             f.rival = q.fighters[target];
           }
           if (firstFight) q.player.sound("fight");
