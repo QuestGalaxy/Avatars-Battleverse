@@ -356,3 +356,55 @@ test("Only the final pair get slow motion before a potential finishing hit", () 
   assert.ok(c.advance(dt, false) < 1);
   assert.equal(c.advance(dt, true), 1);
 });
+import { idle } from "./src/royale/player.ts";
+test("Manual fighter waits for input, follows the stick and stops on release", () => {
+  const { q, a } = pair();
+  // Isolate walking from opponent knockback.
+  for (const foe of q.fighters.slice(1)) foe.lockout = 2;
+  q.tick(idle);
+  assert.equal(a.x, -3);
+  assert.equal(a.hitAt, -1);
+  q.tick({ ...idle, x: -1 });
+  assert.ok(a.x < -3);
+  for (let n = 0; n < 20; n++) q.tick(idle);
+  assert.equal(a.x, -4);
+  assert.equal(a.vx, 0);
+});
+test("A normal punch saves full energy until the player requests an ultimate", () => {
+  for (const ultimate of [false, true]) {
+    const { q, a, b } = pair();
+    a.energy = 100;
+    q.tick({ ...idle, attack: !ultimate, ultimate });
+    assert.equal(a.victim, b);
+    assert.equal(a.energy, ultimate ? 0 : 100);
+    assert.equal(a.storm, ultimate ? 0 : -1);
+    assert.ok(a.hitAt > q.elapsed);
+  }
+});
+test("Guard releases, then jump supports a manual airborne strike", () => {
+  const { q, a } = pair();
+  q.tick({ ...idle, guard: true });
+  assert.ok(a.guard);
+  q.tick({ ...idle, jump: true });
+  assert.ok(!a.guard && !a.ground);
+  q.tick({ ...idle, attack: true });
+  assert.equal(a.action, "air");
+});
+test("Manual input and automatic opponents replay to the identical finish", () => {
+  const q = match(8);
+  while (!q.done)
+    q.tick({
+      ...idle,
+      x: Math.sin(q.elapsed),
+      z: Math.cos(q.elapsed),
+      attack: true,
+      ultimate: q.elapsed > 10,
+    });
+  const replay = new Highlight(q).game;
+  while (!replay.done) replay.tick();
+  assert.deepEqual(replay.beats, q.beats);
+  assert.deepEqual(
+    replay.ranking.map((a) => [a.id, a.hp]),
+    q.ranking.map((a) => [a.id, a.hp]),
+  );
+});

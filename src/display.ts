@@ -21,15 +21,15 @@ async function landscape() {
     await orientation?.lock?.("landscape");
   } catch {}
 }
-export async function full(explicit = false) {
+export async function full(explicit = false, lock = true) {
   if (isFull()) {
-    void landscape();
+    if (lock) void landscape();
     return;
   }
   try {
     if (!document.fullscreenEnabled || !root.requestFullscreen) throw Error();
     await root.requestFullscreen({ navigationUI: "hide" });
-    void landscape();
+    if (lock) void landscape();
   } catch {
     if (explicit) notify("Open in Chrome and install the app for fullscreen.");
   }
@@ -45,7 +45,12 @@ function sync() {
 document.addEventListener("fullscreenchange", sync);
 installed.addEventListener("change", sync);
 sync();
-if ((standalone.matches || installed.matches) && location.search) void landscape();
+if (
+  (standalone.matches || installed.matches) &&
+  location.search &&
+  !new URLSearchParams(location.search).has("home")
+)
+  void landscape();
 fullBtn.onclick = () => {
   if (document.fullscreenElement) void document.exitFullscreen();
   else void full(true);

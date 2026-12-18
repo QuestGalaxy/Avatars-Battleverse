@@ -1,3 +1,4 @@
+import { Player, type Input } from "./player.ts";
 import {
   tactics,
   react,
@@ -589,8 +590,15 @@ export class Royale {
       }
     }
   }
-  tick() {
+  player = new Player();
+  // Replays consume the exact sampled controls at each fixed simulation step.
+  tape: Input[] = [];
+  playback?: readonly Input[];
+  tick(input?: Input) {
     if (this.done) return;
+    input ??= this.playback?.[Math.round(this.elapsed * 60)];
+    if (input && !this.playback) this.tape.push({ ...input });
+    if (input) this.player.sample(input, this.elapsed);
     this.elapsed = Math.round((this.elapsed + dt) * 60) / 60;
     this.effects = this.effects.filter((e) => (e.age += dt) < 0.55);
     const live = this.alive;
@@ -651,6 +659,10 @@ export class Royale {
           a.recoil = undefined;
           if (r.fall) this.fall(a);
         }
+        continue;
+      }
+      if (input && a.id === 0) {
+        this.player.control(this, a, live, input);
         continue;
       }
       react(this, a, live);

@@ -928,7 +928,7 @@ body #keyStrip kbd:not(.lit) {
   }
 }
 
-#lobby #menu #royale, body[data-page="splash"] #verticalRoyale {
+#lobby #menu #royale, body:is([data-page="splash"],[data-page="home"]) #verticalRoyale {
   color: #fff;
   text-transform: uppercase;
   text-decoration: none;
@@ -941,14 +941,22 @@ body #keyStrip kbd:not(.lit) {
 }
 #lobby #menu #royale:is(:hover,:focus-visible) {background:#6237a6}
 @media (orientation: portrait) {
-  body[data-page="splash"] #verticalRoyale {
+  body:is([data-page="splash"],[data-page="home"]) #verticalRoyale {
     display: block !important;
     position: fixed;
     z-index: 9999;
-    bottom: max(5dvh,env(safe-area-inset-bottom));
+    top: 28%;
+    background: linear-gradient(115deg,#32d4fc,#87fff0);
+    color:#0e1237;
+    border:0;
+    padding:1.8dvh 5dvh;
+    text-align:center;
     left: 50%;
     transform: translateX(-50%);
-    font-size: min(5vw,3dvh);
+    font-size: min(7vw,3.6dvh);
     white-space: nowrap;
   }
+  #verticalRoyale small {display:block;font-size:.46em;margin-bottom:.6em;letter-spacing:.18em}
+  body:is([data-page="splash"],[data-page="home"]) #rotate :is(.deviceDemo,strong){display:none}
+  body:is([data-page="splash"],[data-page="home"]) #rotate b {top:44%;font-size:min(4vw,2.2dvh)}
 }

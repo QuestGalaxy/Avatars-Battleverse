@@ -1,4 +1,12 @@
 import "./screen.css";
+import { controls } from "./controls";
+function releaseOrientation() {
+  try {
+    screen.orientation?.unlock?.();
+  } catch {}
+}
+releaseOrientation();
+addEventListener("pageshow", releaseOrientation);
 import {
   app,
   canvas,
@@ -51,18 +59,27 @@ document.body.insertAdjacentHTML(
   `
 <main id="setup" class="sheet">
 <a href="/?home" class="back">‹ Battleverse</a>
-<small>NEON DISTRICT &nbsp; / &nbsp; AI BATTLE</small>
+<small>NEON DISTRICT &nbsp; / &nbsp; FREE FOR ALL</small>
 <h1>ROOFTOP<br><em>ROYALE</em></h1>
 <h2>Choose your fighter</h2>
 <div id="roster">${names.map((name, i) => `<button aria-pressed="${!i}">${face(i)}${name}</button>`).join("")}</div>
 <div id="sizes"><button aria-pressed="true">4 fighters <span>60s</span></button><button aria-pressed="false">8 fighters <span>90s</span></button></div>
-<p>Watch your fighter battle on their own.<br>Last one standing wins.</p>
+<div id="mode"><button aria-pressed="true">Play</button><button aria-pressed="false">Watch AI</button></div>
+<p id="help">Move with the stick. Hold attack to combo.<br>Jump towards a roof to climb.</p>
 <button id="start" class="cta">Start battle &nbsp; ›</button>
 </main>
 <div id="hud" hidden><div id="left"></div><div id="clock"><strong id="time"></strong>FFA<b id="alive"></b></div><div id="right"></div></div>
 <div id="call" hidden><small></small><strong></strong></div>
 <div id="notice" role="status"></div>
 <a hidden id="exit" class="cta" href="/?royale">Exit battle</a>
+<div id="manual" hidden>
+<button id="stick" aria-label="Move with joystick, WASD or arrow keys"><i></i></button>
+<div id="actions">
+<button data-action="guard" aria-label="Guard (L)">${icon("M12 2 3 6v6q1 6 9 10 8-4 9-10V6Z")}Guard</button>
+<button data-action="jump" aria-label="Jump (K)">${icon("M4 13 12 5 20 13M12 5v16")}Jump</button>
+<button data-action="attack" aria-label="Attack (J or Space)">${icon("M4 20 10 14M5 10 14 19M9 13 18 3 22 2 21 7 12 16")}Attack</button>
+<button data-action="ultimate" id="ult" aria-label="Ultimate (U)">${icon("M14 2 4 14h7l-1 8 10-13h-7Z")}<span>0%</span></button>
+</div></div>
 <footer hidden id="controls">
 <button id="pauseGame" aria-label="Pause">${pause}</button>
 <button id="sound" aria-label="Mute">${icon("M3 9h4l5-5v16l-5-5H3ZM16 8q4 4 0 8M19 5q7 7 0 14")}</button>
@@ -71,6 +88,8 @@ document.body.insertAdjacentHTML(
 </footer>
 <section id="result" class="sheet" hidden></section>`,
 );
+const padInput = controls();
+let manual = true;
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 let hero = 0,
   size: Size = 4,
@@ -121,10 +140,19 @@ function choices(id: string, choose: (index: number) => void) {
       }),
   );
 }
+choices("mode", (i) => {
+  manual = i === 0;
+  $("help").innerHTML = manual
+    ? "Move with the stick. Hold attack to combo.<br>Jump towards a roof to climb."
+    : "Watch your fighter battle on their own.<br>Last one standing wins.";
+});
 choices("roster", (i) => (hero = i));
 choices("sizes", (i) => (size = i ? 8 : 4));
 function setPause(value: boolean) {
   paused = value;
+  padInput.reset();
+  $("manual").hidden =
+    paused || !manual || !game?.fighters[0].hp || game.done || replaying;
   if (paused) $("call").hidden = true;
   $("notice").dataset.paused = String(paused);
   $("exit").hidden = !paused;
@@ -198,6 +226,10 @@ async function start() {
   replayControls(false);
   $("setup").inert = false;
   game = q;
+  follow = manual;
+  speed = 1;
+  $("speed").textContent = "1×";
+  $("camera").setAttribute("aria-pressed", String(follow));
   opening = reduced.matches ? 0 : 1.4;
   acc = ending = 0;
   $("controls").inert = false;
@@ -213,7 +245,7 @@ async function start() {
       `<div class="row" id="r${a.id}" style="--ink:${inks[a.id]}">${face(a.hero)}<div>${!a.id ? "★ " : ""}${a.name}${size === 4 ? "<span></span>" : ""}<i><b></b></i>${size === 4 ? "<u></u>" : ""}</div></div>`,
     );
   }
-  $("pauseGame").focus({ preventScroll: true });
+  if (!manual) $("pauseGame").focus({ preventScroll: true });
   audio.announce("fight");
 }
 $("start").onclick = start;
@@ -251,14 +283,27 @@ function render(q: Royale, delta: number) {
     h = innerHeight,
     m = q.map,
     live = q.alive;
+  const playing = manual && !replaying && !q.done && !!q.fighters[0].hp;
+  $("manual").hidden = !playing || paused;
+  if (playing) {
+    const energy = Math.floor(q.fighters[0].energy);
+    const label = energy >= 100 ? "ULT" : energy + "%";
+    if ($("ult").lastElementChild!.textContent !== label) {
+      $("ult").lastElementChild!.textContent = label;
+      $("ult").classList.toggle("ready", energy >= 100);
+    }
+  }
   const top = $("hud").offsetHeight + 12,
-    bottom = $("controls").offsetHeight + 10;
+    bottom =
+      $("controls").offsetHeight +
+      10 +
+      (playing && w <= h ? $("manual").offsetHeight : 0);
   const available = Math.max(100, h - top - bottom);
   const anchor = q.fighters[0].hp ? q.fighters[0] : live[0];
   const shot = replaying ? highlight!.beat : cinema.shot;
   const focus = replaying
     ? shot
-    : !follow && !reduced.matches && !q.done
+    : !playing && !follow && !reduced.matches && !q.done
       ? shot
       : undefined;
   const frame = director.frame(
@@ -290,9 +335,11 @@ function render(q: Royale, delta: number) {
   }
   const label = replaying
     ? "◆ REPLAY"
-    : follow && anchor && live.length > 2
-      ? "◉ " + anchor.name
-      : "● LIVE";
+    : manual && !q.fighters[0].hp
+      ? "OUT · WATCHING"
+      : follow && anchor && live.length > 2
+        ? "◉ " + anchor.name
+        : "● LIVE";
   if (!paused && $("live").textContent !== label) $("live").textContent = label;
   const unit = w / view,
     center = cy + (bottom - top) / 2 / unit;
@@ -440,7 +487,9 @@ function render(q: Royale, delta: number) {
     );
     const target = a.hitAt >= 0 ? a.victim : a.target;
     const facing =
-      !a.edge && target?.hp
+      !a.edge &&
+      target?.hp &&
+      (!playing || a.id !== 0 || a.guard || a.punch >= 0 || a.storm >= 0)
         ? Math.atan2(target.x - a.x, target.z - a.z)
         : a.heading;
     const champion = !replaying && a.result > 0 && ending > 0.15;
@@ -606,9 +655,9 @@ app.on("update", (delta: number) => {
   else {
     acc += Math.min(0.2, delta) * speed * rate;
     while (acc >= dt && !q.done) {
-      q.tick();
+      q.tick(manual ? padInput.read() : undefined);
       const previousShot = cinema.shot;
-      cinema.observe(q, reduced.matches, follow);
+      cinema.observe(q, reduced.matches, follow && !!q.fighters[0].hp);
       if (cinema.shot && cinema.shot !== previousShot)
         audio.cue(q.fighters[cinema.shot.by].hero, 0);
       acc -= dt;

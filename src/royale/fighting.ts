@@ -138,7 +138,13 @@ export function react(q: Royale, a: Actor, live: Actor[]) {
   a.blockUntil = threat.hitAt + 0.12;
   a.vx = 0;
 }
-export function strike(q: Royale, a: Actor, b: Actor, counter = false) {
+export function strike(
+  q: Royale,
+  a: Actor,
+  b: Actor,
+  counter = false,
+  power?: boolean,
+) {
   const p = tactics[a.hero];
   const chain =
     q.elapsed - a.lastStrike < 1.4 && a.connected && a.victim === b && !counter;
@@ -149,7 +155,7 @@ export function strike(q: Royale, a: Actor, b: Actor, counter = false) {
   a.vx = 0;
   a.guard = false;
   a.evading = false;
-  if (a.energy >= 100 && !counter) {
+  if (a.energy >= 100 && !counter && power !== false) {
     a.energy = 0;
     a.storm = 0;
     a.hitAt = q.elapsed + 0.65;
@@ -158,9 +164,12 @@ export function strike(q: Royale, a: Actor, b: Actor, counter = false) {
     return;
   }
   a.action = counter ? "counter" : p.moves[a.cadence];
-  if (!counter && a.cadence < 2 && q.random() < p.air) {
+  if (
+    !counter &&
+    (power === undefined ? a.cadence < 2 && q.random() < p.air : a.leap > 0)
+  ) {
     a.action = a.hero === 2 && chain ? "dive" : "air";
-    a.leap = 0.46;
+    if (!a.leap) a.leap = 0.46;
     a.ground = false;
   }
   a.punch = 0;

@@ -62,6 +62,7 @@ try {
       .locator("#roster button")
       .nth(n === 4 ? 0 : 1)
       .click();
+    await page.locator("#mode button").last().click();
     await page.click("#start");
     await page.waitForSelector("#controls");
     await page.waitForFunction(

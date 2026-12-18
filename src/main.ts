@@ -55,7 +55,7 @@ import { drawTraits } from "./traits";
 import { finisher } from "./finisher";
 import { highlight, costume, skyLight, flashLight } from "./render";
 import { progress, bracket, worlds, stages, route } from "./arcade";
-import { prepareOffline, full, isFull, notify } from "./display";
+import { prepareOffline, full, notify } from "./display";
 import { app, cam, load, resize, light, canvas, shadow } from "./render";
 import { rig } from "./pose";
 import { Sim, clamp, step, platforms, smooth } from "./sim";
@@ -748,7 +748,7 @@ async function battle(
   demo = false,
   lab = false,
 ) {
-  if (!isFull()) void full();
+  void full();
   const mine = ++ticket;
   const scene = cup ? route[run.round] : world;
   const foe = cup
@@ -898,7 +898,7 @@ function home() {
   void choose(selected, "home");
 }
 $("#enter").onclick = () => {
-  void full(true);
+  void full(true, false);
   audio.play("jump");
   const invite = new URLSearchParams(location.search).get("room");
   if (

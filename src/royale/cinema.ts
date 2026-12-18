@@ -22,6 +22,7 @@ export class Highlight {
   constructor(final: Royale) {
     if (!final.best) throw Error("No contact to replay");
     this.game = new Royale(final.initial);
+    this.game.playback = final.tape;
     this.beat = final.best;
     this.start = Math.max(0, this.beat.at - 1.32);
     this.end = Math.min(final.elapsed, this.beat.at + 0.72);
