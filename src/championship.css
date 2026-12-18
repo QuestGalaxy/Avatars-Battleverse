@@ -928,35 +928,27 @@ body #keyStrip kbd:not(.lit) {
   }
 }
 
-#lobby #menu #royale, body:is([data-page="splash"],[data-page="home"]) #verticalRoyale {
-  color: #fff;
-  text-transform: uppercase;
-  text-decoration: none;
-  font: 700 min(4dvh,2.4vw)/1 var(--fight-type);
-  background: linear-gradient(110deg,#203b62,#47206e);
-  border-left: .5dvh solid #59faff;
-  padding: 1.5dvh 3dvh;
-  letter-spacing: .06em;
-  clip-path: var(--cut);
-}
-#lobby #menu #royale:is(:hover,:focus-visible) {background:#6237a6}
-@media (orientation: portrait) {
-  body:is([data-page="splash"],[data-page="home"]) #verticalRoyale {
-    display: block !important;
-    position: fixed;
-    z-index: 9999;
-    top: 28%;
-    background: linear-gradient(115deg,#32d4fc,#87fff0);
-    color:#0e1237;
-    border:0;
-    padding:1.8dvh 5dvh;
-    text-align:center;
-    left: 50%;
-    transform: translateX(-50%);
-    font-size: min(7vw,3.6dvh);
-    white-space: nowrap;
+/* Keep the lobby and match picker inside landscape cutouts and browser bars. */
+@media (orientation:landscape) {
+  body dialog#match,body dialog#guide,body dialog#station,body dialog#arenaInfo,body dialog#pauseMenu,body dialog#scout {
+    max-width:calc(100vw - 2 * max(10px,env(safe-area-inset-left),env(safe-area-inset-right)));
+    max-height:calc(100dvh - 2 * max(6px,env(safe-area-inset-top),env(safe-area-inset-bottom)));
+    overflow:auto;
+    overscroll-behavior:contain;
   }
-  #verticalRoyale small {display:block;font-size:.46em;margin-bottom:.6em;letter-spacing:.18em}
-  body:is([data-page="splash"],[data-page="home"]) #rotate :is(.deviceDemo,strong){display:none}
-  body:is([data-page="splash"],[data-page="home"]) #rotate b {top:44%;font-size:min(4vw,2.2dvh)}
+  #match, #match :is(form,fieldset,header,footer,span,label,p) {touch-action:pan-y}
+  #match #pickArena label{min-width:0}
+  #match #pickArena span{white-space:normal;text-align:center;line-height:1.05}
+  #match #pickArena label:last-child span{background-position:center 57%}
+  #lobby #menu{max-height:80%;min-height:0}
+  #lobby #menu .brand{max-height:min(19dvh,20%)}
+  #lobby #home .options{right:0}
+}
+@media (orientation:landscape) and (max-height:480px){
+  #lobby #menu{top:18%;gap:1.3dvh}
+  #lobby #menu .brand{max-height:18dvh;margin-bottom:1dvh}
+  #lobby #home #openGuide{right:max(23dvh,90px)}
+  body #match{padding:2dvh 2.4dvh}
+  #match #matchForm{gap:1dvh}
+  body #match #pickArena span{font-size:min(2.75dvh,1.55vw)}
 }

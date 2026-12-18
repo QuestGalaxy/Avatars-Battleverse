@@ -1,5 +1,5 @@
 try {
-  if (new URLSearchParams(location.search).has("royale")) {
+  if (new URLSearchParams(location.search).has("watchRoyale")) {
     document.title = "Rooftop Royale | Avatars Battleverse";
     await import("./royale/main");
   } else if (new URLSearchParams(location.search).has("kingdom")) {

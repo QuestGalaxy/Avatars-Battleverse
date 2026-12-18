@@ -21,6 +21,7 @@ async function client(code) {
         super(...args);
         window.ws = this;
         this.addEventListener("message", (e) => {
+          if (JSON.parse(e.data).data?.cargo?.length) window.cargo = true;
           if (JSON.parse(e.data).type === "resumed") window.didResume = true;
         });
       }
@@ -35,6 +36,7 @@ async function client(code) {
   if (!code) {
     await p.tap("#brawl");
     await p.tap('[name=count][value="2"]');
+    if (process.env.ROOFTOP) await p.tap('[name=arena][value="5"]');
     await p.tap("#wire");
   }
   await p.waitForFunction(
@@ -55,11 +57,12 @@ try {
   await b.tap("#joinRoom");
   await Promise.all([a.waitForSelector("#board"), b.waitForSelector("#board")]);
   await a.waitForTimeout(3200);
-  await a.keyboard.down("d");
+  if (process.env.ROOFTOP) assert.ok(await a.evaluate(() => window.cargo));
+  await a.keyboard.down("ArrowRight");
   await a.waitForTimeout(530);
-  await a.keyboard.up("d");
+  await a.keyboard.up("ArrowRight");
   for (let i = 0; i < 5; i++) {
-    await a.tap("#strike");
+    await a.keyboard.press("a");
     await a.waitForTimeout(220);
   }
   await a.waitForTimeout(420);

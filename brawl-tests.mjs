@@ -856,3 +856,79 @@ test("Dedicated grab works for a second local player without a shield macro", ()
   assert.equal(f.guard, false);
   assert.equal(q.player.grapple, 0);
 });
+import { stepCargo } from "./src/cargo.ts";
+function rooftops(count = 4, mode = 0) {
+  const q = new Brawl(
+    { hero: 0, mode, count, arena: 5, level: 1, live: false },
+    () => 0.5,
+  );
+  q.countdown = 0;
+  return q;
+}
+test("Neon District uses Brawl's collision surfaces, double jump and drop-through", () => {
+  const q = rooftops(),
+    f = q.player;
+  const l = q.stage.lifts[0];
+  f.x = l.x;
+  f.y = 0;
+  f.ground = true;
+  f.jumpDown();
+  for (let i = 0; i < 150; i++) {
+    if (i === 26) {
+      f.jumpUp();
+      f.jumpDown();
+    }
+    q.tick(0);
+    if (f.ground && f.y > 0) break;
+  }
+  assert.ok(f.y > 0 && f.ground);
+  const y = f.y;
+  f.vertical = -1;
+  for (let i = 0; i < 45; i++) q.tick(0);
+  assert.ok(f.y < y);
+});
+test("Guard + punch lifts a box. Punch launches and credits damage only once", () => {
+  const q = rooftops(2),
+    a = q.player,
+    b = q.cpu,
+    c = q.cargo[0];
+  a.x = c.x;
+  a.dir = 1;
+  a.ground = true;
+  b.x = a.x + 6;
+  a.defend(0);
+  a.press();
+  assert.equal(c.carrier, 0);
+  stepCargo(q, 0.016);
+  assert.ok(c.y > 3);
+  a.lock = 0;
+  a.stick = 1;
+  a.press();
+  assert.equal(c.owner, 0);
+  for (let t = 0; t < 50; t++) stepCargo(q, 1 / 60);
+  assert.equal(q.dealt[0], 16);
+  assert.equal(b.percent, 16);
+  assert.equal(q.lastHit.get(b).by, 0);
+  assert.ok(b.vx > 0 && b.vy > 0);
+  assert.ok(c.reset > 0);
+});
+test("Thrown boxes respect teammates and frontal guard", () => {
+  const q = rooftops(4, 1),
+    [a, b, mate, other] = q.fighters,
+    c = q.cargo[0];
+  a.x = c.x;
+  a.ground = true;
+  a.grab();
+  mate.x = a.x + 3;
+  b.x = a.x + 6;
+  other.x = a.x + 12;
+  b.dir = -1;
+  b.guard = true;
+  a.lock = 0;
+  a.stick = 1;
+  a.press();
+  for (let t = 0; t < 40; t++) stepCargo(q, 1 / 60);
+  assert.equal(mate.percent, 0);
+  assert.equal(b.percent, 0);
+  assert.ok(c.reset > 0 && b.stamina < 1);
+});

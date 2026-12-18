@@ -368,7 +368,9 @@ export class Fighter extends Sim {
     this.performance = label;
     this.beat = this.span = duration;
   }
+  cargoAction?: (grab: boolean) => boolean;
   grab() {
+    if (this.cargoAction?.(true)) return;
     const b = this.rival;
     if (this.grabLock || !this.free || this.punch >= 0 || !this.ground) return;
     this.release();
@@ -500,6 +502,7 @@ export class Fighter extends Sim {
   }
   dropCounter = 0;
   press() {
+    if (this.cargoAction?.(this.guard)) return;
     if (
       (this.hang && this.vertical < -0.6) ||
       (this.dropCounter > 0 && this.free && this.punch < 0)

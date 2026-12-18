@@ -1,0 +1,182 @@
+import type { Brawl } from "./brawl.ts";
+import type { Fighter } from "./duel.ts";
+
+export const rooftop = 5;
+export function cargoAt(x: number, y: number) {
+  return {
+    homeX: x,
+    homeY: y,
+    x,
+    y,
+    vx: 0,
+    vy: 0,
+    angle: 0,
+    carrier: -1,
+    owner: -1,
+    reset: 0,
+  };
+}
+export type Cargo = ReturnType<typeof cargoAt>;
+export function spawnCargo(q: Brawl) {
+  const stage = q.stage!;
+  const boxes = [-1, 1].map((sign) =>
+    cargoAt(stage.center + sign * Math.min(10.5, q.width * 5.7), 0),
+  );
+  for (const l of stage.lifts
+    .filter(
+      (l) => l.homeY > 6 && l.homeY < 9 && Math.abs(l.x - stage.center) > 4,
+    )
+    .slice(0, 2))
+    boxes.push(cargoAt(l.x, l.y));
+  return boxes;
+}
+export function nearby(q: Brawl, f: Fighter) {
+  return q.cargo.find(
+    (c) =>
+      !c.reset &&
+      c.owner < 0 &&
+      c.carrier < 0 &&
+      Math.abs(c.x - f.x) < 2.15 &&
+      Math.abs(c.y - f.y) < 0.65,
+  );
+}
+export function interact(q: Brawl, f: Fighter, grab: boolean) {
+  if (q.countdown || q.winner !== null || !f.free || f.punch >= 0 || f.grapple)
+    return false;
+  const id = q.fighters.indexOf(f);
+  const held = q.cargo.find((c) => c.carrier === id);
+  if (held) {
+    const aim = Math.abs(f.stick) > 0.32 ? Math.sign(f.stick) : f.dir;
+    f.release();
+    f.dir = aim;
+    Object.assign(held, {
+      carrier: -1,
+      owner: id,
+      x: f.x + aim * 0.92,
+      y: f.y + 1.3,
+      vx: aim * 24,
+      vy: 5.7 + f.vertical * 9,
+    });
+    f.perform(f.vertical > 0.6 ? "tossUp" : "toss", 0.32);
+    f.lock = 0.24;
+    f.sound("swing");
+    return true;
+  }
+  if (!grab || !f.ground) return false;
+  const box = nearby(q, f);
+  if (!box) return false;
+  f.release();
+  box.carrier = id;
+  f.perform("liftGrab", 0.24);
+  f.lock = 0.19;
+  f.sound("pickup");
+  return true;
+}
+function shatter(c: Cargo) {
+  c.owner = c.carrier = -1;
+  c.reset = 7;
+  c.vx = c.vy = 0;
+}
+export function stepCargo(q: Brawl, dt: number) {
+  const stage = q.stage!;
+  for (const c of q.cargo) {
+    if (c.reset) {
+      c.reset = Math.max(0, c.reset - dt);
+      if (!c.reset) {
+        Object.assign(c, cargoAt(c.homeX, c.homeY));
+        const lift = stage.lifts.find(
+          (l) => l.homeX === c.homeX && l.homeY === c.homeY,
+        );
+        if (lift && !lift.hidden) {
+          c.x = lift.x;
+          c.y = lift.y;
+        }
+      }
+      continue;
+    }
+    if (c.carrier >= 0) {
+      const f = q.fighters[c.carrier];
+      if (!f.lives || f.hurt > 0 || f.hang || f.y < -2) {
+        shatter(c);
+        continue;
+      }
+      c.x = f.x + f.dir * 0.42;
+      c.y = f.y + 3.88 * f.size;
+      c.angle = f.dir * -7;
+      continue;
+    }
+    // Resting crates ride moving roofs. A broken lift releases its load.
+    if (c.owner < 0 && !c.vy && c.y > 0) {
+      const lift = stage.lifts.find(
+        (l) => l.homeX === c.homeX && l.homeY === c.homeY,
+      );
+      if (lift && !lift.hidden && Math.abs(c.y - lift.y) < 0.65) {
+        c.x = lift.x;
+        c.y = lift.y;
+        continue;
+      }
+    }
+    const prev = c.y;
+    if (c.owner >= 0) {
+      c.x += c.vx * dt;
+      c.angle -= c.vx * dt * 21;
+    }
+    c.vy -= 30 * dt;
+    c.y += c.vy * dt;
+    if (c.owner >= 0) {
+      for (const [i, b] of q.fighters.entries()) {
+        if (
+          !b.lives ||
+          q.side(i) === q.side(c.owner) ||
+          b.safe ||
+          b.roll ||
+          b.storm >= 0 ||
+          Math.abs(c.x - b.x) > 1.36 * b.size ||
+          c.y > b.y + 3.2 * b.size ||
+          c.y + 1.4 < b.y
+        )
+          continue;
+        const a = q.fighters[c.owner];
+        if (b.guard && b.dir * c.vx < 0) {
+          b.sound("block");
+          b.stamina = Math.max(0, b.stamina - 0.15);
+        } else {
+          b.cancel();
+          b.percent += 16;
+          b.vx = (Math.sign(c.vx) * (12 + b.percent * 0.073)) / b.mass;
+          b.vy = 9 / Math.sqrt(b.mass);
+          b.ground = false;
+          b.hurt = 0.38;
+          b.lock = 0.31;
+          b.launched = true;
+          b.sound("heavy");
+          a.earn(12);
+          a.hits++;
+          q.dealt[c.owner] += 16;
+          q.lastHit.set(b, { by: c.owner, at: q.elapsed });
+          q.announce("CRATE HIT!", 0.55);
+        }
+        shatter(c);
+        break;
+      }
+    }
+    if (c.reset) continue;
+    const floor =
+      stage.surfaces.find(
+        ([left, right, h]) =>
+          c.x >= left && c.x <= right && prev >= h - 0.001 && c.y <= h,
+      )?.[2] ??
+      (Math.abs(c.x - stage.center) <= 9.21 * q.width && prev >= 0 && c.y <= 0
+        ? 0
+        : undefined);
+    if (floor !== undefined && c.vy < 0) {
+      if (c.owner >= 0) shatter(c);
+      else {
+        c.y = floor;
+        c.vy = 0;
+      }
+    }
+    if (c.y < -4 || Math.abs(c.x - stage.center) > 9.21 * q.width + 4)
+      shatter(c);
+  }
+}

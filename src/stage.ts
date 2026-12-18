@@ -1,3 +1,4 @@
+import { rooftop } from "./cargo.ts";
 import { terraces } from "./terraces.ts";
 import { layouts } from "./platformData.ts";
 import type { Fighter } from "./duel.ts";
@@ -55,11 +56,20 @@ export class Stage {
   constructor(id: number, live: boolean, width = 1, count = 2) {
     this.crowded = count > 2;
     this.width = width;
+    const roofs = id === rooftop;
+    // Freight lift events use the shared factory rules.
+    if (roofs) id = 1;
     this.id = id;
     this.live = live;
     // Each island uses the corresponding Blender mesh. Widths here are half extents.
     const custom = width > 1;
-    const islands = custom ? terraces(id, width, count) : layouts[id];
+    const islands = custom ? terraces(id, width, count) : layouts[id].slice();
+    if (roofs) {
+      islands.forEach(([x, y, w], i) => {
+        const tier = Math.round(y / 4);
+        islands[i] = [x, tier * 3.72, Math.min(w, 4.1)];
+      });
+    }
     this.lifts = islands.map(([x, y, w], i) => {
       const source = i % layouts[id].length;
       return {

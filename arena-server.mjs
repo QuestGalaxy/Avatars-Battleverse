@@ -23,7 +23,9 @@ export function createArena(players, persist) {
         Object.entries(o).map(([k, v]) => [
           k,
           Array.isArray(v)
-            ? v.slice()
+            ? k === "cargo"
+              ? v.map((box) => ({ ...box }))
+              : v.slice()
             : v instanceof Map
               ? new Map(v)
               : k === "field" && v
@@ -123,6 +125,7 @@ export function createArena(players, persist) {
         time: q.time,
         elapsed: q.elapsed,
         countdown: q.countdown,
+        cargo: q.cargo.length ? q.cargo : undefined,
         kos: q.kos,
         serial: q.serial,
         dealt: q.dealt,
@@ -274,7 +277,7 @@ export function createArena(players, persist) {
             settings: {
               count,
               hero: ranked ? 0 : clamp(m.hero | 0, 0, 4),
-              arena: ranked ? 0 : clamp(m.arena | 0, 0, 4),
+              arena: ranked ? 0 : clamp(m.arena | 0, 0, 5),
               mode: !ranked && m.teams && count % 2 === 0 && count >= 4 ? 1 : 0,
               size: ranked ? 1 : clamp(m.size ?? 2, 0, 3) | 0,
               level: 1,

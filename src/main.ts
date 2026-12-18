@@ -1,3 +1,6 @@
+import { Entity } from "playcanvas";
+import { buildRooftop } from "./rooftop";
+import { rooftop, nearby } from "./cargo";
 import { division } from "./league";
 import { stickVector } from "./stick";
 import { prepareDistrict, buildDistrict } from "./district";
@@ -212,7 +215,7 @@ let page: Page = inspect
   ? "inspect"
   : params.get("play") === "1"
     ? "fight"
-    : params.has("home") || params.has("classic")
+    : params.has("home") || params.has("classic") || params.has("royale")
       ? "home"
       : "splash";
 const names = ["volt", "fury", "aero", "ion", "blaze"];
@@ -259,6 +262,7 @@ let world = 0,
   run = saves[choice],
   intro = 0;
 let floor = arena;
+let roofs: ReturnType<typeof buildRooftop> | undefined;
 let district: ReturnType<typeof buildDistrict> | undefined;
 let battleIslands: (typeof hero)[] = [];
 let liftNodes: ReturnType<typeof floor.findByName>[] = [];
@@ -939,11 +943,16 @@ $("#pickHero").insertAdjacentHTML(
 );
 $("#pickArena").insertAdjacentHTML(
   "beforeend",
-  stages.map((n, i) => radio("arena", i, n)).join(""),
+  [...stages, "Neon District"].map((n, i) => radio("arena", i, n)).join(""),
 );
 form
   .querySelectorAll<HTMLElement>("#pickArena span")
-  .forEach((e, i) => e.style.setProperty("--art", `url(/${worlds[i]}.webp)`));
+  .forEach((e, i) =>
+    e.style.setProperty(
+      "--art",
+      `url(/${i === rooftop ? "district-8" : worlds[i]}.webp)`,
+    ),
+  );
 const selectedOption = (name: string) =>
   Number($<HTMLInputElement>(`#match input[name="${name}"]:checked`).value);
 $("#collection").onclick = () =>
@@ -992,7 +1001,8 @@ function previewHero(id: number) {
 }
 function scenery(id: number) {
   if (showroom.matches && match.open)
-    $("#sky").style.backgroundImage = "url(/" + worlds[id] + ".webp)";
+    $("#sky").style.backgroundImage =
+      "url(/" + (id === rooftop ? "district-8" : worlds[id]) + ".webp)";
 }
 for (const name of ["hero", "arena"]) {
   const update = (id: number) =>
@@ -1091,6 +1101,9 @@ function showRules() {
     "Eight entrants. Win three consecutive duels for the cup.",
     "Survive endless waves for two minutes. Two lives.",
   ][mode];
+  if (selectedOption("arena") === rooftop)
+    $("#ruleText").textContent =
+      "Neon District · Guard + Punch by a crate to lift it. Aim and punch again to throw.";
 }
 const sizeIndex = () => $<HTMLSelectElement>("#arenaSize").selectedIndex;
 $("#previewMap").onclick = () =>
@@ -1330,7 +1343,7 @@ form.onsubmit = async (e) => {
           return extra.get(key)!;
         }),
       ),
-      getFloor(s.arena),
+      s.arena === rooftop ? new Entity("Neon District") : getFloor(s.arena),
       s.count === 2 &&
       !s.humans &&
       !matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -1362,7 +1375,7 @@ form.onsubmit = async (e) => {
       localStorage.setItem("hero", names[choice]);
     } catch {}
     showPage("fight");
-    active = s.arena;
+    active = s.arena === rooftop ? 1 : s.arena;
     floor = map;
     arcade = false;
     $("#arcRound").hidden = true;
@@ -1416,20 +1429,32 @@ function startBrawl(s: Settings) {
   drone.enabled = false;
   arena.enabled = false;
   floor.enabled = true;
+  if (!roofs) for (const island of battleIslands) island.destroy();
+  battleIslands = [];
   district?.destroy();
-  district = buildDistrict(floor, q.stage!);
-  for (const island of battleIslands) island.destroy();
-  battleIslands = q.stage!.lifts.map((l) => {
-    const source = liftNodes[l.source] as typeof hero;
-    const island = source.clone();
-    island.name = "Island";
-    source.parent!.addChild(island);
-    island.setLocalScale(l.scale, 1, 1);
-    source.enabled = false;
-    return island;
-  });
+  district = undefined;
+  roofs?.destroy();
+  roofs = undefined;
+  if (s.arena === rooftop) {
+    if (!floor.parent) app.root.addChild(floor);
+    roofs = buildRooftop(floor, q, app.graphicsDevice);
+  } else district = buildDistrict(floor, q.stage!);
+  battleIslands =
+    roofs?.lifts ??
+    q.stage!.lifts.map((l) => {
+      const source = liftNodes[l.source] as typeof hero;
+      const island = source.clone();
+      island.name = "Island";
+      source.parent!.addChild(island);
+      island.setLocalScale(l.scale, 1, 1);
+      source.enabled = false;
+      return island;
+    });
   skyLight(active);
   $("#sky").style.backgroundImage = "url(/" + worlds[active] + ".webp)";
+  if (roofs)
+    $("#sky").style.backgroundImage =
+      "radial-gradient(ellipse at 50% 66%,#bf4196,#451960 42%,#151536 79%)";
   hud.classList.add("duel", "brawl");
   hud.classList.remove("out", "edgeLeft", "edgeRight");
   hud.hidden = false;
@@ -1516,12 +1541,12 @@ function startBrawl(s: Settings) {
     replay = new Replay(
       q,
       squad.map((m) => m.model),
-      battleIslands,
+      [...battleIslands, ...(roofs?.boxes ?? [])],
     );
   startGuide(choice, !s.humans && !s.party);
   $("#versus").innerHTML =
     "<small>" +
-    stages[active].toUpperCase() +
+    (roofs ? "NEON DISTRICT" : stages[active].toUpperCase()) +
     " · " +
     sizes[s.size ?? 2].toUpperCase() +
     "</small><div>" +
@@ -1564,7 +1589,13 @@ function clearBrawl() {
     m.model.setLocalScale(1, 1, 1);
   }
   for (const e of shade) e.enabled = false;
-  for (const island of battleIslands) island.destroy();
+  if (!roofs) for (const island of battleIslands) island.destroy();
+  if (roofs) {
+    roofs.destroy();
+    roofs = undefined;
+    floor.destroy();
+    floor = arena;
+  }
   battleIslands = [];
   district?.destroy();
   district = undefined;
@@ -1701,6 +1732,7 @@ function drawBrawl(q: Brawl, dt: number) {
       relicModel.setEulerAngles(0, 36 * Math.sin(q.elapsed * 4), 0);
     }
   }
+  roofs?.step();
   district?.step(
     reduced ? 0 : q.elapsed,
     reduced ? q.stage!.center : focusX,
@@ -1730,6 +1762,66 @@ function drawBrawl(q: Brawl, dt: number) {
   const sx = (x: number) => ctx.canvas.width / 2 + (x - focusX) * unit;
   const sy = (y: number) => ctx.canvas.height / 2 - (y - focusY) * unit;
   routes(ctx, q.stage!, sx, sy, unit);
+  if (roofs && !reduced) {
+    ctx.save();
+    for (const c of q.cargo) {
+      const x = sx(c.x),
+        y = sy(c.y + 0.74);
+      if (c.owner >= 0) {
+        const trail = ctx.createLinearGradient(
+          x,
+          y,
+          x - c.vx * 0.14 * unit,
+          y + c.vy * 0.14 * unit,
+        );
+        trail.addColorStop(0, "#ffda78");
+        trail.addColorStop(1, "#ff5e0c00");
+        ctx.strokeStyle = trail;
+        ctx.lineWidth = unit * 0.085;
+        for (const off of [-0.48, 0, 0.48]) {
+          ctx.beginPath();
+          ctx.moveTo(x, y + off * unit);
+          ctx.lineTo(x - c.vx * 0.14 * unit, y + (off + c.vy * 0.14) * unit);
+          ctx.stroke();
+        }
+      } else if (c.reset > 6.64) {
+        const t = (7 - c.reset) / 0.36;
+        ctx.globalAlpha = 1 - t;
+        for (let j = 0; j < 14; j++) {
+          ctx.save();
+          ctx.translate(
+            x + Math.cos(2.4 * j) * unit * 3 * t,
+            y + unit * (Math.sin(2.4 * j) * t * 2 + 3 * t * t - 1.6 * t),
+          );
+          ctx.rotate(j + t * 9);
+          ctx.fillStyle = ["#ffb644", "#70edff", "#bb6934"][j % 3];
+          ctx.fillRect(-unit * 0.15, -unit * 0.05, unit * 0.3, unit * 0.1);
+          ctx.restore();
+        }
+        ctx.globalAlpha = 1;
+      }
+    }
+    ctx.restore();
+  }
+  if (roofs && !q.countdown && q.player.lives && q.winner === null) {
+    const carrier = q.cargo.find((c) => c.carrier === q.local);
+    const near = q.player.ground && nearby(q, q.player);
+    if (carrier || near) {
+      ctx.save();
+      ctx.font =
+        "700 " +
+        Math.max(12, ctx.canvas.height * 0.033) +
+        "px 'Barlow Condensed',sans-serif";
+      ctx.textAlign = "center";
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = "#100729";
+      ctx.fillStyle = "#ffe4a0";
+      const text = carrier ? "AIM + PUNCH  ·  THROW" : "GUARD + PUNCH  ·  LIFT";
+      ctx.strokeText(text, ctx.canvas.width / 2, ctx.canvas.height * 0.775);
+      ctx.fillText(text, ctx.canvas.width / 2, ctx.canvas.height * 0.775);
+      ctx.restore();
+    }
+  }
   if (!reduced)
     for (const f of alive) {
       if (
@@ -2178,7 +2270,10 @@ function drawBrawl(q: Brawl, dt: number) {
     hud.hidden = true;
     $("#outcome").hidden = false;
     $("#again").focus();
-    $("#ending").textContent = rules[q.settings.mode] + " · " + stages[active];
+    $("#ending").textContent =
+      rules[q.settings.mode] +
+      " · " +
+      (roofs ? "Neon District" : stages[active]);
     $("#score").textContent =
       q.winner > 0 ? "VICTORY" : q.winner < 0 ? "DEFEAT" : "DRAW";
     const winner =
@@ -2262,7 +2357,9 @@ function drawBrawl(q: Brawl, dt: number) {
       }
       $("#recap").textContent = party.cup
         ? "1 point per KO · 3 per win"
-        : stages[active];
+        : roofs
+          ? "Neon District"
+          : stages[active];
       $("#again").textContent = party.cup
         ? party.round === 3
           ? "NEW CUP"
@@ -3365,6 +3462,19 @@ if (params.get("play") === "1" && !inspect) startRound();
 if (inspect) preview(0);
 if (lobby.hidden) draw();
 else showcase(0);
+if (page === "home" && params.has("royale")) {
+  const wide = matchMedia("(orientation: landscape)");
+  function openRoof() {
+    if (!wide.matches) return;
+    wide.removeEventListener("change", openRoof);
+    $("#brawl").click();
+    $<HTMLInputElement>('#pickArena input[value="5"]').checked = true;
+    $<HTMLInputElement>("#matchLive").checked = false;
+    showRules();
+  }
+  wide.addEventListener("change", openRoof);
+  openRoof();
+}
 if (page === "home" && params.has("classic")) story.openClassic();
 app.once("frameend", () => {
   $("#loading").remove();

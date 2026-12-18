@@ -1,3 +1,10 @@
+import {
+  rooftop,
+  spawnCargo,
+  stepCargo,
+  interact,
+  type Cargo,
+} from "./cargo.ts";
 import { Duel, Fighter } from "./duel.ts";
 import { Stage } from "./stage.ts";
 import { step } from "./sim.ts";
@@ -62,6 +69,7 @@ export function lineup({
   );
 }
 export class Brawl extends Duel {
+  cargo: Cargo[] = [];
   readonly fighters: Fighter[];
   readonly brains: Duel[];
   dealt: number[];
@@ -194,6 +202,11 @@ export class Brawl extends Duel {
       f.terrain = f.surfaces = this.stage!.surfaces;
       return brain;
     });
+    if (s.arena === rooftop) {
+      this.cargo = spawnCargo(this);
+      for (const f of this.fighters)
+        f.cargoAction = (grab) => interact(this, f, grab);
+    }
     this.aimAll();
   }
   private aimAll() {
@@ -363,6 +376,7 @@ export class Brawl extends Duel {
     const all = this.fighters,
       alive = this.visibleFighters;
     this.stage!.step(d, alive);
+    if (this.cargo.length) stepCargo(this, d);
     this.mayhem?.step(this, d);
     if (this.king) {
       this.hill =

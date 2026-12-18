@@ -73,9 +73,9 @@ export function preview(id: number, n: number, size: number, live: boolean) {
     ctx = c.getContext("2d")!;
   const stage = new Stage(id, live, scaleArena(n, size), n);
   const accents = ["#77f8ff", "#ffbc43", "#ff7047", "#b0feff", "#ce97ff"];
-  const accent = accents[id];
+  const accent = accents[id] ?? "#63faff";
   $("scoutTitle").textContent =
-    stages[id] +
+    (stages[id] ?? "Neon District") +
     " · " +
     sizes[size] +
     " · " +
@@ -87,7 +87,9 @@ export function preview(id: number, n: number, size: number, live: boolean) {
     ? "Hold ↑ on a gold pad to rise. Hold ↓ in a portal to cross the map."
     : "Events off · Double jump between tiers. Push down to drop through a platform.";
   c.style.backgroundImage =
-    "linear-gradient(#0d174533,#10113c55),url(/" + worlds[id] + ".webp)";
+    "linear-gradient(#0d174533,#10113c55),url(/" +
+    (worlds[id] ?? "district-8") +
+    ".webp)";
   d.showModal();
   $("scoutClose").onclick = () => d.close();
   let prev = performance.now();
@@ -183,15 +185,28 @@ export function controls() {
               [24, 84],
             ][i]
           : undefined);
-      if (!point) return;
-      const margin = el.offsetWidth / 2 + 6;
-      for (const [j, k] of ["left", "top"].entries())
-        el.style.setProperty(
-          k,
-          "clamp(" + margin + "px," + point[j] + "%,100% - " + margin + "px)",
-          "important",
-        );
+      // Read the unmodified CSS centre so custom size and handedness stay
+      // inside the safe-area inset HUD even after rotation or a toolbar resize.
+      const hud = el.offsetParent as HTMLElement | null;
+      if (!hud || !el.offsetWidth) return;
+      const rect = el.getBoundingClientRect();
+      const margin = Math.ceil(rect.width / 2) + 6;
+      for (const [j, k] of ["left", "top"].entries()) {
+        const length = j ? hud.clientHeight : hud.clientWidth;
+        const target = point
+          ? (length * point[j]) / 100
+          : j
+            ? el.offsetTop
+            : el.offsetLeft;
+        const safe = Math.max(margin, Math.min(length - margin, target));
+        if (point || safe !== target)
+          el.style.setProperty(k, safe + "px", "important");
+      }
     });
+  }
+  if (typeof ResizeObserver !== "undefined") {
+    const observer = new ResizeObserver(apply);
+    for (const id of ids) observer.observe($(id));
   }
   window.addEventListener("resize", apply);
   window.addEventListener("layoutchange", apply);

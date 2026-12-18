@@ -7,90 +7,81 @@ const browser = await chromium.launch({
 try {
   const p = await browser.newPage({
     viewport: { width: 390, height: 844 },
-    deviceScaleFactor: 2,
     isMobile: true,
     hasTouch: true,
+    deviceScaleFactor: 1.5,
     serviceWorkers: "block",
   });
+  p.setDefaultTimeout(180000);
   const errors = [];
   p.on("pageerror", (e) => errors.push(e.message));
-  p.setDefaultTimeout(180000);
+  p.on("console", (m) => {
+    if (m.type() === "error") errors.push(m.text().slice(0, 160));
+  });
   const base = process.env.URL || "http://127.0.0.1:5387/";
-  const shot = (name) =>
-    p.screenshot({ path: "proof/royale/pad-" + name + ".jpg", quality: 90 });
-  await p.goto(base + (process.env.DIRECT ? "?royale" : ""));
-  if (!process.env.DIRECT) {
-    await p.locator("#verticalRoyale").waitFor();
-    await shot("home");
-    await p.tap("#verticalRoyale");
-  }
-  await p.waitForSelector("#start");
-  await p.evaluate(() => document.fonts.ready);
-  await shot("setup");
-  if (process.env.SIZE === "8") await p.locator("#sizes button").last().tap();
-  await p.tap("#start");
-  await p.waitForSelector("#manual");
-  await p.waitForTimeout(1550);
-  await shot("portrait");
-  const client = await p.context().newCDPSession(p);
-  async function point(s, id) {
-    const b = await p.locator(s).boundingBox();
-    return { x: b.x + b.width / 2, y: b.y + b.height / 2, id };
-  }
-  const pad = await point("#stick", 1),
-    attack = await point("[data-action=attack]", 2);
-  const touch = (type, ...touchPoints) =>
-    client.send("Input.dispatchTouchEvent", { type, touchPoints });
-  await touch("touchStart", pad);
-  pad.x += 42;
-  await touch("touchMove", pad);
-  await touch("touchStart", pad, attack);
-  await p.waitForTimeout(540);
-  assert.notEqual(
-    await p.locator("#stick i").evaluate((el) => el.style.transform),
-    "",
-  );
-  await shot("move");
-  await touch("touchEnd");
-  await p.waitForTimeout(80);
-  assert.equal(
-    await p.locator("#stick i").evaluate((el) => el.style.transform),
-    "",
-  );
-  await p.tap("[data-action=jump]");
-  await p.tap("#pauseGame");
-  assert.ok(await p.locator("#manual").isHidden());
-  await p.tap("#pauseGame");
-  for (const [width, height] of [
+  const shot = async (n) =>
+    p.screenshot({ path: "proof/royale/" + n + ".jpg", quality: 94 });
+  const sizes = [
+    [568, 320],
+    [667, 375],
+    [915, 412],
+    [1024, 768],
     [844, 390],
-    [320, 568],
-    [390, 844],
-  ]) {
-    await p.setViewportSize({ width, height });
-    await p.waitForTimeout(300);
-    await shot(width);
-    for (const b of await p
-      .locator("#manual button,#controls button:visible")
-      .all()) {
-      assert.ok(
-        await b.evaluate((el) => {
-          const r = el.getBoundingClientRect();
-          return (
-            r.top >= 0 &&
-            r.left >= 0 &&
-            r.right <= innerWidth &&
-            r.bottom <= innerHeight &&
-            el.contains(
-              document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2),
-            )
-          );
-        }),
-        (await b.getAttribute("id")) || "button",
+  ];
+  async function fits(selector, name) {
+    for (const [width, height] of sizes) {
+      await p.setViewportSize({ width, height });
+      await p.waitForTimeout(180);
+      const failures = await p.locator(selector).evaluateAll((els) =>
+        els
+          .filter((el) => {
+            const b = el.getBoundingClientRect();
+            return (
+              b.width > 0 &&
+              b.height > 0 &&
+              (b.left < -0.5 ||
+                b.top < -0.5 ||
+                b.right > innerWidth + 0.5 ||
+                b.bottom > innerHeight + 0.5)
+            );
+          })
+          .map((el) => el.id || el.innerText),
       );
+      console.log(name, width, failures);
+      if (width === 568 || width === 844) await shot(name + width);
+      assert.deepEqual(failures, []);
     }
   }
+  await p.goto(new URL("?royale", base).href, {
+    waitUntil: "domcontentloaded",
+  });
+  await p.waitForSelector("#rotate");
+  await p.setViewportSize({ width: 844, height: 390 });
+  await p.waitForSelector("#match[open]");
+  assert.equal(await p.locator("#pickArena input:checked").inputValue(), "5");
+  await p.evaluate(() => document.fonts.ready);
+  await fits(
+    "#match header button, #matchForm label, #launch, #previewMap",
+    "picker",
+  );
+  await p.tap("#matchBack");
+  await fits("#home button:visible,#menu .brand", "menu");
+  await p.tap("#brawl");
+  await p.tap('#pickArena input[value="5"]');
+  await p.tap('#rosterSize input[value="' + (process.env.SIZE || 4) + '"]');
+  await p.tap("#launch");
+  await p.waitForSelector("#mainHud:not([hidden])");
+  await p.waitForTimeout(2600);
+  await fits("#pad,#guard,#strike,#jump,#special,#pause,#board>div", "battle");
+  await p.tap("#jump");
+  await p.waitForTimeout(340);
+  await shot("jump");
+  await p.tap("#strike");
+  await p.tap("#pause");
+  await p.tap("#restart");
+  await p.waitForTimeout(450);
+  await shot("restart");
   assert.deepEqual(errors, []);
-  console.log("Touch, pause, portrait, landscape, resize OK", base);
 } finally {
   await browser.close();
 }

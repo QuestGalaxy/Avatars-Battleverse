@@ -48,9 +48,7 @@ try {
           ".jpg",
         quality: 95,
       });
-    await page.goto(base);
-    await page.click("#verticalRoyale");
-    await page.waitForURL("**/?royale");
+    await page.goto(new URL("?watchRoyale",base).href);
     await page.locator("#start").waitFor();
     await page.evaluate(() => document.fonts.ready);
     if (n === 4) await shot("selection");
@@ -62,7 +60,6 @@ try {
       .locator("#roster button")
       .nth(n === 4 ? 0 : 1)
       .click();
-    await page.locator("#mode button").last().click();
     await page.click("#start");
     await page.waitForSelector("#controls");
     await page.waitForFunction(
