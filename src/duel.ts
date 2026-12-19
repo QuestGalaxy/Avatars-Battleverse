@@ -1,3 +1,4 @@
+import { pushOnDeck } from "./neon.ts";
 import { behindCover } from "./scenery.ts";
 import { titles, launch, closes, middle } from "./links.ts";
 import { timing } from "./timing.ts";
@@ -60,6 +61,12 @@ export const styles = [
 export class Fighter extends Sim {
   z = 0;
   airChase = 0;
+  // Flat fields travel with fighter snapshots, including rollback and reconnects.
+  runHits = 0;
+  runDamage = 0;
+  runAt = -10;
+  runTarget = -1;
+  impactZ = 0;
   vz = 0;
   neon = false;
   arenaWidth = 1;
@@ -327,7 +334,15 @@ export class Fighter extends Sim {
     this.dir = this.outside
       ? -Math.sign(this.x)
       : Math.sign(this.stick) || this.dir;
-    this.vx = this.dir * [14, 4.3, 7, 8.1, 10.6][this.hero];
+    const rescueSpeed = [14, 4.3, 7, 8.1, 10.6][this.hero];
+    this.vx = this.dir * rescueSpeed;
+    if (this.neon && this.outside) {
+      const dx = -0.54 * this.arenaWidth - this.x;
+      const length = Math.hypot(dx, this.z) || 1;
+      this.vx = (rescueSpeed * dx) / length;
+      this.vz = (-rescueSpeed * this.z) / length;
+      this.dir = Math.sign(dx) || this.dir || 1;
+    }
     this.vy = [13.8, 19, 16.7, 15.6, 14.7][this.hero];
     if (this.hero === 0) this.safe = Math.max(this.safe, 0.064);
     if (this.hero === 3 && !this.shelf) {
@@ -1103,6 +1118,7 @@ export class Fighter extends Sim {
       this.climb();
       this.roll = 0.32;
       this.rollDir = this.dir;
+      this.rollY = 0;
       this.evade = 0.66;
       this.vy = 0;
       this.safe = 0.15;
@@ -1158,7 +1174,9 @@ export class Fighter extends Sim {
       return;
     }
     if (!this.ground && (this.dodged || this.evade)) return;
-    if ((!this.ground || Math.abs(axis) > 0.3) && this.evade <= 0) {
+    const planar =
+      this.neon && this.ground && Math.hypot(axis, this.vertical) > 0.42;
+    if ((!this.ground || Math.abs(axis) > 0.3 || planar) && this.evade <= 0) {
       this.airRoll = !this.ground;
       if (this.airRoll) this.dodged = true;
       this.roll = 0.32;
@@ -1166,8 +1184,9 @@ export class Fighter extends Sim {
       const x = Math.abs(axis) > 0.3 ? Math.sign(axis) : 0,
         y = Math.abs(this.vertical) > 0.38 ? Math.sign(this.vertical) : 0;
       const len = this.airRoll ? Math.hypot(x, y) || 1 : 1;
-      this.rollDir = x / len;
-      this.rollY = y / len;
+      const speed = Math.hypot(axis, this.vertical) || 1;
+      this.rollDir = planar ? axis / speed : x / len;
+      this.rollY = planar ? this.vertical / speed : y / len;
       this.guard = this.held = false;
       this.sound("swing");
     } else {
@@ -1610,9 +1629,11 @@ export class Fighter extends Sim {
       this.element < 3 &&
       this.ground &&
       this.free &&
-      axis * this.vx > 5
+      (this.neon ? axis * this.vx - this.vertical * this.vz : axis * this.vx) >
+        5
     ) {
-      this.runCharge += Math.abs(this.vx) * d;
+      this.runCharge +=
+        (this.neon ? Math.hypot(this.vx, this.vz) : Math.abs(this.vx)) * d;
       if (this.runCharge >= 7.5) {
         this.runCharge -= 7.5;
         this.element = Math.min(3, this.element + 1);
@@ -1828,7 +1849,7 @@ export class Duel {
       a = this.player,
       gap = a.x - b.x,
       dir = Math.sign(gap),
-      dist = Math.abs(gap),
+      dist = b.neon ? Math.hypot(gap, b.z - a.z) : Math.abs(gap),
       l = Math.min(this.level, 2);
     if (
       this.level >= 3 &&
@@ -2489,6 +2510,13 @@ export class Duel {
     a.waveX = point[0] - origin[0];
     a.waveY = point[1] - origin[1];
     [a.ix, a.iy] = origin;
+    if (a.neon && !big) {
+      const reach = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+      const ratio = Math.min(1, Math.abs(point[0] - a.x) / reach);
+      a.ix = a.x + (b.x - a.x) * ratio;
+      a.impactZ = a.z + (b.z - a.z) * ratio;
+      a.waveX = 0;
+    } else if (a.neon) a.impactZ = b.z;
     a.flash = 0;
     a.contactForce = 0;
     if (b.guard && (b.guardTime < 0.16 || !big)) {
@@ -3217,7 +3245,8 @@ export class Duel {
     this.announce(up ? "LAUNCH!" : down ? "SLAM!" : "THROW!");
   }
   protected separate(a: Fighter, b: Fighter, d: number) {
-    if (Math.abs(a.z - b.z) > 1.45) return;
+    const spatial = a.neon && b.neon && this.stage?.plan;
+    if (!spatial && Math.abs(a.z - b.z) > 1.45) return;
     if (
       Math.abs(a.y - b.y) < 2.38 &&
       !a.roll &&
@@ -3232,13 +3261,15 @@ export class Duel {
           2.54 +
           0.12 * (a.mass + b.mass - 2) -
           0.46 * smooth(Math.abs(a.y - b.y) / 2.38);
-      const shift =
-        Math.min(14 * d, Math.max(0, width - Math.abs(gap))) *
-        (Math.sign(gap) || 1);
+      const dz = spatial ? b.z - a.z : 0;
+      const distance = spatial ? Math.hypot(gap, dz) : Math.abs(gap);
+      if (distance >= width) return;
+      const normal = distance ? gap / distance : 1,
+        nz = distance ? dz / distance : 0;
+      const shift = Math.min(14 * d, width - distance);
       const share = b.mass / (a.mass + b.mass);
       // Transfer closing momentum through the contact normal, with less bounce on the floor.
-      const normal = Math.sign(gap) || 1,
-        closing = (a.vx - b.vx) * normal;
+      const closing = (a.vx - b.vx) * normal + (a.vz - b.vz) * nz;
       if (
         shift &&
         closing > 2 &&
@@ -3249,13 +3280,36 @@ export class Duel {
         a.punch < 0 &&
         b.punch < 0
       ) {
-        const impulse =
-          normal * (closing - 2) * (a.ground && b.ground ? 0.48 : 0.28);
-        a.vx -= impulse * share;
-        b.vx += impulse * (1 - share);
+        const impulse = (closing - 2) * (a.ground && b.ground ? 0.48 : 0.28);
+        a.vx -= normal * impulse * share;
+        b.vx += normal * impulse * (1 - share);
+        if (spatial) {
+          a.vz -= nz * impulse * share;
+          b.vz += nz * impulse * (1 - share);
+        }
       }
-      a.x -= shift * share;
-      b.x += shift * (1 - share);
+      if (spatial) {
+        const s = this.stage!;
+        pushOnDeck(
+          a,
+          -normal * shift * share,
+          -nz * shift * share,
+          s.center,
+          s.width * 9.21,
+          spatial,
+        );
+        pushOnDeck(
+          b,
+          normal * shift * (1 - share),
+          nz * shift * (1 - share),
+          s.center,
+          s.width * 9.21,
+          spatial,
+        );
+      } else {
+        a.x -= shift * normal * share;
+        b.x += shift * normal * (1 - share);
+      }
     }
   }
   protected traps(f: Fighter, d: number) {

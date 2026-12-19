@@ -108,3 +108,48 @@
 #match #arenaBank:focus-visible {
   outline: 2px solid cyan;
 }
+#mainHud.district #board:not(.headToHead) > div {
+  border-radius: 5dvh 1.85dvh 0.85dvh 5dvh;
+  background: linear-gradient(108deg, #090920eb 42%, #221440e8);
+  padding-bottom: max(3px, 0.88dvh);
+}
+#mainHud.district #board:not(.headToHead) > div.tracked {
+  border-color: #ffc261;
+  box-shadow:
+    0 0 1.3dvh #ff982549,
+    inset 0 0 1.6dvh #f4811829;
+}
+#mainHud.district #board:not(.headToHead) > div:after {
+  width: 51%;
+  height: clamp(3px, 0.96dvh, 7px);
+  right: 6%;
+  bottom: 0.24dvh;
+  transform: skewX(-18deg);
+  background:
+    repeating-linear-gradient(
+      to right,
+      transparent 0,
+      transparent calc(12.5% - 1px),
+      #0b0922 calc(12.5% - 1px),
+      #0b0922 12.5%
+    ),
+    linear-gradient(
+      to right,
+      var(--ink) var(--reserve),
+      #ffffff26 var(--reserve)
+    );
+}
+#mainHud.district .action {
+  box-shadow:
+    inset 0 0 0 0.68dvh #0b092633,
+    inset 0 -0.95dvh 1.4dvh #0b09264a,
+    0 0.48dvh 2.4dvh #06062288;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #mainHud.district .action svg {
+    transition: transform 100ms ease-out;
+  }
+  #mainHud.district .action:active svg {
+    transform: scale(0.84);
+  }
+}

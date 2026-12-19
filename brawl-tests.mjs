@@ -1285,3 +1285,143 @@ test("A confirmed aerial follow closes depth once without consuming an extra jum
   assert.ok(a.vz > 0 && a.z > 0);
   assert.equal(a.jumps, jumps);
 });
+
+import { trajectory, launchCargo } from "./src/cargo.ts";
+import { steer } from "./src/districtAI.ts";
+test("Aimed cargo and its guide hit the same opponent on a diagonal across levels", () => {
+  const q = rooftops(2),
+    [a, b] = q.fighters,
+    c = q.cargo[0];
+  Object.assign(a, { x: 0, y: 0, z: 0, ground: true, stick: 0, vertical: 0 });
+  Object.assign(b, { x: 5, y: 1.8, z: 4, safe: 0 });
+  c.carrier = 0;
+  const { path, target } = trajectory(q, c);
+  assert.equal(target, 1);
+  a.press();
+  for (let j = 0; j < 100 && !c.reset; j++) stepCargo(q, 1 / 120);
+  assert.equal(b.percent, 16);
+  assert.equal(c.x, path.at(-1).x);
+  assert.equal(c.z, path.at(-1).z);
+  a.vertical = 1;
+  assert.ok(launchCargo(a, c.kind).vz < 0);
+});
+for (const kind of ["freight", "barrel"]) {
+  test(
+    kind + " perfect block catches, transfers ownership and can be returned",
+    () => {
+      const q = rooftops(2),
+        [a, b] = q.fighters,
+        c = q.cargo.find((v) => v.kind === kind);
+      Object.assign(a, { x: -3, y: 0, z: 0, ground: true, safe: 0 });
+      Object.assign(b, { x: 3, y: 0, z: 0, ground: true, safe: 0 });
+      Object.assign(c, { owner: 0, carrier: -1, x: 1.91, y: 1, z: 0, vx: 24 });
+      b.defend(0);
+      b.guardTime = 0.15;
+      stepCargo(q, 1 / 120);
+      assert.equal(c.carrier, 1);
+      assert.equal(c.owner, -1);
+      assert.equal(c.reset, 0);
+      assert.equal(b.percent, 0);
+      assert.equal(q.scenery.burst, 0);
+      b.press();
+      for (let i = 0; i < 60 && !c.reset; i++) stepCargo(q, 1 / 120);
+      assert.equal(q.lastHit.get(a).by, 1);
+      assert.ok(a.percent > 0);
+      assert.equal(q.dealt[0], 0);
+      assert.equal(q.dealt[1], a.percent);
+    },
+  );
+}
+test("Holding guard beyond the catch window still blocks a crate", () => {
+  const q = rooftops(2),
+    [a, b] = q.fighters,
+    c = q.cargo[0];
+  Object.assign(c, { owner: 0, x: b.x - 1, y: 1, z: b.z, vx: 24 });
+  b.defend(0);
+  b.guardTime = 0.17;
+  stepCargo(q, 1 / 120);
+  assert.ok(c.reset);
+  assert.equal(c.carrier, -1);
+  assert.equal(b.percent, 0);
+});
+test("A depth roll moves away on the chosen axis and uses the existing evade cooldown", () => {
+  const q = rooftops(2),
+    f = q.player;
+  Object.assign(f, { x: 0, y: 0, z: 0, ground: true, vertical: -1 });
+  f.defend(0);
+  for (let i = 0; i < 18; i++) q.tick(0);
+  assert.ok(f.z > 1.5 && f.roll > 0 && f.evade > 0);
+  assert.ok(Math.abs(f.x) < 0.01);
+});
+test("Shoulder contact transfers momentum in depth without pushing a fighter sideways", () => {
+  const q = rooftops(2),
+    [a, b] = q.fighters;
+  Object.assign(a, { x: 0, y: 0, z: 0, vz: 8 });
+  Object.assign(b, { x: 0, y: 0, z: 1.9, vz: 0 });
+  q.separate(a, b, 1 / 120);
+  assert.ok(a.z < 0 && b.z > 1.9);
+  assert.equal(a.x, b.x);
+  assert.ok(b.vz > 0);
+});
+test("A string of confirmed hits resets on retaliation, switching opponent, or timeout", () => {
+  const q = rooftops(),
+    [a, b, c] = q.fighters;
+  q.credit(0, b, 6);
+  q.elapsed = 0.4;
+  q.credit(0, b, 10);
+  assert.equal(a.runHits, 2);
+  assert.equal(a.runDamage, 16);
+  q.credit(0, c, 7);
+  assert.equal(a.runHits, 1);
+  q.elapsed += 1;
+  q.credit(0, c, 9);
+  assert.equal(a.runDamage, 9);
+  q.credit(2, a, 3);
+  assert.equal(a.runHits, 0);
+  assert.equal(q.dealt[0], 32);
+});
+test("Bot paths handle capture points, telegraphed volleys and cargo", () => {
+  const q = worldMatch(6, 2),
+    f = q.cpu;
+  Object.assign(f, { x: 0, y: 0, z: hazard(q.stage, 9).z, ground: true });
+  q.elapsed = 9.76;
+  steer(q, f, 1, 0);
+  // Jump input goes through the shared buffer, then gravity advances at 120 Hz.
+  for (let tick = 0; tick < 32; tick++) q.tick(0);
+  assert.ok(f.y > 1.5 && !f.ground);
+  assert.equal(f.percent, 0);
+  const k = worldMatch(8, 2, 5);
+  k.hill = 1;
+  Object.assign(k.cpu, { x: -4, z: 4 });
+  assert.deepEqual(steer(k, k.cpu, 1, 0), [1, 1]);
+  const b = rooftops(2),
+    v = b.cpu,
+    c = b.cargo[0];
+  Object.assign(v, { x: c.x, z: c.z, y: 0, ground: true });
+  b.player.x = c.x + 7;
+  b.elapsed = 2;
+  steer(b, v, 1, 0);
+  assert.equal(c.carrier, 1);
+  v.lock = 0;
+  steer(b, v, 1, 0);
+  assert.equal(c.owner, 1);
+  assert.ok(c.vx > 0);
+});
+test("Recovery at either depth edge returns toward the plaza without lateral drift", () => {
+  for (const side of [-1, 1]) {
+    const q = rooftops(2),
+      f = q.player;
+    Object.assign(f, {
+      x: q.stage.center,
+      z: side * (9.21 * q.width + 0.88),
+      ground: false,
+      jumps: 2,
+      y: -0.46,
+    });
+    f.recover();
+    assert.ok(f.vz * side < 0 && f.vy > 0);
+    for (let i = 0; i < 20; i++) q.tick(0);
+    assert.equal(f.outside, false);
+    assert.ok(Math.abs(f.x - q.stage.center) < 0.01);
+  }
+});

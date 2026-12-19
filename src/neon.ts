@@ -108,7 +108,15 @@ export function travel(
 ) {
   const length = Math.max(1, Math.hypot(axis, forward));
   const speed = f.style.speed * f.stride * f.mobility;
-  if (f.free && !f.grapple && !f.hang && !f.roll && !f.dash) {
+  if (f.roll && !f.airRoll)
+    f.vz =
+      -f.rollY *
+      [16, 12.1, 14.4, 13, 13.8][f.hero] *
+      (f.roll < 0.065 ? 0.7 : 1);
+  else if (f.recovery) {
+    f.vz *= 1 - d * [3.6, 1.9, 1.3, 2.6, 2.3][f.hero];
+    f.vz -= (forward / length) * d * [6, 4, 19, 11, 9][f.hero];
+  } else if (f.free && !f.grapple && !f.hang && !f.roll && !f.dash) {
     const target = f.guard ? 0 : (-forward / length) * speed;
     f.vz +=
       (target - f.vz) *
@@ -142,4 +150,34 @@ export function travel(
     if (step) f.y = step[2];
   }
   return axis / length;
+}
+
+// Don't push another fighter through a solid facade or off the edge of a tier.
+export function pushOnDeck(
+  f: Fighter,
+  dx: number,
+  dz: number,
+  center: number,
+  r: number,
+  decks: ReturnType<typeof districtPlan>,
+) {
+  const x = f.x + dx,
+    z = f.z + dz;
+  if (f.ground) {
+    const foot = section(center, r, decks, z);
+    if (!foot.some(([a, b, y]) => x >= a && x <= b && Math.abs(f.y - y) < 0.01))
+      return;
+  }
+  for (const i of [0, 1, 2, 3, 6]) {
+    const l = decks[i];
+    if (f.y >= l.y - 0.41) continue;
+    const deep = (a: number, b: number) =>
+      l.depth
+        ? Math.max(Math.abs(a - l.x) - l.w, Math.abs(b - l.z) - l.depth)
+        : Math.abs(a - l.x) + Math.abs(b - l.z) - l.w;
+    if (deep(x, z) < Math.min(0, deep(f.x, f.z))) return;
+  }
+  f.x = x;
+  f.z = z;
+  if (dz) f.surfaces = f.terrain = section(center, r, decks, z);
 }

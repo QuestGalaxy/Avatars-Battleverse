@@ -31,9 +31,7 @@ const fragmentGLSL = `
 varying float depthZ;
 varying vec3 N;
 varying vec3 P;
-#ifdef ROOFTOP
 uniform mat4 matrix_view;
-#endif
 uniform vec3 tint;
 uniform vec4 surface;uniform float localRim;uniform float districtLight;
 uniform float island;uniform float flow;uniform float breeze;
@@ -48,6 +46,8 @@ void main(){
  if(!gl_FrontFacing)n=-n;
  #ifdef ROOFTOP
  n=mat3(matrix_view)*n;
+ #else
+ if(districtLight>.5)n=mat3(matrix_view)*n;
  #endif
  float grain=(hash(floor(P*158.))-.5)*(1.-districtLight*.72);
  float metal=surface.x, silk=surface.y, lens=surface.z, glow=surface.w;
@@ -174,8 +174,10 @@ c=mix(c,tint*1.14,glow);
  c=mix(c,vec3(.21,1.19,1.32),localRim*(1.-smoothstep(.13,.33,abs(n.z))));
  if(districtLight>.5){
     vec3 neon=mix(vec3(.04,.73,1.),vec3(1.,.075,.41),smoothstep(-.56,.56,n.x));
-    float contour=pow(1.-clamp(dot(n,vec3(0.,.577,.816)),0.,1.),3.);
-    c=c*.82+neon*contour*.43+vec3(.1,.02,.14)*max(-n.y,0.);
+    float contour=pow(1.-clamp(abs(n.z),0.,1.),2.);
+    float kicker=pow(max(0.,dot(n,normalize(vec3(-.72,.61,-.27)))),3.);
+    c=c*.87+neon*contour*.54+vec3(.08,.23,.43)*kicker+vec3(.17,.028,.094)*max(-n.y,0.);
+    c+=vec3(.21,.84,1.)*localRim*contour*.27;
  }
  #else
  if(island>.5)c+=stageFlash*(.07+.19*max(n.y,0.));

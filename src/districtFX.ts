@@ -77,8 +77,14 @@ export function districtFX(
     if (f.punch >= 0 && f.punch < 0.29) {
       const t = f.punch / 0.29;
       ctx.save();
+      ctx.translate(0, -1.65);
+      const dx = f.rival.x - f.x,
+        dz = f.rival.z - f.z;
+      const depth = (sy(f.y, f.z + dz) - sy(f.y, f.z)) / unit;
+      if (Math.abs(dz) > 0.38)
+        ctx.rotate(Math.atan2(depth * f.dir, Math.max(0.45, Math.abs(dx))));
       ctx.scale(f.dir, 1);
-      ctx.translate(0.47, -1.65);
+      ctx.translate(0.47, 0);
       ctx.rotate((t - 0.5) * 1.18 * (f.combo % 2 ? 1 : -1));
       ctx.globalAlpha = Math.sin(t * Math.PI) * 0.87;
       if (detail) {

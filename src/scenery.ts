@@ -95,8 +95,7 @@ export function burst(
     )
       continue;
     impulse(f, c.x, c.z, 8, 14);
-    q.dealt[c.owner] += 8;
-    q.lastHit.set(f, { by: c.owner, at: q.elapsed });
+    q.credit(c.owner, f, 8);
   }
 }
 export function hazard(stage: Stage, t: number) {

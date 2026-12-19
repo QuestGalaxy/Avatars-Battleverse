@@ -1,3 +1,4 @@
+import { combatFX } from "./combatFX";
 import { worldFX } from "./worldFX";
 import { districtFX } from "./districtFX";
 import "./district.css";
@@ -1721,7 +1722,12 @@ function drawBrawl(q: Brawl, dt: number) {
     anchor.storm > 0 && anchor.storm < 1.1
       ? anchor
       : roofs || alive.length <= 2
-        ? alive.find((f) => f.storm > 0 && f.storm < 1.1)
+        ? alive.find(
+            (f) =>
+              f.storm > 0 &&
+              f.storm < 1.1 &&
+              (!roofs || Math.hypot(f.x - anchor.x, f.z - anchor.z) < 10),
+          )
         : undefined;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const pulse =
@@ -1783,29 +1789,38 @@ function drawBrawl(q: Brawl, dt: number) {
       v = Math.max(...ys) - Math.min(...ys);
     const fit = Math.max(
       9.96 +
-        alive.length * 0.45 -
+        Math.min(4, alive.length) * 0.28 -
         pulse * 0.94 -
-        (reduced ? 0 : close * 0.96) -
+        (reduced ? 0 : close * 1.65) -
         (alive.length <= 2 ? 0.7 : 0),
-      (w * 0.5 + 5) / (ratio * 0.79),
+      (w * 0.5 + 4.2) / (ratio * 0.64),
       (v * 0.5 + 5) / 0.72,
     );
     const target = intro
       ? Math.max((8.44 + reveal * 1.6) * q.width, (10.8 * q.width) / ratio)
       : fit;
-    const ease = intro ? 1 : 1 - Math.exp(-dt * 3.8);
+    const ease = intro ? 1 : 1 - Math.exp(-dt * 4.85);
+    const group = shared.length > 1;
+    // Keep the active pair left of the right thumb, and don't pan to distant target switches.
+    const bias = group ? 0 : Math.min(1.85, ratio * target * 0.087);
+    const aimX = group ? cx : anchor.x + clamp(cx - anchor.x, -4.4, 4.4);
+    const aimY = group
+      ? cy
+      : project(anchor.y + 2, anchor.z) +
+        clamp(cy - project(anchor.y + 2, anchor.z), -3.1, 3.1);
     focusX +=
       ((intro
         ? q.stage!.center - 2.2 * reveal
-        : cx * 0.58 +
-          q.stage!.center * 0.42 +
+        : aimX * 0.92 +
+          q.stage!.center * 0.08 +
+          bias +
           clamp(anchor.vx, -12, 12) * 0.048) -
         focusX) *
       ease;
     focusY +=
       ((intro
         ? 5.45 + reveal * 1.2
-        : cy * 0.84 + 1.05 - clamp(anchor.vz, -12, 12) * 0.04) -
+        : aimY * 0.94 + 0.6 - clamp(anchor.vz, -12, 12) * 0.04) -
         focusY) *
       ease;
     focusH +=
@@ -1818,8 +1833,12 @@ function drawBrawl(q: Brawl, dt: number) {
     }
     if (!intro)
       for (const f of shared.length ? shared : [anchor]) {
-        const bound = Math.max(0, focusH * ratio * 0.6 - 2);
-        focusX = clamp(focusX, f.x - bound, f.x + bound);
+        const half = focusH * ratio;
+        focusX = clamp(
+          focusX,
+          f.x - Math.max(0, half * 0.36 - 1.6),
+          f.x + Math.max(0, half * 0.62 - 1.55),
+        );
         if (shared.length <= 1) {
           const projected = project(f.y + 2, f.z),
             limit = Math.max(0, focusH * 0.7 - 2.45);
@@ -2046,7 +2065,7 @@ function drawBrawl(q: Brawl, dt: number) {
       ctx.strokeStyle = "#100729";
       ctx.fillStyle = "#ffe4a0";
       const text = carrier
-        ? "AIM + PUNCH  ·  THROW"
+        ? "PUNCH  ·  THROW     /     STICK  ·  AIM"
         : near
           ? "GUARD + PUNCH  ·  LIFT"
           : prompt;
@@ -2068,7 +2087,10 @@ function drawBrawl(q: Brawl, dt: number) {
       const t = f.flash / 0.24,
         scale = unit * (0.36 + f.contactForce * 0.75);
       ctx.save();
-      ctx.translate(sx(f.ix + f.waveX), sy(f.iy + f.waveY, f.z));
+      ctx.translate(
+        sx(f.ix + f.waveX),
+        sy(f.iy + f.waveY, roofs && f.runHits ? f.impactZ : f.z),
+      );
       ctx.scale(scale * f.contactDir, scale);
       ctx.rotate(-f.contactRise);
       if (f.hero < 2 && quality < 2) {
@@ -2292,6 +2314,14 @@ function drawBrawl(q: Brawl, dt: number) {
         );
     }
     tag.classList.toggle("gone", !f.lives);
+    if (roofs)
+      tag.classList.toggle(
+        "tracked",
+        q.player.lives > 0 &&
+          f === q.player.rival &&
+          !!f.lives &&
+          !q.settings.party,
+      );
     if (q.fighters.length === 2) {
       const danger =
         f.percent >= 100 ? "critical" : f.percent >= 60 ? "hot" : "safe";
@@ -2394,7 +2424,10 @@ function drawBrawl(q: Brawl, dt: number) {
     }
     const size = H * (!mine ? 0.028 : 0.031);
     const px = W / 2 + (f.x - focusX) * unit;
-    const py = H / 2 - (project(f.y + 4.83 * f.size, f.z) - focusY) * unit;
+    const lifting = roofs && q.cargo.some((c) => c.carrier === i);
+    const py =
+      H / 2 -
+      (project(f.y + (lifting ? 6.65 : 4.83) * f.size, f.z) - focusY) * unit;
     const side = Number(px > W),
       off = px < inset || px > W - inset;
     const grouped = off && flank[side] >= 3 && i !== q.local;
@@ -2483,6 +2516,7 @@ function drawBrawl(q: Brawl, dt: number) {
     } else ctx.strokeText(label, x, y);
     ctx.fillText(label, x, y);
   }
+  if (roofs) combatFX(ctx, q, unit, sx, sy, reduced, detail);
   focusX -= kick;
   focusY += kick * 0.44;
   if (
@@ -2494,13 +2528,18 @@ function drawBrawl(q: Brawl, dt: number) {
   ctx.restore();
   if (q.winner === null && !q.countdown) replay?.capture(dt);
   const seconds = Math.ceil(q.time);
-  $("#pause span").textContent =
+  const clock = $("#pause span");
+  const stamp =
     Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+  if (clock.textContent !== stamp) clock.textContent = stamp;
   meter.hidden = false;
-  meter.textContent = g.cd
+  const charge = g.cd
     ? Math.floor(100 - (g.cd * 100) / styles[choice].cd) + "%"
     : "MAX";
-  $("#special").style.setProperty("--cd", g.cd ? meter.textContent : "0%");
+  if (meter.textContent !== charge) {
+    meter.textContent = charge;
+    $("#special").style.setProperty("--cd", g.cd ? charge : "0%");
+  }
   $("#special").classList.toggle("fullPower", !g.cd);
   guard.style.setProperty("--guard", q.player.stamina * 100 + "%");
   hud.classList.toggle("out", !shared.length && !q.player.lives);

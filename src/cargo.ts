@@ -1,5 +1,5 @@
 import { burst } from "./scenery.ts";
-import { section } from "./neon.ts";
+
 import type { Brawl } from "./brawl.ts";
 import type { Fighter } from "./duel.ts";
 
@@ -54,27 +54,121 @@ export function nearby(q: Brawl, f: Fighter) {
       Math.abs(c.y - f.y) < 0.65,
   );
 }
+// Use the same launch, collision and gravity rules for aiming and flight.
+export function launchCargo(f: Fighter, kind: Cargo["kind"]) {
+  const norm = Math.hypot(f.stick, f.vertical);
+  const dx = f.rival.x - f.x,
+    dz = f.rival.z - f.z,
+    distance = Math.hypot(dx, dz);
+  const auto =
+    norm <= 0.32 && f.rival.lives > 0 && distance > 0.1 && distance < 19;
+  const aim = norm > 0.32 ? f.stick / norm : auto ? dx / distance : f.dir;
+  const depth = norm > 0.32 ? -f.vertical / norm : auto ? dz / distance : 0;
+  const speed = throwables[kind].speed;
+  // Neutral throws adapt to a higher or lower target. A moved stick always wins.
+  const flight = Math.max(0.12, (distance - 0.92) / speed);
+  const vy = auto
+    ? Math.max(
+        -4,
+        Math.min(15, (f.rival.y - f.y + 0.38) / flight + 15 * flight),
+      )
+    : 8.1;
+  return {
+    x: f.x + aim * 0.92,
+    y: f.y + 1.3,
+    z: f.z + depth * 0.92,
+    vx: aim * speed,
+    vz: depth * speed,
+    vy,
+  };
+}
+type Flight = ReturnType<typeof launchCargo>;
+function fly(q: Brawl, p: Flight, d: number) {
+  p.x += p.vx * d;
+  p.z += p.vz * d;
+  const decks = q.stage!.plan!;
+  for (let i = 0; i < 4; i++) {
+    const l = decks[i];
+    if (p.y < l.y - 0.08 && Math.abs(p.x - l.x) + Math.abs(p.z - l.z) < l.w)
+      return false;
+  }
+  const cover = decks[6];
+  if (
+    p.y < cover.y &&
+    Math.abs(p.x - cover.x) < cover.w &&
+    Math.abs(p.z - cover.z) < cover.depth
+  )
+    return false;
+  p.vy -= 30 * d;
+  p.y += p.vy * d;
+  return true;
+}
+function intercept(q: Brawl, p: Flight, radius: number, owner: number) {
+  for (let i = 0; i < q.fighters.length; i++) {
+    const b = q.fighters[i];
+    if (
+      b.lives &&
+      q.side(i) !== q.side(owner) &&
+      !b.safe &&
+      !b.roll &&
+      b.storm < 0 &&
+      Math.hypot(p.x - b.x, p.z - b.z) <= radius * b.size &&
+      p.y <= b.y + 3.2 * b.size &&
+      p.y + 1.4 >= b.y
+    )
+      return i;
+  }
+  return -1;
+}
+function landing(q: Brawl, p: Flight, prev: number) {
+  if (p.vy >= 0) return;
+  const stage = q.stage!;
+  let floor =
+    Math.abs(p.x - stage.center) + Math.abs(p.z) <= 9.21 * q.width &&
+    prev >= 0 &&
+    p.y <= 0
+      ? 0
+      : undefined;
+  for (const l of stage.plan!) {
+    if (l.hidden || prev < l.y - 0.001 || p.y > l.y) continue;
+    const dx = Math.abs(l.x - p.x),
+      dz = Math.abs(l.z - p.z);
+    if (l.depth ? dx <= l.w && dz <= l.depth + 0.0001 : dx + dz <= l.w)
+      floor = Math.max(floor ?? 0, l.y);
+  }
+  return floor;
+}
+export function trajectory(q: Brawl, c: Cargo) {
+  const p = launchCargo(q.fighters[c.carrier], c.kind);
+  const path = [{ ...p }];
+  for (let tick = 1; tick <= 144; tick++) {
+    const old = p.y;
+    const clear = fly(q, p, 1 / 120);
+    const target = clear
+      ? intercept(q, p, throwables[c.kind].radius, c.carrier)
+      : -1;
+    const stop =
+      !clear ||
+      target >= 0 ||
+      landing(q, p, old) !== undefined ||
+      p.y < -4 ||
+      Math.abs(p.x - q.stage!.center) > 9.21 * q.width + 4;
+    if (stop || tick % 6 === 0) path.push({ ...p });
+    if (stop) return { path, target };
+  }
+  return { path, target: -1 };
+}
+
 export function interact(q: Brawl, f: Fighter, grab: boolean) {
   if (q.countdown || q.winner !== null || !f.free || f.punch >= 0 || f.grapple)
     return false;
   const id = q.fighters.indexOf(f);
   const held = q.cargo.find((c) => c.carrier === id);
   if (held) {
-    const norm = Math.hypot(f.stick, f.vertical);
-    const aim = norm > 0.32 ? f.stick / norm : f.dir,
-      depth = norm > 0.32 ? -f.vertical / norm : 0;
+    const launch = launchCargo(f, held.kind);
     f.release();
-    f.dir = Math.sign(aim) || f.dir;
-    Object.assign(held, {
-      carrier: -1,
-      owner: id,
-      x: f.x + aim * 0.92,
-      y: f.y + 1.3,
-      vx: aim * throwables[held.kind].speed,
-      z: f.z + depth * 0.92,
-      vz: depth * throwables[held.kind].speed,
-      vy: 8.1,
-    });
+    f.dir = Math.sign(launch.vx) || f.dir;
+    Object.assign(held, { carrier: -1, owner: id, ...launch });
     f.perform(f.vertical > 0.6 ? "tossUp" : "toss", 0.32);
     f.lock = 0.24;
     f.sound("swing");
@@ -122,7 +216,7 @@ export function stepCargo(q: Brawl, dt: number) {
       }
       c.z = f.z;
       c.x = f.x + f.dir * 0.42;
-      c.y = f.y + 3.88 * f.size;
+      c.y = f.y + 4.22 * f.size;
       c.angle = f.dir * -7;
       continue;
     }
@@ -157,43 +251,42 @@ export function stepCargo(q: Brawl, dt: number) {
     }
     const prev = c.y;
     if (c.owner >= 0) {
-      c.z += c.vz * dt;
-      c.x += c.vx * dt;
       c.angle -= (c.vx || c.vz) * dt * 21;
-      if (
-        (stage.plan &&
-          c.y < stage.plan[6].y &&
-          Math.abs(c.x - stage.plan[6].x) < stage.plan[6].w &&
-          Math.abs(c.z - stage.plan[6].z) < stage.plan[6].depth) ||
-        stage.plan
-          ?.slice(0, 4)
-          .some(
-            (l) =>
-              c.y < l.y - 0.08 &&
-              Math.abs(c.x - l.x) + Math.abs(c.z - l.z) < l.w,
-          )
-      ) {
+      if (!fly(q, c, dt)) {
         shatter(q, c);
         continue;
       }
-    }
-    c.vy -= 30 * dt;
-    c.y += c.vy * dt;
-    if (c.owner >= 0) {
-      for (const [i, b] of q.fighters.entries()) {
-        if (
-          !b.lives ||
-          q.side(i) === q.side(c.owner) ||
-          b.safe ||
-          b.roll ||
-          b.storm >= 0 ||
-          Math.hypot(c.x - b.x, c.z - b.z) > item.radius * b.size ||
-          c.y > b.y + 3.2 * b.size ||
-          c.y + 1.4 < b.y
-        )
-          continue;
+      const i = intercept(q, c, item.radius, c.owner);
+      if (i >= 0) {
+        const b = q.fighters[i];
         const a = q.fighters[c.owner];
         if (b.guard && b.dir * c.vx <= 0) {
+          if (
+            b.held &&
+            b.guardTime <= 0.16 &&
+            b.stamina >= 0.15 &&
+            !q.cargo.some((other) => other.carrier === i)
+          ) {
+            b.release();
+            b.stamina -= 0.15;
+            b.earn(14);
+            b.blockSpark = 0.2;
+            b.sound("block");
+            b.perform("liftGrab", 0.18);
+            Object.assign(c, {
+              carrier: i,
+              owner: -1,
+              vx: 0,
+              vy: 0,
+              vz: 0,
+              x: b.x + b.dir * 0.42,
+              y: b.y + 4.22 * b.size,
+              z: b.z,
+              angle: -7 * b.dir,
+            });
+            q.announce("PERFECT CATCH!", 0.72);
+            continue;
+          }
           b.sound("block");
           b.stamina = Math.max(0, b.stamina - 0.15);
         } else {
@@ -209,25 +302,17 @@ export function stepCargo(q: Brawl, dt: number) {
           b.sound("heavy");
           a.earn(12);
           a.hits++;
-          q.dealt[c.owner] += item.damage;
-          q.lastHit.set(b, { by: c.owner, at: q.elapsed });
+          q.credit(c.owner, b, item.damage);
           q.announce(c.kind === "barrel" ? "BARREL HIT!" : "CRATE HIT!", 0.55);
         }
         shatter(q, c, b);
-        break;
+        continue;
       }
+    } else {
+      c.vy -= 30 * dt;
+      c.y += c.vy * dt;
     }
-    if (c.reset) continue;
-    const floor =
-      section(stage.center, 9.21 * q.width, stage.plan!, c.z).find(
-        ([left, right, h]) =>
-          c.x >= left && c.x <= right && prev >= h - 0.001 && c.y <= h,
-      )?.[2] ??
-      (Math.abs(c.x - stage.center) + Math.abs(c.z) <= 9.21 * q.width &&
-      prev >= 0 &&
-      c.y <= 0
-        ? 0
-        : undefined);
+    const floor = landing(q, c, prev);
     if (floor !== undefined && c.vy < 0) {
       if (c.owner >= 0) shatter(q, c);
       else {

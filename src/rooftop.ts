@@ -26,7 +26,7 @@ uniform mat4 matrix_viewProjection; varying vec4 ink; varying vec3 world; varyin
   void main(){local=vertex_position;ink=vertex_color;vec4 p=matrix_model*vec4(vertex_position,1.);world=p.xyz;gl_Position=matrix_viewProjection*p;
     // Let fighters pass in front of one-way ledges on both ascent and descent.
     if(ink.a>1.5 && ink.a<3.5)gl_Position.z+=.002*gl_Position.w;}`,
-    fragmentGLSL: `uniform vec2 projection; uniform vec3 localFighter,accent,roofFoot,kioskFoot; uniform float biome,damage,bridgeZ; uniform float radius,centerX,detail;uniform vec3 powerTint;
+    fragmentGLSL: `uniform float rainTime;uniform vec2 projection; uniform vec3 localFighter,accent,roofFoot,kioskFoot; uniform float biome,damage,bridgeZ; uniform float radius,centerX,detail;uniform vec3 powerTint;
     float hash(vec2 p){vec3 q=fract(p.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);} varying vec4 ink; varying vec3 world; varying vec3 local;
   void main(){
     vec3 c=ink.rgb;
@@ -56,7 +56,7 @@ uniform mat4 matrix_viewProjection; varying vec4 ink; varying vec3 world; varyin
       float bevel=smoothstep(.407,.46,edge)*(1.-gutter);
       float pin=(1.-smoothstep(.017,.054,length(cell-.347)));
       float grit=hash(floor(world.xz*11.));
-      float wave=sin(world.z*29.+sin(world.x*16.));
+      float wave=sin(world.z*29.+sin(world.x*16.)+rainTime*2.2);
       float puddle=smoothstep(-.35,.55,sin(world.x*1.7+sin(world.z*1.41))+sin(world.z*1.6)+grit*.14);
       float x=world.x+wave*.061+(grit-.5)*.103;
       float dx=x-centerX;
@@ -72,6 +72,20 @@ uniform mat4 matrix_viewProjection; varying vec4 ink; varying vec3 world; varyin
         c+=vec3(.23,.16,.32)*bevel*(.3+.7*grit);
         c=mix(c,vec3(.047,.03,.11),pin*.82);
         c+=vec3(.03,.027,.045)*pow(grit,6.);
+      }
+      if(biome<5.5){
+        vec2 spot=vec2(abs(dx),world.z);
+        vec2 kiosk=abs(spot-kioskFoot.xy);
+        float rim=abs(kiosk.x+kiosk.y-kioskFoot.z);
+        float border=abs(spot.x+abs(world.z)-radius);
+        float banks=abs(abs(dx)-roofFoot.x);
+        float spill=exp(-banks*1.35)+exp(-abs(banks-1.6)*3.);
+        float trace=.66+.24*wave+.36*grit;
+        vec3 stripe=lamp*(.12+.94*spill)+amber*.48*exp(-abs(dx)*.84);
+        c+=stripe*puddle*trace*.69;
+        c+=lamp*exp(-border*1.75)*.84;
+        if(world.y<.05)c+=amber*exp(-rim*2.5)*.36;
+        if(world.y>1.)c+=lamp*.27*(.21+id);
       }
       c*=1.-gutter*.63;
       if(world.y<.01){
@@ -142,7 +156,24 @@ uniform mat4 matrix_viewProjection; varying vec4 ink; varying vec3 world; varyin
         c+=vec3(1.,.63,.25)*step(crack,.048*damage);
       }
     }
-    if(detail>1.5 && abs(local.y)<.001){
+    // Recessed light channels and running glints along the platform edges.
+    if(ink.a<4. && world.y>=0. && abs(local.y)<.001){
+      vec2 pos=vec2(abs(world.x-centerX),world.z);
+      float rail=abs(radius-pos.x-abs(pos.y));
+      vec3 led=accent;
+      if(abs(world.y-3.6)<.01){
+        rail=abs(dot(abs(pos-roofFoot.xy),vec2(1.))-roofFoot.z);
+        if(biome<5.5)led=world.x<centerX?vec3(.04,.83,1.):vec3(1.,.02,.51);
+      }else if(abs(world.y-1.8)<.01){
+        rail=abs(dot(abs(pos-kioskFoot.xy),vec2(1.))-kioskFoot.z);
+        if(biome<5.5)led=world.x<centerX?vec3(1.,.16,.03):vec3(1.,.56,.03);
+      }
+      float lane=abs(rail-.36);
+      float sweep=pow(.5+.5*cos(world.x*.83+world.z*.53-rainTime*1.65),8.);
+      c+=led*(.38+sweep*.56)*exp(-rail*1.67);
+      c+=(led+.3)*(1.-smoothstep(.03,.12,lane))*(.64+sweep*.58);
+    }
+    if(detail>.5 && abs(local.y)<.001){
       vec3 offset=world-localFighter;
       float ghost=exp(-abs(offset.x+.035*sin(world.z*51.))*2.5-abs(offset.z-1.4)*.68);
       c+=vec3(.09,.41,.53)*ghost*exp(-abs(offset.y+1.8));
@@ -618,6 +649,7 @@ uniform mat4 matrix_viewProjection; varying vec4 ink; varying vec3 world; varyin
     ) {
       material.setParameter("projection", [Math.cos(pitch), -Math.sin(pitch)]);
       const t = reduced ? 0 : q.elapsed;
+      material.setParameter("rainTime", t);
       traffic.forEach((n, i) => {
         n.enabled = level > 0;
         const x = (((t * (4 + i) + i * 27) % 84) - 42) * (i % 2 ? 1 : -1);

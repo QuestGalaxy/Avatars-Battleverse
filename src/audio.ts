@@ -744,6 +744,13 @@ export function districtSound(q: import("./brawl").Brawl) {
   sceneTime = t;
   explosion = q.scenery.burst;
   if (!ac || !enabled || document.hidden) return;
+  const hero = q.player;
+  if (hero.runHits > 1 && hero.runAt > prev && hero.runAt <= t) {
+    const pitch = 330 * 2 ** (Math.min(6, hero.runHits - 2) * 0.19);
+    note(pitch, pitch * 1.018, 0.15, 0.044, "triangle", 0.018);
+    if (hero.runHits >= 3)
+      note(pitch * 1.5, pitch * 1.53, 0.21, 0.026, "sine", 0.058);
+  }
   if (hit) {
     texture(1600, 95, 0.58, 0.23);
     note(127, 36, 0.6, 0.22, "triangle");

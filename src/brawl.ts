@@ -1,3 +1,4 @@
+import { steer } from "./districtAI.ts";
 import { isDistrict } from "./worlds.ts";
 import { initialScenery, stepScenery, behindCover } from "./scenery.ts";
 import { travel, section, wallContact } from "./neon.ts";
@@ -214,6 +215,25 @@ export class Brawl extends Duel {
     }
     this.aimAll();
   }
+  credit(i: number, v: Fighter, damage: number) {
+    if (damage <= 0) return;
+    this.dealt[i] += damage;
+    const f = this.fighters[i];
+    if (f.neon) {
+      const target = this.fighters.indexOf(v);
+      const linked =
+        f.runTarget === target &&
+        this.elapsed - f.runAt < 0.93 &&
+        this.lastHit.get(v)?.by === i;
+      f.runHits = linked ? f.runHits + 1 : 1;
+      f.runDamage = damage + (linked ? f.runDamage : 0);
+      f.runAt = this.elapsed;
+      f.runTarget = target;
+      v.runHits = v.runDamage = 0;
+      v.runTarget = -1;
+    }
+    this.lastHit.set(v, { by: i, at: this.elapsed });
+  }
   private aimAll() {
     const assigned = new Map<Fighter, number>();
     const team = this.teams;
@@ -333,6 +353,8 @@ export class Brawl extends Duel {
       return;
     }
     f.relic = -1;
+    f.runTarget = -1;
+    f.runHits = f.runDamage = 0;
     const hit = this.lastHit.get(f);
     const scorer = hit && this.elapsed - hit.at < 6 ? hit.by : -1;
     this.falls[i]++;
@@ -459,7 +481,8 @@ export class Brawl extends Duel {
           tactic.read.set(j, entry);
         }
         if (this.settings.level >= 3) brain.pattern = entry.repeats;
-        brain.think(d);
+        if (!this.stage!.plan || !this.cargo.some((c) => c.carrier === i))
+          brain.think(d);
         if (f.free && !f.outside && !f.guard && f.punch < 0 && !f.hang) {
           const p = this.mayhem?.drop;
           const seek =
@@ -629,12 +652,8 @@ export class Brawl extends Duel {
         }
         const bot =
           i >= (this.settings.party?.seats.length ?? this.settings.humans ?? 1);
-        const dz = f.z - (this.king ? 0 : f.rival.z);
-        const direction = bot
-          ? Math.max(-1, Math.min(1, dz * 0.85))
-          : f.vertical;
-        if (bot && Math.abs(dz) > 2 && f.free)
-          input = Math.max(-1, Math.min(1, (f.rival.x - f.x) * 0.5));
+        let direction = f.vertical;
+        if (bot && !held) [input, direction] = steer(this, f, i, input);
         input = travel(
           f,
           input,
@@ -696,7 +715,7 @@ export class Brawl extends Duel {
       if (a.grapple) {
         const priorDamage = a.rival.percent;
         this.grappleStep(a, i ? this.brains[i].axis : axis, d);
-        this.dealt[i] += Math.max(0, a.rival.percent - priorDamage);
+        this.credit(i, a.rival, a.rival.percent - priorDamage);
         this.stopPair(a, a.rival);
         if (!a.grapple) this.lastHit.set(a.rival, { by: i, at: this.elapsed });
       }
@@ -753,9 +772,7 @@ export class Brawl extends Duel {
       if (!a.lives || a.hitPause || a.grapple || a.rival.grapple) continue;
       const focus = a.rival;
       const record = (b: Fighter, before: number) => {
-        this.dealt[i] += Math.max(0, b.percent - before);
-        if (b.percent > before)
-          this.lastHit.set(b, { by: i, at: this.elapsed });
+        this.credit(i, b, b.percent - before);
       };
       // Projectiles and punches can intersect a different enemy than the one the bot is tracking.
       const enemy = (v: Fighter, j: number) =>
@@ -791,12 +808,7 @@ export class Brawl extends Duel {
           ) {
             const prior = a.percent;
             this.resolve(a, target);
-            this.dealt[all.indexOf(target)] += Math.max(0, a.percent - prior);
-            if (a.percent > prior)
-              this.lastHit.set(a, {
-                by: all.indexOf(target),
-                at: this.elapsed,
-              });
+            this.credit(all.indexOf(target), a, a.percent - prior);
           } else this.contact(a, point);
           if (target.percent > before) {
             relicHit(a, target);
