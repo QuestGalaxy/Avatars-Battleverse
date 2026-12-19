@@ -1,3 +1,4 @@
+import { behindCover } from "./scenery.ts";
 import { titles, launch, closes, middle } from "./links.ts";
 import { timing } from "./timing.ts";
 import { Stage } from "./stage.ts";
@@ -58,6 +59,7 @@ export const styles = [
 ];
 export class Fighter extends Sim {
   z = 0;
+  airChase = 0;
   vz = 0;
   neon = false;
   arenaWidth = 1;
@@ -2363,6 +2365,7 @@ export class Duel {
     const b = a.rival,
       gap = b.x - a.x;
     const distance = Math.hypot(gap, b.z - a.z);
+    if (a.neon && this.stage && behindCover(this.stage, a, b)) return null;
     if (
       a.neon &&
       distance >
@@ -2380,7 +2383,8 @@ export class Duel {
         return null;
       return [b.x - Math.sign(gap) * 1.14, b.y + 1.98];
     }
-    if (a.punch < 0 || gap * a.dir < 0) return null;
+    if (a.punch < 0 || (gap * a.dir < 0 && (!a.neon || Math.abs(gap) > 1)))
+      return null;
     const point = tip(a);
     if (!point) return null;
     if (
@@ -3104,7 +3108,7 @@ export class Duel {
     this.announce("K.O.!", 0.82);
     a.cancel();
     a.field = undefined;
-    a.shelf = a.slip = a.jumpQueue = 0;
+    a.airChase = a.shelf = a.slip = a.jumpQueue = 0;
     a.storm = -1;
     a.flash = -1;
     a.x = a.rival.x >= 0 ? -3 : 3;

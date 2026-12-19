@@ -1,3 +1,4 @@
+import { district } from "./worlds";
 import { districtMap } from "./radar";
 import { Stage } from "./stage";
 import { scaleArena, type Brawl } from "./brawl";
@@ -76,22 +77,25 @@ export function preview(id: number, n: number, size: number, live: boolean) {
   const accents = ["#77f8ff", "#ffbc43", "#ff7047", "#b0feff", "#ce97ff"];
   const accent = accents[id] ?? "#63faff";
   $("scoutTitle").textContent =
-    (stages[id] ?? "Neon District") +
+    (stages[id] ?? district(id).name) +
     " · " +
     sizes[size] +
     " · " +
     n +
     " fighters · " +
-    (stage.plan ? 6 : stage.lifts.length) +
+    (stage.plan
+      ? 8 + stage.plan.filter((l) => l.extension).length
+      : stage.lifts.length) +
     " platforms";
   $("scoutHint").textContent = stage.plan
-    ? "Move in any direction · Climb stairs or jump onto roofs · Guard + Punch to lift a crate"
+    ? district(id).hint +
+      " · Hit the vending machine for energy. Use Guard + Punch to lift cargo."
     : live
       ? "Hold ↑ on a gold pad to rise. Hold ↓ in a portal to cross the map."
       : "Events off · Double jump between tiers. Push down to drop through a platform.";
   c.style.backgroundImage =
     "linear-gradient(#0d174533,#10113c55),url(/" +
-    (worlds[id] ?? "district-8") +
+    (worlds[id] ?? district(id).sky) +
     ".webp)";
   d.showModal();
   $("scoutClose").onclick = () => d.close();

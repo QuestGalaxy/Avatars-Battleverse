@@ -1103,3 +1103,185 @@ test("A high facade stops a thrown box before it reaches a fighter behind it", (
   assert.ok(c.reset > 0);
   assert.equal(b.percent, 0);
 });
+
+import {
+  burst,
+  hazard,
+  stepScenery,
+  behindCover,
+  sockets,
+} from "./src/scenery.ts";
+import { section } from "./src/neon.ts";
+import { districts, firstDistrict } from "./src/worlds.ts";
+function worldMatch(arena, count = 4, mode = 0, size = 2) {
+  const q = new Brawl(
+    { hero: 0, humans: count, mode, count, arena, level: 1, size, live: true },
+    () => 0.5,
+  );
+  q.countdown = 0;
+  return q;
+}
+for (const [i, w] of districts.entries()) {
+  test(
+    w.name + " has playable spawns and solid rendered decks at every size",
+    () => {
+      for (let count = 2; count <= 8; count++)
+        for (let size = 0; size < 4; size++) {
+          const q = worldMatch(i + firstDistrict, count, 0, size),
+            s = q.stage;
+          const supports = (o) =>
+            section(s.center, s.width * 9.21, s.plan, o.z).some(
+              ([a, b, h]) => o.x >= a && o.x <= b && Math.abs(o.y - h) < 0.0001,
+            );
+          for (const p of [...s.plan, ...q.fighters])
+            assert.ok(
+              supports(p),
+              JSON.stringify([count, size, p.x, p.y, p.z]),
+            );
+          for (let j = 0; j < 10; j++) q.tick(0);
+          for (const f of q.fighters)
+            assert.ok(Number.isFinite(f.x + f.y + f.z) && f.lives > 0);
+        }
+    },
+  );
+}
+test("Glass fractures, drops its collision and regenerates with the visual bridge", () => {
+  for (const id of [5, 9]) {
+    const q = worldMatch(id),
+      s = q.stage,
+      l = s.plan[4],
+      f = q.player;
+    Object.assign(f, { x: l.x, z: l.z, y: l.y, punch: 0.09 });
+    const frames = q.scenery;
+    for (let i = 0; i < (id === 9 ? 2 : 3); i++) stepScenery(q, 0.46, [f]);
+    assert.equal(frames.cracks, 0);
+    assert.equal(l.hidden, true);
+    assert.equal(s.lifts[4].hidden, true);
+    assert.ok(
+      !section(s.center, s.width * 9.21, s.plan, l.z).some(
+        (line) => line[2] === 6,
+      ),
+    );
+    stepScenery(q, 5.2, []);
+    assert.equal(l.hidden, false);
+    assert.equal(s.lifts[4].hidden, false);
+  }
+});
+test("Relay stuns opponents only and the vending cell restores stamina and charge once", () => {
+  const q = worldMatch(5, 4, 1),
+    { relay, vending } = sockets(q.stage),
+    [f, rival, ally] = q.fighters;
+  for (const v of q.fighters) Object.assign(v, { ...relay, y: 0, safe: 0 });
+  f.punch = 0.08;
+  stepScenery(q, 0.01, [f]);
+  assert.ok(rival.ice > 0);
+  assert.equal(ally.ice, 0);
+  Object.assign(f, { ...vending, punch: 0.08, stamina: 0.3, cd: f.style.cd });
+  stepScenery(q, 0.01, [f]);
+  assert.ok(q.scenery.cell);
+  f.punch = -1;
+  f.z += 1.6;
+  stepScenery(q, 0.5, [f]);
+  assert.equal(f.stamina, 1);
+  assert.ok(f.cd < f.style.cd);
+  assert.equal(q.scenery.cell, 0);
+});
+test("Elevator carries a grounded fighter and the Sky Temple fan launches higher", () => {
+  for (const id of [5, 7]) {
+    const q = worldMatch(id),
+      f = q.player,
+      l = q.stage.plan[7];
+    Object.assign(f, { x: l.x, z: l.z, y: l.y, ground: true });
+    q.elapsed = 2;
+    stepScenery(q, 0.01, [f]);
+    assert.equal(f.y, l.y);
+    assert.ok(f.y > 2);
+    Object.assign(f, {
+      ...sockets(q.stage).fan,
+      y: 0,
+      ground: true,
+      gateLock: 0,
+    });
+    stepScenery(q, 0.01, [f]);
+    assert.equal(f.vy, id === 7 ? 22 : 19);
+    assert.ok(!f.ground);
+  }
+});
+test("Lane telegraph matches damage and does not catch airborne or guarded fighters", () => {
+  for (const id of [6, 8, 10]) {
+    const q = worldMatch(id),
+      [f, b, c, d] = q.fighters;
+    const { z, warning } = hazard(q.stage, 9);
+    assert.ok(warning);
+    for (const v of q.fighters) Object.assign(v, { z, y: 0, safe: 0 });
+    b.guard = true;
+    c.y = 2;
+    d.z = z + 2;
+    q.elapsed = 10.001;
+    stepScenery(q, 0.01, q.fighters);
+    assert.equal(f.percent, id === 8 ? 15 : 10);
+    for (const v of [b, c, d]) assert.equal(v.percent, 0);
+    if (id === 10) assert.ok(f.ice > 0);
+    q.stage.live = false;
+    assert.equal(hazard(q.stage, 9).warning, false);
+  }
+});
+test("Barrel splash respects cover, guard, team and direct-hit exclusions", () => {
+  const q = worldMatch(8, 6, 1),
+    [a, b, ally, c, , d] = q.fighters;
+  const l = q.stage.plan[6];
+  const impact = { x: l.x, z: l.z - l.depth - 0.3, y: 0, owner: 0 };
+  for (const f of q.fighters)
+    Object.assign(f, { x: impact.x, y: 0, z: impact.z, safe: 0 });
+  c.z = l.z + l.depth + 0.3;
+  d.guard = true;
+  assert.ok(behindCover(q.stage, impact, c));
+  burst(q, impact, b);
+  assert.equal(q.dealt[0], 0);
+  burst(q, impact);
+  assert.equal(q.dealt[0], 8);
+  assert.equal(b.percent, 8);
+  for (const v of [a, ally, c, d]) assert.equal(v.percent, 0);
+});
+test("A direct strike breaks a loose crate, which respawns at its socket", () => {
+  const q = worldMatch(6),
+    c = q.cargo[0];
+  Object.assign(q.player, { x: c.x - 1, y: c.y, z: c.z, punch: 0.08, dir: 1 });
+  stepCargo(q, 0.01);
+  assert.equal(c.reset, 7);
+  stepCargo(q, 7);
+  assert.equal(c.reset, 0);
+  assert.equal(c.x, c.homeX);
+});
+test("All human slots can aim in depth and commit to the selected rival for a strike", () => {
+  const q = worldMatch(5, 3),
+    [a, b, c] = q.fighters;
+  for (const [i, f] of q.fighters.entries())
+    Object.assign(f, { x: 0, y: 0, z: [-2, 0, 2][i], ground: true, safe: 0 });
+  b.vertical = -1;
+  q.tick(0);
+  assert.equal(b.rival, c);
+  b.punch = 0.01;
+  b.vertical = 1;
+  q.tick(0);
+  assert.equal(b.rival, c);
+});
+test("A confirmed aerial follow closes depth once without consuming an extra jump", () => {
+  const q = worldMatch(5, 2),
+    [a, b] = q.fighters;
+  Object.assign(a, {
+    x: 0,
+    y: 4,
+    z: 0,
+    ground: false,
+    airChase: 0.4,
+    punch: 0.01,
+    connected: false,
+  });
+  Object.assign(b, { x: 0, y: 5, z: 4, ground: false });
+  const jumps = a.jumps;
+  q.tick(0);
+  assert.equal(a.airChase, 0);
+  assert.ok(a.vz > 0 && a.z > 0);
+  assert.equal(a.jumps, jumps);
+});

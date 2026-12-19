@@ -8,17 +8,22 @@ export function districtMap(
   const r = 9.21 * stage.width;
   [
     { x: stage.center, z: 0, w: r, depth: 0 },
-    ...stage.plan!.slice(0, 6),
+    ...stage.plan!.slice(0, 8),
+    ...stage.plan!.filter((l) => l.extension),
   ].forEach((l, i) => {
-    const color = [
-      "#aaabdf",
-      "#32efff",
-      "#ff5eb7",
-      "#ff6940",
-      "#ffc75b",
-      "#66ecff",
-      "#ffc75b",
-    ][i];
+    if (i === 5 && stage.plan![4].hidden) return;
+    const color =
+      [
+        "#aaabdf",
+        "#32efff",
+        "#ff5eb7",
+        "#ff6940",
+        "#ffc75b",
+        "#66ecff",
+        "#ffc75b",
+        "#ffbd50",
+        "#75ffb9",
+      ][i] ?? "#f8cc96";
     const corners = l.depth
       ? [
           [-l.w, -l.depth],

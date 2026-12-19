@@ -1,8 +1,8 @@
+import { burst } from "./scenery.ts";
 import { section } from "./neon.ts";
 import type { Brawl } from "./brawl.ts";
 import type { Fighter } from "./duel.ts";
 
-export const rooftop = 5;
 export const throwables = {
   freight: { speed: 24, damage: 16, radius: 1.36, scale: 1 },
   barrel: { speed: 28, damage: 12, radius: 1.23, scale: 1.28 },
@@ -90,7 +90,8 @@ export function interact(q: Brawl, f: Fighter, grab: boolean) {
   f.sound("pickup");
   return true;
 }
-function shatter(c: Cargo) {
+function shatter(q: Brawl, c: Cargo, direct?: Fighter) {
+  if (c.kind === "barrel") burst(q, c, direct);
   c.owner = c.carrier = -1;
   c.reset = 7;
   c.vz = c.vx = c.vy = 0;
@@ -116,7 +117,7 @@ export function stepCargo(q: Brawl, dt: number) {
     if (c.carrier >= 0) {
       const f = q.fighters[c.carrier];
       if (!f.lives || f.hurt > 0 || f.hang || f.y < -2) {
-        shatter(c);
+        shatter(q, c);
         continue;
       }
       c.z = f.z;
@@ -124,6 +125,24 @@ export function stepCargo(q: Brawl, dt: number) {
       c.y = f.y + 3.88 * f.size;
       c.angle = f.dir * -7;
       continue;
+    }
+    if (c.owner < 0) {
+      const who = q.fighters.findIndex(
+        (f) =>
+          f.lives > 0 &&
+          !f.hitPause &&
+          f.punch >= 0.065 &&
+          f.punch < 0.14 &&
+          Math.abs(f.y - c.y) < 1.4 &&
+          (c.x - f.x) * f.dir > -0.48 &&
+          Math.hypot(f.x - c.x, f.z - c.z) < 2.75,
+      );
+      if (who >= 0) {
+        c.owner = who;
+        q.fighters[who].sound("heavy");
+        shatter(q, c);
+        continue;
+      }
     }
     // Resting crates ride moving roofs. A broken lift releases its load.
     if (c.owner < 0 && !c.vy && c.y > 0) {
@@ -142,6 +161,10 @@ export function stepCargo(q: Brawl, dt: number) {
       c.x += c.vx * dt;
       c.angle -= (c.vx || c.vz) * dt * 21;
       if (
+        (stage.plan &&
+          c.y < stage.plan[6].y &&
+          Math.abs(c.x - stage.plan[6].x) < stage.plan[6].w &&
+          Math.abs(c.z - stage.plan[6].z) < stage.plan[6].depth) ||
         stage.plan
           ?.slice(0, 4)
           .some(
@@ -150,7 +173,7 @@ export function stepCargo(q: Brawl, dt: number) {
               Math.abs(c.x - l.x) + Math.abs(c.z - l.z) < l.w,
           )
       ) {
-        shatter(c);
+        shatter(q, c);
         continue;
       }
     }
@@ -190,7 +213,7 @@ export function stepCargo(q: Brawl, dt: number) {
           q.lastHit.set(b, { by: c.owner, at: q.elapsed });
           q.announce(c.kind === "barrel" ? "BARREL HIT!" : "CRATE HIT!", 0.55);
         }
-        shatter(c);
+        shatter(q, c, b);
         break;
       }
     }
@@ -206,13 +229,13 @@ export function stepCargo(q: Brawl, dt: number) {
         ? 0
         : undefined);
     if (floor !== undefined && c.vy < 0) {
-      if (c.owner >= 0) shatter(c);
+      if (c.owner >= 0) shatter(q, c);
       else {
         c.y = floor;
         c.vy = 0;
       }
     }
     if (c.y < -4 || Math.abs(c.x - stage.center) > 9.21 * q.width + 4)
-      shatter(c);
+      shatter(q, c);
   }
 }

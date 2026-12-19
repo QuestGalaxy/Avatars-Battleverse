@@ -90,3 +90,21 @@
   background: #0e0d2ac9;
   border: 1px solid #80eaff61;
 }
+#match #pickArena label[hidden] {
+  display: none !important;
+}
+#match #arenaBank {
+  flex: 0 0 11%;
+  min-width: 0;
+  min-height: clamp(36px, 10dvh, 60px);
+  background: linear-gradient(135deg, #0b3656, #1c1642);
+  color: #90f7ff;
+  font: 700 clamp(10px, min(3dvh, 1.6vw), 18px)/1.05 var(--fight-type);
+  border: 1px solid #64d1ff9e;
+  border-radius: 8px;
+  letter-spacing: 0.03em;
+  padding: 0 0.2em;
+}
+#match #arenaBank:focus-visible {
+  outline: 2px solid cyan;
+}

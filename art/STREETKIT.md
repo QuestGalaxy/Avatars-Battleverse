@@ -1,10 +1,17 @@
 # Street Kit
 
-Open `art/streetkit.blend` in Blender 5.3. All 13 objects are marked as assets.
+Open `art/streetkit.blend` in Blender 5.3. All 28 objects are marked as assets.
 Append individual objects or add the directory as a Blender Asset Library.
 The two arcade colourways share a footprint. A deck is 6 × 6 units with its
 walkable face at zero and a depth of 3 units. Trusses are centred. Street
 props have ground origins and face Blender −Y (game +Z).
+
+The expansion in `worldkit.py` adds interactive props, vehicles and themed
+landmarks. The first 13 meshes retain their original packing order for older clients.
+Use `node art/horizons.mjs` to regenerate the five new WebP backgrounds.
+World names, colour pairs and layout parameters live in `src/worlds.ts`.
+Each arena shares a terrain plan with physics, rendering and the server.
+Keep the order of the six core surfaces, cover and elevator stable when adding layouts.
 
 ## Edit and build
 

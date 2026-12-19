@@ -4,7 +4,7 @@ Export a packed, batched-friendly mesh library for the PlayCanvas client.
 """
 
 import bpy, bmesh
-from mathutils import Matrix
+from mathutils import Matrix, Vector
 
 from pathlib import Path
 from math import pi
@@ -24,6 +24,7 @@ L = 0xB7FF3C
 W = 0xFFF4DF
 lights = [C, P, G, R, L, W]
 palette = [D, M, S, A, K] + lights + [0x714223, 0xB96A32, 0xE09246, 0x952347, 0x233966]
+palette.extend([0x207759, 0x72AB3C, 0x837966, 0xE7FBFF, 0x74BCDB])
 for col in palette:
     mat = bpy.data.materials.new("%06x" % col)
     mat.diffuse_color = [((col >> s & 255) / 255) ** 2.2 for s in (16, 8, 0)] + [1]
@@ -271,6 +272,7 @@ for s in [-1, 1]:
 for k in range(6):
     bar(k - 2.5, 0, 0, 1.33, 0.14, M, (-1) ** k * pi / 4)
 save("truss")
+exec((out / "worldkit.py").read_text())
 bpy.ops.wm.save_as_mainfile(filepath=str(out / "streetkit.blend"), compress=True)
 import runpy
 

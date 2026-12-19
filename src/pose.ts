@@ -48,7 +48,9 @@ export function rig(hero: pc.Entity) {
   let lastTime = 0,
     flex = 0,
     speed = 0,
-    oldVelocity = 0;
+    oldVelocity = 0,
+    priorSpeed = 0,
+    braking = 0;
   const deg = 180 / Math.PI;
   function authored(g: Sim) {
     const s = g.dir,
@@ -176,6 +178,17 @@ export function rig(hero: pc.Entity) {
         (1 - pain) *
         (1 - dodge),
       lift = clamp(g.vy / 13, -1, 1) * air;
+    if ("neon" in g && g.neon) {
+      const pace = Math.hypot(g.vx, Number("vz" in g ? g.vz : 0));
+      braking =
+        previous === g && g.ground && g.punch < 0 && !g.hurt
+          ? clamp(
+              braking * Math.exp(-elapsed * 13) +
+                Math.max(0, priorSpeed - pace) * 0.14,
+            )
+          : 0;
+      priorSpeed = pace;
+    } else braking = 0;
     const brace = Math.sqrt(g.windup),
       rush = smooth(g.dash / 0.085),
       tired = g.fatigue * (1 - run) * (1 - air) * (1 - won);
@@ -185,6 +198,7 @@ export function rig(hero: pc.Entity) {
       squish =
         0.15 * sin((g.land / 0.17) * Math.PI) +
         0.13 * guard +
+        0.09 * braking +
         0.21 * brace +
         0.16 * rush +
         0.07 * tired +
@@ -201,6 +215,7 @@ export function rig(hero: pc.Entity) {
     const force = jab * (1 + 0.32 * g.smash) + blast,
       lean =
         rush * 16 -
+        braking * 15 -
         brace * 18 +
         tired * 6 +
         sway * 9 +

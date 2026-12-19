@@ -31,6 +31,7 @@ export class Replay {
   private roots: number[] = [];
   private best?: {
     score: number;
+    final: boolean;
     first: number;
     second: number;
     hero: number;
@@ -90,10 +91,12 @@ export class Replay {
       if (
         match.killer >= 0 &&
         this.count >= 9 &&
-        match.highlight > (this.best?.score ?? 0)
+        ((match.stage?.plan && match.winner !== null) ||
+          match.highlight > (this.best?.score ?? 0))
       ) {
         this.best = {
           score: match.highlight,
+          final: match.winner !== null,
           first: this.roots[match.killer],
           second: this.roots[match.knockout],
           hero: match.fighters[match.killer].hero,
@@ -211,7 +214,9 @@ export class Replay {
         while (this.first < this.peak && at(this.peak) - at(this.first) > 0.36)
           this.first++;
       skip.querySelector("strong")!.textContent = this.group
-        ? "TOP K.O."
+        ? d.stage?.plan && this.best?.final
+          ? "FINAL K.O."
+          : "TOP K.O."
         : this.peak >= 0
           ? "FINAL HIT"
           : "K.O.";
@@ -249,6 +254,8 @@ export class Replay {
       node.setLocalScale(lerp(j + 7), lerp(j + 8), lerp(j + 9));
       if (
         node.name === "Cargo" ||
+        node.name === "Ledge" ||
+        node.name === "City" ||
         node.name === "Island" ||
         node.name.startsWith("Lift") ||
         node.name === "ContactShadow"
@@ -287,7 +294,19 @@ export class Replay {
         height,
         Math.abs(p.z - r.z) * 0.36 + 4,
       );
-      cam.setPosition(x, y + 20, z + 28);
+      const orbit = (progress - 0.45) * 0.58 * d.winner;
+      cam.camera!.orthoHeight =
+        Math.max(
+          cam.camera!.orthoHeight,
+          3.8 + Math.hypot(p.x - r.x, p.z - r.z) * 0.28,
+        ) +
+        1.32 * progress -
+        0.56 * pulse;
+      cam.setPosition(
+        x + Math.sin(orbit) * 28,
+        y + 18 - 4 * pulse + 4 * progress,
+        z + Math.cos(orbit) * 28,
+      );
       cam.lookAt(x, y, z);
     } else cam.lookAt(x, y, 0);
     tint.style.filter = "brightness(.53) saturate(1.16)";

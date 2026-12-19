@@ -1,11 +1,7 @@
+import { isDistrict } from "./worlds.ts";
+import { initialScenery, stepScenery, behindCover } from "./scenery.ts";
 import { travel, section, wallContact } from "./neon.ts";
-import {
-  rooftop,
-  spawnCargo,
-  stepCargo,
-  interact,
-  type Cargo,
-} from "./cargo.ts";
+import { spawnCargo, stepCargo, interact, type Cargo } from "./cargo.ts";
 import { Duel, Fighter } from "./duel.ts";
 import { Stage } from "./stage.ts";
 import { step } from "./sim.ts";
@@ -39,7 +35,7 @@ export type Settings = {
   draw?: number[];
 };
 export function scaleArena(n: number, size = 2, arena = 0) {
-  if (arena === rooftop)
+  if (isDistrict(arena))
     return (1.86 + 0.077 * (n - 2)) * ([0.9, 0.96, 1, 1.18][size] ?? 1);
   const base = 1.65 + (n - 2) * 0.255;
   return Math.max(1.42, base * ([0.87, 1.11, 1.39, 1.79][size] ?? 1.39));
@@ -73,6 +69,7 @@ export function lineup({
 }
 export class Brawl extends Duel {
   cargo: Cargo[] = [];
+  scenery = initialScenery();
   readonly fighters: Fighter[];
   readonly brains: Duel[];
   dealt: number[];
@@ -210,7 +207,7 @@ export class Brawl extends Duel {
         : this.stage!.surfaces;
       return brain;
     });
-    if (s.arena === rooftop) {
+    if (isDistrict(s.arena)) {
       this.cargo = spawnCargo(this);
       for (const f of this.fighters)
         f.cargoAction = (grab) => interact(this, f, grab);
@@ -237,8 +234,17 @@ export class Brawl extends Duel {
           v.rival !== f &&
           v.rival.lock > 0 &&
           Math.abs(v.x - v.rival.x) < 3.6;
+        const human =
+          i < (this.settings.party?.seats.length ?? this.settings.humans ?? 1);
+        const heading =
+          f.neon && !busy && human && Math.hypot(f.stick, f.vertical) > 0.28
+            ? ((v.x - f.x) * f.stick - (v.z - f.z) * f.vertical) /
+              Math.max(0.1, Math.hypot(v.x - f.x, v.z - f.z))
+            : 0;
         const cost =
-          (i && !busy
+          (f.neon && behindCover(this.stage!, f, v) ? 6 : 0) -
+          heading * 1.9 +
+          (i && !(human && f.neon) && !busy
             ? (assigned.get(v) ?? 0) * (team ? 3.6 : 2.35) - (rescue ? 2.1 : 0)
             : 0) +
           Math.hypot(f.x - v.x, (f.y - v.y) * 1.35, f.z - v.z) +
@@ -250,6 +256,15 @@ export class Brawl extends Duel {
         }
       }
       assigned.set(f.rival, (assigned.get(f.rival) ?? 0) + 1);
+      if (
+        f.neon &&
+        f.free &&
+        !busy &&
+        !f.guard &&
+        Math.abs(f.stick) < 0.15 &&
+        Math.hypot(f.rival.x - f.x, f.rival.z - f.z) < 5
+      )
+        f.faceTarget();
       f.tx = f.rival.x;
       f.ty = f.rival.y + 1.95;
       this.brains[i].player = f.rival;
@@ -385,6 +400,7 @@ export class Brawl extends Duel {
 
     const all = this.fighters,
       alive = this.visibleFighters;
+    if (this.stage!.plan) stepScenery(this, d, alive);
     this.stage!.step(d, alive);
     if (this.cargo.length) stepCargo(this, d);
     this.mayhem?.step(this, d);
@@ -593,6 +609,24 @@ export class Brawl extends Duel {
       let input = i ? brain.axis : axis;
       const stage = this.stage!;
       if (stage.plan) {
+        f.airChase = Math.max(0, f.airChase - d);
+        if (
+          f.airChase > 0 &&
+          !f.ground &&
+          f.free &&
+          f.punch >= 0 &&
+          !f.connected
+        ) {
+          const dx = f.rival.x - f.x,
+            dz = f.rival.z - f.z,
+            r = Math.hypot(dx, dz);
+          if (r < 6.8 && r > 2.2 && !behindCover(stage, f, f.rival)) {
+            f.vx = (dx / r) * 10;
+            f.vz = (dz / r) * 10;
+            f.vy = Math.min(10, Math.max(f.vy, (f.rival.y - f.y) * 4));
+            f.airChase = 0;
+          }
+        }
         const bot =
           i >= (this.settings.party?.seats.length ?? this.settings.humans ?? 1);
         const dz = f.z - (this.king ? 0 : f.rival.z);
@@ -615,6 +649,18 @@ export class Brawl extends Duel {
       const hanging = f.hang;
       const oldX = f.x;
       f.advance(input, d);
+      if (stage.plan) {
+        const cover = stage.plan[6];
+        if (
+          f.y < cover.y - 0.41 &&
+          Math.abs(f.z - cover.z) < cover.depth &&
+          Math.abs(oldX - cover.x) >= cover.w &&
+          Math.abs(f.x - cover.x) < cover.w
+        ) {
+          f.x = cover.x + Math.sign(oldX - cover.x) * cover.w;
+          wallContact(f, "vx");
+        }
+      }
       if (stage.plan)
         for (const l of stage.plan.slice(0, 4)) {
           const edge = l.w - Math.abs(f.z - l.z);
@@ -754,6 +800,7 @@ export class Brawl extends Duel {
           } else this.contact(a, point);
           if (target.percent > before) {
             relicHit(a, target);
+            if (a.neon && !a.ground && a.combo < 3) a.airChase = 0.46;
             if (a.neon && target.launched) {
               const dx = target.x - a.x,
                 dz = target.z - a.z,
@@ -761,6 +808,7 @@ export class Brawl extends Duel {
               if (r > 0.01) {
                 target.vz = (Math.abs(target.vx) * dz) / r;
                 target.vx *= Math.abs(dx) / r;
+                if (target.launchPending) target.launchX *= Math.abs(dx) / r;
               }
             }
           }

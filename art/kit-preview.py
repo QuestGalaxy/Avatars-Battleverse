@@ -71,6 +71,9 @@ label(
     0.49,
     (0.27, 0.77, 1),
 )
+for o in scene.objects:
+    if o.type == "MESH":
+        o.hide_render = True
 for i, name in enumerate(
     [
         "ramen",
@@ -92,6 +95,7 @@ for i, name in enumerate(
     label(name.upper(), x, y - 1.9, 0.27, (0.68, 0.8, 1))
     for asset in [name, "arcadeRose"] if name == "arcade" else [name]:
         o = bpy.data.objects[asset]
+        o.hide_render = False
         o.rotation_euler = (
             Euler((math.radians(-61), 0, 0))
             .to_matrix()

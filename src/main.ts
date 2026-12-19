@@ -1,9 +1,17 @@
+import { worldFX } from "./worldFX";
 import { districtFX } from "./districtFX";
 import "./district.css";
 import { prepareStreetKit } from "./streetkit";
 import { Entity } from "playcanvas";
 import { buildRooftop } from "./rooftop";
-import { rooftop, nearby } from "./cargo";
+import { sockets } from "./scenery";
+import {
+  district as getDistrict,
+  districts,
+  isDistrict,
+  firstDistrict,
+} from "./worlds";
+import { nearby } from "./cargo";
 import { division } from "./league";
 import { stickVector } from "./stick";
 import { prepareDistrict, buildDistrict } from "./district";
@@ -946,14 +954,16 @@ $("#pickHero").insertAdjacentHTML(
 );
 $("#pickArena").insertAdjacentHTML(
   "beforeend",
-  [...stages, "Neon District"].map((n, i) => radio("arena", i, n)).join(""),
+  [...stages, ...districts.map((w, i) => (i === 2 ? w.name + " 3D" : w.name))]
+    .map((n, i) => radio("arena", i, n))
+    .join(""),
 );
 form
   .querySelectorAll<HTMLElement>("#pickArena span")
   .forEach((e, i) =>
     e.style.setProperty(
       "--art",
-      `url(/${i === rooftop ? "district-8" : worlds[i]}.webp)`,
+      `url(/${isDistrict(i) ? getDistrict(i).sky : worlds[i]}.webp)`,
     ),
   );
 const selectedOption = (name: string) =>
@@ -1005,7 +1015,7 @@ function previewHero(id: number) {
 function scenery(id: number) {
   if (showroom.matches && match.open)
     $("#sky").style.backgroundImage =
-      "url(/" + (id === rooftop ? "district-8" : worlds[id]) + ".webp)";
+      "url(/" + (isDistrict(id) ? getDistrict(id).sky : worlds[id]) + ".webp)";
 }
 for (const name of ["hero", "arena"]) {
   const update = (id: number) =>
@@ -1057,7 +1067,25 @@ function displayMatch(dt: number) {
   effects(displayPose, 0, 0, h, quality, true);
 }
 
+const mapBank = document.createElement("button");
+mapBank.type = "button";
+mapBank.id = "arenaBank";
+$("#pickArena legend").after(mapBank);
+mapBank.onclick = () => {
+  const id = isDistrict(selectedOption("arena")) ? 0 : firstDistrict;
+  $<HTMLInputElement>('#pickArena input[value="' + id + '"]').checked = true;
+  showRules();
+  scenery(id);
+};
 function showRules() {
+  const arena = selectedOption("arena"),
+    iso = isDistrict(arena);
+  mapBank.textContent = iso ? "Classic ›" : "3D maps ›";
+  $("#pickArena")
+    .querySelectorAll("label")
+    .forEach(
+      (el, i) => (el.hidden = iso ? i < firstDistrict : i > firstDistrict),
+    );
   const mode = selectedOption("rules");
   let n = selectedOption("count");
   for (const id of ["items", "matchLive"]) {
@@ -1104,9 +1132,15 @@ function showRules() {
     "Eight entrants. Win three consecutive duels for the cup.",
     "Survive endless waves for two minutes. Two lives.",
   ][mode];
-  if (selectedOption("arena") === rooftop)
+  if (iso) {
+    const events = $<HTMLInputElement>("#matchLive").checked;
+    const tip =
+      !events && [6, 8, 10].includes(arena)
+        ? "Enable Arena Events for hazards."
+        : getDistrict(arena).hint;
     $("#ruleText").textContent =
-      "Neon District · Guard + Punch to lift a crate or barrel. Aim and punch again to throw.";
+      getDistrict(arena).name + " · " + tip + " Guard + Punch to lift.";
+  }
 }
 const sizeIndex = () => $<HTMLSelectElement>("#arenaSize").selectedIndex;
 $("#previewMap").onclick = () =>
@@ -1190,6 +1224,7 @@ for (const [id, type] of [
         size: sizeIndex(),
         hero: selectedOption("hero"),
         arena: selectedOption("arena"),
+        live: $<HTMLInputElement>("#matchLive").checked,
         teams: selectedOption("rules") === 1,
         code: $<HTMLInputElement>("#invite").value.trim().toUpperCase(),
       },
@@ -1250,7 +1285,8 @@ const palette = [
 let inks: string[] = [],
   focusX = 0,
   focusY = 3,
-  focusH = 9;
+  focusH = 9,
+  roofPitch = Math.asin(1 / Math.sqrt(3));
 let localEntry: { party: Party; count: number; mode: number } | undefined;
 const guide = $<HTMLDialogElement>("#guide");
 setupGuide(
@@ -1346,8 +1382,8 @@ form.onsubmit = async (e) => {
           return extra.get(key)!;
         }),
       ),
-      s.arena === rooftop
-        ? prepareStreetKit().then(() => new Entity("Neon District"))
+      isDistrict(s.arena)
+        ? prepareStreetKit().then(() => new Entity(getDistrict(s.arena).name))
         : getFloor(s.arena),
       s.count === 2 &&
       !s.humans &&
@@ -1380,7 +1416,7 @@ form.onsubmit = async (e) => {
       localStorage.setItem("hero", names[choice]);
     } catch {}
     showPage("fight");
-    active = s.arena === rooftop ? 1 : s.arena;
+    active = isDistrict(s.arena) ? 1 : s.arena;
     floor = map;
     arcade = false;
     $("#arcRound").hidden = true;
@@ -1440,7 +1476,7 @@ function startBrawl(s: Settings) {
   district = undefined;
   roofs?.destroy();
   roofs = undefined;
-  if (s.arena === rooftop) {
+  if (isDistrict(s.arena)) {
     if (!floor.parent) app.root.addChild(floor);
     roofs = buildRooftop(floor, q, app.graphicsDevice);
   } else district = buildDistrict(floor, q.stage!);
@@ -1459,7 +1495,9 @@ function startBrawl(s: Settings) {
   $("#sky").style.backgroundImage = "url(/" + worlds[active] + ".webp)";
   if (roofs)
     $("#sky").style.backgroundImage =
-      "linear-gradient(#0b092875,#14062245),url(/night-city.webp)";
+      "linear-gradient(#0b092853,#14062236),url(/" +
+      getDistrict(s.arena).sky +
+      ".webp)";
   hud.classList.add("duel", "brawl");
   hud.classList.remove("out", "edgeLeft", "edgeRight");
   hud.hidden = false;
@@ -1551,16 +1589,19 @@ function startBrawl(s: Settings) {
       }
     };
   }
-  if (!s.humans && !matchMedia("(prefers-reduced-motion: reduce)").matches)
+  if (
+    (!s.humans || roofs) &&
+    !matchMedia("(prefers-reduced-motion: reduce)").matches
+  )
     replay = new Replay(
       q,
       squad.map((m) => m.model),
-      [...battleIslands, ...(roofs?.boxes ?? [])],
+      [...battleIslands, ...(roofs?.boxes ?? []), ...(roofs?.moving ?? [])],
     );
   startGuide(choice, !s.humans && !s.party, !!roofs);
   $("#versus").innerHTML =
     "<small>" +
-    (roofs ? "NEON DISTRICT" : stages[active].toUpperCase()) +
+    (roofs ? getDistrict(s.arena).name : stages[active]).toUpperCase() +
     " · " +
     sizes[s.size ?? 2].toUpperCase() +
     "</small><div>" +
@@ -1628,6 +1669,8 @@ $("#highlightReplay").onclick = () => {
   $("#outcome").hidden = true;
 };
 function drawBrawl(q: Brawl, dt: number) {
+  // Network simulations stop at the result snapshot. Advance presentation only.
+  if (q.winner !== null && q.settings.humans) q.finish += dt;
   if (q.winner !== null && replay && !replay.done) {
     if (!replay.started) {
       dropGear();
@@ -1709,8 +1752,23 @@ function drawBrawl(q: Brawl, dt: number) {
   const targetY = q.countdown ? (q.stage!.ceiling - 8) * 0.49 : framing.y;
   const blend = 1 - Math.exp(-dt * 7.7);
   let kick = 0;
+  const close = roofs
+    ? clamp(
+        1 -
+          Math.hypot(anchor.x - anchor.rival.x, anchor.z - anchor.rival.z) / 10,
+      )
+    : 0;
+  if (roofs) {
+    const base = Math.asin(1 / Math.sqrt(3));
+    const chosen =
+      base + 0.08 * clamp(anchor.y / 8) - close * 0.056 - pulse * 0.074;
+    roofPitch =
+      reduced || q.countdown
+        ? base
+        : roofPitch + (chosen - roofPitch) * (1 - Math.exp(-dt * 5));
+  }
   const pitch = roofs
-    ? Math.asin(1 / Math.sqrt(3)) + reveal * 0.105
+    ? roofPitch + reveal * 0.105
     : 0.105 + pulse * 0.065 + reveal * 0.115 + rise * 0.032;
   const project = (y: number, z = 0) =>
     roofs ? y * Math.cos(pitch) - z * Math.sin(pitch) : y;
@@ -1724,7 +1782,11 @@ function drawBrawl(q: Brawl, dt: number) {
     const w = Math.max(...xs) - Math.min(...xs),
       v = Math.max(...ys) - Math.min(...ys);
     const fit = Math.max(
-      10.55 + q.fighters.length * 0.48 - pulse * 0.68,
+      9.96 +
+        alive.length * 0.45 -
+        pulse * 0.94 -
+        (reduced ? 0 : close * 0.96) -
+        (alive.length <= 2 ? 0.7 : 0),
       (w * 0.5 + 5) / (ratio * 0.79),
       (v * 0.5 + 5) / 0.72,
     );
@@ -1735,11 +1797,15 @@ function drawBrawl(q: Brawl, dt: number) {
     focusX +=
       ((intro
         ? q.stage!.center - 2.2 * reveal
-        : cx * 0.34 + q.stage!.center * 0.66 + anchor.vx * 0.048) -
+        : cx * 0.58 +
+          q.stage!.center * 0.42 +
+          clamp(anchor.vx, -12, 12) * 0.048) -
         focusX) *
       ease;
     focusY +=
-      ((intro ? 5.45 + reveal * 1.2 : cy * 0.8 + 1.38 - anchor.vz * 0.04) -
+      ((intro
+        ? 5.45 + reveal * 1.2
+        : cy * 0.84 + 1.05 - clamp(anchor.vz, -12, 12) * 0.04) -
         focusY) *
       ease;
     focusH +=
@@ -1754,7 +1820,11 @@ function drawBrawl(q: Brawl, dt: number) {
       for (const f of shared.length ? shared : [anchor]) {
         const bound = Math.max(0, focusH * ratio * 0.6 - 2);
         focusX = clamp(focusX, f.x - bound, f.x + bound);
-        if (shared.length > 1)
+        if (shared.length <= 1) {
+          const projected = project(f.y + 2, f.z),
+            limit = Math.max(0, focusH * 0.7 - 2.45);
+          focusY = clamp(focusY, projected - limit, projected + limit);
+        } else
           focusH = Math.max(
             focusH,
             (Math.abs(f.x - focusX) + 3) / (ratio * 0.75),
@@ -1810,7 +1880,8 @@ function drawBrawl(q: Brawl, dt: number) {
     }
   }
   const detail = prefs.quality === 3 ? 2 : quality >= 2 ? 0 : 1;
-  roofs?.step(detail, reduced ? 0 : pulse + lift * 0.29);
+  roofs?.step(detail, reduced ? 0 : pulse + lift * 0.29, reduced, pitch);
+  if (roofs) audio.districtSound(q);
   district?.step(
     reduced ? 0 : q.elapsed,
     reduced ? q.stage!.center : focusX,
@@ -1898,6 +1969,7 @@ function drawBrawl(q: Brawl, dt: number) {
     }
     ctx.restore();
   }
+  if (roofs) worldFX(ctx, q, unit, sx, sy, detail, reduced);
   if (roofs && !reduced) {
     districtFX(ctx, q, unit, sx, sy, detail);
     ctx.save();
@@ -1952,7 +2024,18 @@ function drawBrawl(q: Brawl, dt: number) {
   if (roofs && !q.countdown && q.player.lives && q.winner === null) {
     const carrier = q.cargo.find((c) => c.carrier === q.local);
     const near = q.player.ground && nearby(q, q.player);
-    if (carrier || near) {
+    const { relay, vending } = sockets(q.stage!);
+    const canUse = (o: typeof relay) =>
+      q.player.ground &&
+      q.player.y < 1.5 &&
+      Math.hypot(o.x - q.player.x, o.z - q.player.z) < 2.65;
+    const prompt =
+      !q.scenery.relay && canUse(relay)
+        ? "PUNCH  ·  STUN"
+        : !q.scenery.vending && canUse(vending)
+          ? "PUNCH  ·  ENERGY"
+          : "";
+    if (carrier || near || prompt) {
       ctx.save();
       ctx.font =
         "700 " +
@@ -1962,7 +2045,11 @@ function drawBrawl(q: Brawl, dt: number) {
       ctx.lineWidth = 5;
       ctx.strokeStyle = "#100729";
       ctx.fillStyle = "#ffe4a0";
-      const text = carrier ? "AIM + PUNCH  ·  THROW" : "GUARD + PUNCH  ·  LIFT";
+      const text = carrier
+        ? "AIM + PUNCH  ·  THROW"
+        : near
+          ? "GUARD + PUNCH  ·  LIFT"
+          : prompt;
       ctx.strokeText(text, ctx.canvas.width / 2, ctx.canvas.height * 0.775);
       ctx.fillText(text, ctx.canvas.width / 2, ctx.canvas.height * 0.775);
       ctx.restore();
@@ -2455,7 +2542,7 @@ function drawBrawl(q: Brawl, dt: number) {
     $("#ending").textContent =
       rules[q.settings.mode] +
       " · " +
-      (roofs ? "Neon District" : stages[active]);
+      (roofs ? getDistrict(q.settings.arena).name : stages[active]);
     $("#score").textContent =
       q.winner > 0 ? "VICTORY" : q.winner < 0 ? "DEFEAT" : "DRAW";
     const winner =
@@ -2540,7 +2627,7 @@ function drawBrawl(q: Brawl, dt: number) {
       $("#recap").textContent = party.cup
         ? "1 point per KO · 3 per win"
         : roofs
-          ? "Neon District"
+          ? getDistrict(q.settings.arena).name
           : stages[active];
       $("#again").textContent = party.cup
         ? party.round === 3
@@ -3650,8 +3737,11 @@ if (page === "home" && params.has("royale")) {
     if (!wide.matches) return;
     wide.removeEventListener("change", openRoof);
     $("#brawl").click();
-    $<HTMLInputElement>('#pickArena input[value="5"]').checked = true;
-    $<HTMLInputElement>("#matchLive").checked = false;
+    const index = districts.findIndex((w) => w.sky === params.get("map"));
+    $<HTMLInputElement>(
+      '#pickArena input[value="' + (firstDistrict + Math.max(0, index)) + '"]',
+    ).checked = true;
+    $<HTMLInputElement>("#matchLive").checked = index > 0;
     showRules();
   }
   wide.addEventListener("change", openRoof);

@@ -1,5 +1,5 @@
 import { districtPlan, section } from "./neon.ts";
-import { rooftop } from "./cargo.ts";
+import { isDistrict } from "./worlds.ts";
 import { terraces } from "./terraces.ts";
 import { layouts } from "./platformData.ts";
 import type { Fighter } from "./duel.ts";
@@ -58,10 +58,11 @@ export class Stage {
   constructor(id: number, live: boolean, width = 1, count = 2) {
     this.crowded = count > 2;
     this.width = width;
-    const roofs = id === rooftop;
-    this.plan = roofs ? districtPlan(this.center, 9.21 * width) : null;
+    const roofs = isDistrict(id);
+    this.id = id;
+    this.plan = roofs ? districtPlan(this.center, 9.21 * width, id) : null;
     if (roofs) id = 1;
-    this.id = roofs ? rooftop : id;
+
     this.live = live;
     // Each island uses the corresponding Blender mesh. Widths here are half extents.
     const custom = width > 1;
@@ -142,13 +143,29 @@ export class Stage {
         Math.abs(y - l.y) < 0.45,
     );
   }
+  updateDistrict(t: number, broken: boolean, players: Fighter[] = []) {
+    if (!this.plan) return;
+    const lift = this.plan[7],
+      old = lift.y;
+    lift.y = 0.08 + 3.52 * (0.5 - 0.5 * Math.cos(t * 1.28));
+    for (const f of players)
+      if (
+        f.ground &&
+        Math.abs(f.y - old) < 0.002 &&
+        Math.abs(f.x - lift.x) <= lift.w &&
+        Math.abs(f.z - lift.z) <= lift.depth
+      )
+        f.y = lift.y;
+    this.lifts[4].hidden = this.plan[4].hidden = broken;
+  }
   step(d: number, players: Fighter[]) {
     const t = (this.time += d),
       id = this.id;
     if (this.plan) {
       for (const f of players) {
         f.environmentLock = Math.max(0, f.environmentLock - d);
-        f.gravity = 31;
+        f.gravity = id === 7 ? 24 : 31;
+        if (id === 9 && f.ground) f.slip = 0.12;
         if (
           this.live &&
           f.ground &&

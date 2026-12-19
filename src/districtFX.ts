@@ -1,3 +1,4 @@
+import { signature } from "./worldFX";
 import type { Brawl } from "./brawl";
 import { styles } from "./duel";
 
@@ -15,12 +16,30 @@ export function districtFX(
   ctx.globalCompositeOperation = "lighter";
   if (detail) {
     ctx.lineWidth = Math.max(0.65, h * 0.0012);
-    ctx.strokeStyle = "#adceff32";
+    const id = q.stage!.id;
+    ctx.strokeStyle = [
+      "#adceff32",
+      "#ffe39c65",
+      "#ffaece89",
+      "#ff8d27b5",
+      "#dcfaffb8",
+      "#bcff4787",
+    ][id - 5];
     ctx.beginPath();
     for (let j = 0; j < (detail === 2 ? 172 : 73); j++) {
       const t = q.elapsed * (0.71 + (j % 7) * 0.073);
       const y = ((j * 0.618 + t) % 1) * h,
         x = ((j * 0.73113 + 10 - t * 0.037) % 1) * w;
+      if (id !== 5) {
+        const a = x + Math.sin(t * 1.8 + j) * w * 0.014,
+          b = h * ((j * 0.618 + t * (id === 8 ? -0.31 : 0.19) + 100) % 1);
+        ctx.moveTo(a, b);
+        ctx.lineTo(
+          a + Math.sin(j + t) * h * 0.005,
+          b + (id === 8 ? -1 : 1) * h * (id === 9 ? 0.004 : 0.009),
+        );
+        continue;
+      }
       ctx.moveTo(x, y);
       ctx.lineTo(x - 0.0013 * w, y + h * (0.012 + 0.003 * (j % 5)));
     }
@@ -79,6 +98,7 @@ export function districtFX(
       ctx.strokeStyle = color;
       ctx.lineWidth = 0.12;
       ctx.globalAlpha = Math.sin(t * Math.PI);
+      signature(ctx, f.hero, t, color);
       for (let j = 0; j < 3; j++) {
         ctx.beginPath();
         ctx.ellipse(

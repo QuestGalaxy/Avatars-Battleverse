@@ -725,3 +725,63 @@ export function fracture() {
       (i - 2) * 0.23,
     );
 }
+
+// Use simulation time for cue edges. Multiple renders of one network frame are silent.
+let scene: import("./brawl").Brawl | undefined,
+  sceneTime = 0,
+  explosion = 0;
+export function districtSound(q: import("./brawl").Brawl) {
+  const t = q.elapsed,
+    id = q.stage!.id;
+  if (q !== scene) {
+    scene = q;
+    sceneTime = 0;
+    explosion = 0;
+  }
+  if (t <= sceneTime) return;
+  const prev = sceneTime,
+    hit = q.scenery.burst > explosion + 0.08;
+  sceneTime = t;
+  explosion = q.scenery.burst;
+  if (!ac || !enabled || document.hidden) return;
+  if (hit) {
+    texture(1600, 95, 0.58, 0.23);
+    note(127, 36, 0.6, 0.22, "triangle");
+  }
+  if (q.stage!.live && [6, 8, 10].includes(id)) {
+    for (const mark of [8, 9, 10])
+      if (Math.floor((t - mark) / 11) > Math.floor((prev - mark) / 11)) {
+        if (mark === 10) {
+          texture(id === 10 ? 660 : 1800, 128, 0.53, 0.18);
+          note(id === 6 ? 165 : 112, 38, 0.52, 0.13, "triangle");
+        } else note(580, 870, 0.18, 0.045, "sine");
+      }
+  }
+  if (Math.floor(t / 4.5) === Math.floor(prev / 4.5)) return;
+  const pan = Math.floor(t / 4.5) % 2 ? 0.56 : -0.56;
+  if (id === 5) {
+    texture(3400, 560, 1.4, 0.033);
+    note(184, 71, 1.69, 0.024, "triangle", 0, pan);
+  }
+  if (id === 6) {
+    texture(330, 1700, 2.6, 0.068);
+    note(156, 148, 1.98, 0.03, "sine", 0.3, pan);
+  }
+  if (id === 7) {
+    for (const h of [587, 880, 1174])
+      note(h, h * 0.997, 2.3, 0.018, "sine", (h - 587) * 0.00035, pan);
+  }
+  if (id === 8) {
+    texture(163, 463, 1.44, 0.095);
+    note(85, 50, 1.28, 0.044, "triangle");
+  }
+  if (id === 9) {
+    texture(360, 1140, 3, 0.043, 3);
+    note(1376, 1364, 1.33, 0.012, "sine", 0.45, pan);
+  }
+  if (id === 10) {
+    texture(880, 1440, 2.9, 0.034);
+    for (let i = 0; i < 3; i++)
+      note(1700 - i * 140, 920, 0.18, 0.017, "sine", i * 0.25, pan);
+  }
+}

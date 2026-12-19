@@ -9,7 +9,13 @@ from math import sin, cos
 out = Path(__file__).resolve().parent
 data = bytearray()
 catalog = {}
-for obj in sorted(bpy.context.scene.objects, key=lambda o: o.name):
+# Preserve the original byte offsets for already-open clients during updates.
+legacy = set(
+    "arcade arcadeRose barrel conduit deck freight louver rail ramen sign truss vending vent".split()
+)
+for obj in sorted(
+    bpy.context.scene.objects, key=lambda o: (o.name not in legacy, o.name)
+):
     if obj.type != "MESH" or not obj.asset_data:
         continue
     name = obj.name
