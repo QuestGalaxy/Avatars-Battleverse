@@ -91,8 +91,7 @@ export class Replay {
       if (
         match.killer >= 0 &&
         this.count >= 9 &&
-        ((match.stage?.plan && match.winner !== null) ||
-          match.highlight > (this.best?.score ?? 0))
+        match.highlight > (this.best?.score ?? 0)
       ) {
         this.best = {
           score: match.highlight,
@@ -294,17 +293,24 @@ export class Replay {
         height,
         Math.abs(p.z - r.z) * 0.36 + 4,
       );
-      const orbit = (progress - 0.45) * 0.58 * d.winner;
+      const orbit = (progress - 0.45) * 0.77 * d.winner;
+      const depth = Math.abs(
+        (p.z - r.z) * Math.cos(orbit) + (p.x - r.x) * Math.sin(orbit),
+      );
+      const across = Math.abs(
+        (p.x - r.x) * Math.cos(orbit) - (p.z - r.z) * Math.sin(orbit),
+      );
       cam.camera!.orthoHeight =
         Math.max(
           cam.camera!.orthoHeight,
-          3.8 + Math.hypot(p.x - r.x, p.z - r.z) * 0.28,
+          3.58 + depth * 0.31,
+          (across * 0.5 + 2.5) / ratio,
         ) +
         1.32 * progress -
         0.56 * pulse;
       cam.setPosition(
         x + Math.sin(orbit) * 28,
-        y + 18 - 4 * pulse + 4 * progress,
+        y + 16 - 5 * pulse + 5 * progress,
         z + Math.cos(orbit) * 28,
       );
       cam.lookAt(x, y, z);

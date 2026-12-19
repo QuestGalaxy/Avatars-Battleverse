@@ -7,6 +7,10 @@ export const initialScenery = () => ({
   broken: 0,
   cracks: 0,
   bridgeLock: 0,
+  iceLeft: 0,
+  iceRight: 0,
+  sign: 0,
+  pipe: 0,
   relay: 0,
   vending: 0,
   cell: 0,
@@ -17,7 +21,19 @@ export const initialScenery = () => ({
 });
 export function sockets(stage: Stage) {
   const r = stage.width * 9.21;
+  if (!stage.plan) {
+    const slot = (k: number) => ({ x: stage.center + k * r, z: 0 });
+    return {
+      sign: slot(-0.83),
+      pipe: slot(0.83),
+      relay: slot(-0.42),
+      vending: slot(0.42),
+      fan: slot(0),
+    };
+  }
   return {
+    sign: { x: stage.center - r * 0.17, z: -r * 0.19 },
+    pipe: { x: stage.center + r * 0.17, z: -r * 0.19 },
     relay: { x: stage.center - r * 0.265, z: r * 0.185 },
     vending: { x: stage.center + r * 0.265, z: r * 0.185 },
     fan: { x: stage.center, z: r * 0.58 },
@@ -110,13 +126,17 @@ export function hazard(stage: Stage, t: number) {
 }
 export function stepScenery(q: Brawl, d: number, players: Fighter[]) {
   const stage = q.stage!,
-    p = stage.plan!,
-    bridge = p[4],
-    { vending, relay, fan } = sockets(stage);
+    p = stage.plan,
+    bridge = p?.[4],
+    { vending, relay, fan, sign, pipe } = sockets(stage);
   const s = (q.scenery = { ...q.scenery });
   for (const k of [
     "broken",
     "bridgeLock",
+    "iceLeft",
+    "iceRight",
+    "sign",
+    "pipe",
     "relay",
     "vending",
     "cell",
@@ -139,6 +159,7 @@ export function stepScenery(q: Brawl, d: number, players: Fighter[]) {
       Math.hypot(f.x - o.x, f.z - o.z) < r;
     const hit = f.punch >= 0.055 && f.punch < 0.145;
     if (
+      bridge &&
       !s.broken &&
       !s.bridgeLock &&
       Math.abs(f.x - bridge.x) < bridge.w &&
@@ -154,7 +175,29 @@ export function stepScenery(q: Brawl, d: number, players: Fighter[]) {
         q.announce("BRIDGE DOWN", 0.8);
       } else f.sound("block");
     }
+    if (p && stage.id === 9 && f.ground) {
+      const key = f.x < stage.center ? "iceLeft" : "iceRight";
+      const l = p[key === "iceLeft" ? p.length - 2 : p.length - 1];
+      if (
+        !s[key] &&
+        Math.abs(f.y - l.y) < 0.05 &&
+        Math.abs(f.x - l.x) < l.w &&
+        Math.abs(f.z - l.z) < l.depth
+      ) {
+        s[key] = 5.6;
+        f.sound("block");
+      }
+    }
     if (f.y < 1.5 && f.y >= 0) {
+      if (hit && !s.sign && near(sign, 2.32)) {
+        s.sign = 9;
+        f.sound("block");
+        f.earn(15);
+      }
+      if (hit && !s.pipe && near(pipe, 2.32)) {
+        s.pipe = 8;
+        f.sound("charge");
+      }
       if (hit && !s.relay && near(relay, 2.65)) {
         s.relay = 8;
         f.sound("charge");
@@ -182,14 +225,14 @@ export function stepScenery(q: Brawl, d: number, players: Fighter[]) {
       if (
         s.cell > 0 &&
         s.cell < 5.6 &&
-        near({ x: vending.x, z: vending.z + 1.6 }, 1.6)
+        near({ x: vending.x, z: vending.z + (stage.plan ? 1.6 : 0) }, 1.6)
       ) {
         f.earn(32);
         f.stamina = 1;
         f.sound("pickup");
         s.cell = 0;
       }
-      if (f.ground && f.free && !f.gateLock && near(fan, 1.42)) {
+      if (stage.plan && f.ground && f.free && !f.gateLock && near(fan, 1.42)) {
         f.gateLock = 1;
         f.vy = stage.id === 7 ? 22 : 19;
         f.ground = false;
@@ -215,5 +258,26 @@ export function stepScenery(q: Brawl, d: number, players: Fighter[]) {
       }
     }
   }
-  stage.updateDistrict(q.elapsed, s.broken > 0, players);
+  // Resolve after all strikes so the jet treats each seat identically.
+  if (s.pipe > 5.5)
+    for (const f of players) {
+      if (
+        f.ground &&
+        f.y >= 0 &&
+        f.y < 0.5 &&
+        !f.hitPause &&
+        !f.hang &&
+        !f.guard &&
+        !f.safe &&
+        !f.gateLock &&
+        Math.hypot(f.x - pipe.x, f.z - pipe.z) < 1.58
+      ) {
+        f.vy = 18;
+        f.ground = false;
+        f.gateLock = 0.7;
+        f.perform("takeoff", 0.23);
+        f.sound("jump");
+      }
+    }
+  stage.updateDistrict(q.elapsed, s.broken > 0, players, s);
 }

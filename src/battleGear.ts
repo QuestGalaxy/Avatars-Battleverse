@@ -67,16 +67,24 @@ export function battleGear(
     },
     vertexGLSL: `attribute vec3 vertex_position;attribute vec4 vertex_color;
  uniform mat4 matrix_model;uniform mat4 matrix_viewProjection;uniform mat4 matrix_view;
- varying vec4 ink; varying vec3 eye;
- void main(){ink=vertex_color;vec4 w=matrix_model*vec4(vertex_position,1.);eye=(matrix_view*w).xyz;gl_Position=matrix_viewProjection*w;}`,
-    fragmentGLSL: `varying vec4 ink; varying vec3 eye;uniform float drive;
+ varying vec4 ink; varying vec3 eye; varying vec3 shell;
+ void main(){shell=vertex_position;ink=vertex_color;vec4 w=matrix_model*vec4(vertex_position,1.);eye=(matrix_view*w).xyz;gl_Position=matrix_viewProjection*w;}`,
+    fragmentGLSL: `varying vec4 ink; varying vec3 eye; varying vec3 shell;uniform float drive;uniform float wear;
  void main(){vec3 n=normalize(cross(dFdx(eye),dFdy(eye)));
  float key=max(dot(n,vec3(-.38,.65,.66)),0.);
  vec3 lit=ink.rgb*(.58+.62*key+ink.a*.64)+vec3(.72,.88,1.)*(.74*pow(key,16.)+.19*pow(1.-abs(n.z),3.));
+ if(wear>.01){
+ vec2 p=shell.xy*6.+shell.z*1.9;
+ float seam=abs(sin(p.x*2.+p.y+sin(p.y*4.)*.4));
+ float split=1.-smoothstep(.02,.08+.12*wear,seam);
+ lit=mix(lit,vec3(.045,.024,.08)+ink.rgb*1.7*wear,split*wear);
+ lit+=vec3(.37,.28,.23)*wear*step(.965,sin(p.x*4.-p.y*3.));
+ }
  gl_FragColor=vec4(lit+drive*(.26+ink.a*.48)*vec3(1.,.86,.67),1.);}`,
   });
   mat.cull = pc.CULLFACE_NONE;
   mat.setParameter("drive", 0);
+  mat.setParameter("wear", 0);
   const hands = ["HandL", "HandR"].map((name) => {
     const joint = model.findByName(name)!;
     const shell = new pc.Entity("Knuckles");
@@ -89,7 +97,14 @@ export function battleGear(
   });
   return (g: Sim, inspect = false) => {
     const phase = inspect || reduced.matches ? undefined : strikePose(g);
-    mat.setParameter("drive", phase?.snap ?? 0);
+    const damage = inspect
+      ? 0
+      : Math.min(
+          1,
+          Math.max(0, (((g as { percent?: number }).percent ?? 0) - 35) / 95),
+        );
+    mat.setParameter("wear", damage);
+    mat.setParameter("drive", (phase?.snap ?? 0) + damage * 0.12);
     if (!phase) {
       if (
         !inspect &&

@@ -1547,3 +1547,108 @@ test("Classic factory and ice platform falls also emit fragments", () => {
     assert.equal(fx.pieces[0].kind, id === 3 ? "ice" : "alloy");
   }
 });
+
+import { nearby } from "./src/cargo.ts";
+for (let id = 0; id <= 10; id++) {
+  test("Interactive kit pickup, supply and steam cycle on arena " + id, () => {
+    const q = new Brawl(
+      {
+        arena: id,
+        count: 4,
+        mode: 0,
+        level: 1,
+        hero: 0,
+        live: true,
+        items: true,
+      },
+      () => 0.5,
+    );
+    q.countdown = 0;
+    const f = q.player,
+      c = q.cargo[0],
+      p = sockets(q.stage);
+    Object.assign(f, {
+      x: c.x,
+      y: c.y,
+      z: c.z,
+      ground: true,
+      safe: 0,
+      stamina: 0,
+      punch: 0.08,
+    });
+    stepCargo(q, 1 / 120);
+    assert.ok(c.reset > 0 && c.supply);
+    f.punch = -1;
+    for (let i = 0; i < 62; i++) stepCargo(q, 1 / 120);
+    assert.equal(c.supply, false);
+    assert.equal(f.stamina, 0.38);
+    const initial = q.scenery;
+    Object.assign(f, { ...p.sign, punch: 0.08 });
+    stepScenery(q, 0.01, [f]);
+    assert.equal(q.scenery.sign, 9);
+    assert.equal(initial.sign, 0);
+    Object.assign(f, { ...p.pipe, gateLock: 0, punch: 0.08, ground: true });
+    stepScenery(q, 0.01, [f]);
+    assert.equal(q.scenery.pipe, 8);
+    assert.equal(f.vy, 18);
+    assert.equal(f.ground, false);
+    stepScenery(q, 10, []);
+    assert.equal(q.scenery.pipe, 0);
+    assert.equal(q.scenery.sign, 0);
+  });
+}
+test("Ignition propagates once to a nearby free barrel, never to a carried barrel", () => {
+  const q = worldMatch(5);
+  const [a, b] = q.cargo.filter((c) => c.kind === "barrel");
+  const f = q.player;
+  Object.assign(b, { x: a.x + 1, y: a.y, z: a.z });
+  Object.assign(f, { x: a.x, y: a.y, z: a.z, punch: 0.08 });
+  stepCargo(q, 1 / 120);
+  assert.ok(a.reset && b.fuse && !b.reset);
+  assert.notEqual(nearby(q, f), b);
+  f.punch = -1;
+  for (let i = 0; i < 48; i++) stepCargo(q, 1 / 120);
+  assert.ok(b.reset && !b.fuse);
+  assert.equal(q.scenery.blastX, b.x);
+  const q2 = worldMatch(5);
+  const [c, d] = q2.cargo.filter((c) => c.kind === "barrel");
+  Object.assign(q2.player, { x: c.x, y: c.y, z: c.z, punch: 0.08 });
+  Object.assign(d, { x: c.x + 1, y: c.y, z: c.z, carrier: 1 });
+  stepCargo(q2, 1 / 120);
+  assert.equal(d.fuse, 0);
+});
+test("Floe warns, disappears, restores and derives its state from rollback data", () => {
+  const q = worldMatch(9),
+    l = q.stage.plan.at(-2),
+    f = q.player;
+  Object.assign(f, { x: l.x, y: l.y, z: l.z, ground: true });
+  stepScenery(q, 1 / 120, [f]);
+  const intact = q.scenery;
+  assert.ok(intact.iceLeft > 4 && !l.hidden);
+  stepScenery(q, 1.7, []);
+  const broken = q.scenery;
+  assert.ok(l.hidden);
+  assert.equal(broken.iceRight, 0);
+  q.stage.updateDistrict(q.elapsed, false, [], intact);
+  assert.equal(l.hidden, false);
+  q.stage.updateDistrict(q.elapsed, false, [], broken);
+  assert.equal(l.hidden, true);
+  stepScenery(q, 4, []);
+  assert.equal(l.hidden, false);
+});
+test("Shuttle displacement transfers once, only to grounded riders", () => {
+  const q = worldMatch(8),
+    l = q.stage.plan[7],
+    f = q.player;
+  Object.assign(f, { x: l.x + 0.32, y: l.y, z: l.z, ground: true });
+  const start = l.x;
+  q.stage.updateDistrict(0.5, false, [f]);
+  assert.ok(l.x > start);
+  assert.equal(f.x, l.x + 0.32);
+  const before = f.x;
+  q.stage.updateDistrict(0.5, false, [f]);
+  assert.equal(f.x, before);
+  f.ground = false;
+  q.stage.updateDistrict(0.8, false, [f]);
+  assert.equal(f.x, before);
+});

@@ -14,9 +14,9 @@ export function worldFX(
   reduced: boolean,
 ) {
   const stage = q.stage!,
-    plan = stage.plan!,
+    plan = stage.plan,
     s = q.scenery,
-    theme = district(stage.id);
+    theme = plan ? district(stage.id) : { accent: 0x78ecff };
   const { fan, vending, relay } = sockets(stage),
     { phase, z, warning } = hazard(stage, q.elapsed);
   const t = reduced ? 0 : q.elapsed;
@@ -139,7 +139,7 @@ export function worldFX(
     }
   }
   // Light strips follow the projected front lips. Leave the walkable centres clear.
-  if (detail && stage.id === 5) {
+  if (plan && detail && stage.id === 5) {
     for (const [i, l] of plan.slice(0, 4).entries()) {
       at(l.x, l.y - 0.095, l.z);
       const b = (y(l.y, l.z + l.w) - y(l.y, l.z)) / u;
@@ -151,8 +151,90 @@ export function worldFX(
       }
     }
   }
+  const { pipe, sign } = sockets(stage);
+  for (const item of q.cargo) {
+    if (item.supply && item.reset > 1.5) {
+      at(item.x, 0.89 + 0.16 * Math.sin(t * 4), item.z);
+      c.globalAlpha = item.reset > 6.5 ? 0.48 : 1;
+      c.fillStyle = "#00965a";
+      c.fillRect(-0.47, -0.47, 0.94, 0.94);
+      c.strokeStyle = "#aaff99";
+      c.strokeRect(-0.48, -0.48, 0.96, 0.96);
+      c.lineWidth = 0.16;
+      line("#ffffff", -0.25, 0, 0.25, 0);
+      line("#ffffff", 0, -0.25, 0, 0.25);
+      c.lineWidth = 0.06;
+      ring(0.78, 0.78, "#65ff7c");
+    } else if (item.fuse > 0) {
+      at(item.x, item.y + 0.1, item.z);
+      c.lineWidth = 0.13;
+      ring(4.6, 2.5, "#ff4627");
+      ring(
+        reduced ? 1 : item.fuse * 12,
+        reduced ? 0.6 : item.fuse * 6.6,
+        "#ffdc61",
+      );
+    }
+  }
+  if (s.sign > 8.25 && !reduced) {
+    at(sign.x, 1.48, sign.z);
+    const p = (9 - s.sign) / 0.75;
+    c.globalAlpha = 1 - p;
+    for (let j = 0; j < (detail ? 16 : 6); j++) {
+      const dx = Math.cos(j * 2.4) * p * 2.4,
+        dy = Math.sin(j * 2.4) * p * 2 + 4 * p * p;
+      line(j % 2 ? "#ffdc94" : "#96faff", dx * 0.78, dy * 0.76, dx, dy);
+    }
+  }
+  if (s.pipe > 5.5) {
+    at(pipe.x, 0.12, pipe.z);
+    ring(1.58, 0.86, "#89fbff");
+    if (!reduced)
+      for (let i = 0; i < (detail ? 14 : 5); i++) {
+        const p = (t * 1.3 + i * 0.618) % 1,
+          dx = Math.sin(i * 12 + p * 4) * 0.61 * p;
+        c.fillStyle = "#a5e4ff";
+        c.globalAlpha = 0.34 * (1 - p);
+        c.beginPath();
+        c.arc(dx, -p * 4.4, 0.23 + p * 0.86, 0, tau);
+        c.fill();
+        c.globalAlpha = 0.82 * (1 - p);
+        line("#cbf9ff", dx, -p * 3.7, dx, -p * 4.35);
+      }
+  }
+  if (plan && stage.id === 9)
+    for (const l of plan.slice(-2)) {
+      const cd = l.x < stage.center ? s.iceLeft : s.iceRight;
+      if (!cd) continue;
+      at(l.x, l.y + 0.04, l.z);
+      const dz = (y(l.y, l.z + l.depth) - y(l.y, l.z)) / u;
+      if (cd > 4) {
+        const radius = reduced ? 1 : Math.min(1, (5.6 - cd) * 1.3);
+        for (let i = 0; i < 8; i++) {
+          const a = i * 2.4,
+            dx = l.w * Math.cos(a) * radius,
+            dy = dz * Math.sin(a) * radius;
+          line(
+            "#ff814e",
+            0,
+            0,
+            dx * 0.45 + 0.16,
+            dy * 0.36,
+            dx * 0.65 - 0.09,
+            dy * 0.62,
+            dx,
+            dy,
+          );
+        }
+      } else if (cd < 1) {
+        c.globalAlpha = 0.66;
+        c.strokeStyle = "#92faff";
+        c.strokeRect(-l.w, -dz, l.w * 2, dz * 2);
+      }
+    }
+  c.globalAlpha = 1;
   if (s.cell > 0) {
-    at(vending.x, 1.1 + 0.18 * Math.sin(t * 5), vending.z + 1.6);
+    at(vending.x, 1.1 + 0.18 * Math.sin(t * 5), vending.z + (plan ? 1.6 : 0));
     c.lineWidth = 0.12;
     ring(0.67, 0.67, "#54ff76");
     line("#b7ff56", 0.17, -0.45, -0.2, 0, 0.2, 0, -0.15, 0.45);
@@ -190,7 +272,7 @@ export function worldFX(
       line(i % 2 ? "#ffad27" : "#ff632a", dx * 0.64, dy * 0.65, dx, dy);
     }
   }
-  if (reduced) {
+  if (reduced || !plan) {
     c.restore();
     return;
   }

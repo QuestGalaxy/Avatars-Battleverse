@@ -143,19 +143,34 @@ export class Stage {
         Math.abs(y - l.y) < 0.45,
     );
   }
-  updateDistrict(t: number, broken: boolean, players: Fighter[] = []) {
+  updateDistrict(
+    t: number,
+    broken: boolean,
+    players: Fighter[] = [],
+    ice?: { iceLeft: number; iceRight: number },
+  ) {
     if (!this.plan) return;
+    if (this.id === 9 && ice) {
+      const n = this.plan.length;
+      this.plan[n - 2].hidden = ice.iceLeft > 0 && ice.iceLeft <= 4;
+      this.plan[n - 1].hidden = ice.iceRight > 0 && ice.iceRight <= 4;
+    }
     const lift = this.plan[7],
-      old = lift.y;
+      old = lift.y,
+      oldX = lift.x;
+    // A powered shuttle follows a deterministic route, including on rollback.
+    lift.x = this.center + 9.21 * this.width * 0.17 + Math.sin(t * 0.9) * 1.16;
     lift.y = 0.08 + 3.52 * (0.5 - 0.5 * Math.cos(t * 1.28));
     for (const f of players)
       if (
         f.ground &&
         Math.abs(f.y - old) < 0.002 &&
-        Math.abs(f.x - lift.x) <= lift.w &&
+        Math.abs(f.x - oldX) <= lift.w &&
         Math.abs(f.z - lift.z) <= lift.depth
-      )
+      ) {
         f.y = lift.y;
+        f.x += lift.x - oldX;
+      }
     this.lifts[4].hidden = this.plan[4].hidden = broken;
   }
   step(d: number, players: Fighter[]) {

@@ -95,7 +95,7 @@ export function preview(id: number, n: number, size: number, live: boolean) {
       : "Events off · Double jump between tiers. Push down to drop through a platform.";
   c.style.backgroundImage =
     "linear-gradient(#0d174533,#10113c55),url(/" +
-    (worlds[id] ?? district(id).sky) +
+    (worlds[id] ?? district(id).backdrop) +
     ".webp)";
   d.showModal();
   $("scoutClose").onclick = () => d.close();

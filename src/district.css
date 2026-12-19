@@ -1,9 +1,9 @@
-#mainHud.district #board:not(.headToHead) {
+#mainHud.brawl #board:not(.headToHead) {
   inset: max(1.6dvh, env(safe-area-inset-top))
     max(2vw, env(safe-area-inset-right), env(safe-area-inset-left)) auto;
   gap: 0.62vw;
 }
-#mainHud.district #board:not(.headToHead) > div {
+#mainHud.brawl #board:not(.headToHead) > div {
   --portrait: min(7.8dvh, 4.55vw);
   display: grid;
   position: relative;
@@ -21,11 +21,11 @@
   font-size: clamp(9px, min(1.55vw, 3.3dvh), 21px);
   letter-spacing: 0;
 }
-#mainHud.district #board:not(.headToHead) > div.mine {
+#mainHud.brawl #board:not(.headToHead) > div.mine {
   border-color: var(--ink);
   box-shadow: 0 0 1.45dvh #52baff61;
 }
-#mainHud.district #board:not(.headToHead) img {
+#mainHud.brawl #board:not(.headToHead) img {
   grid-row: 1/3;
   width: var(--portrait);
   height: var(--portrait);
@@ -33,10 +33,10 @@
   border: 1.5px solid var(--ink);
   background: radial-gradient(var(--ink), #100a21 68%);
 }
-#mainHud.district #board:not(.headToHead) small {
+#mainHud.brawl #board:not(.headToHead) small {
   font-size: clamp(8px, min(1.42vw, 2.67dvh), 19px);
 }
-#mainHud.district #board:not(.headToHead) > div:after {
+#mainHud.brawl #board:not(.headToHead) > div:after {
   content: "";
   position: absolute;
   bottom: 0;
@@ -50,7 +50,7 @@
   );
   border-radius: 2px;
 }
-#mainHud.district #board.dense:not(.headToHead) > div {
+#mainHud.brawl #board.dense:not(.headToHead) > div {
   --portrait: min(6dvh, 3.1vw);
   padding-inline: 0.14vw;
   font-size: clamp(8px, 1.46vw, 18px);
@@ -108,18 +108,18 @@
 #match #arenaBank:focus-visible {
   outline: 2px solid cyan;
 }
-#mainHud.district #board:not(.headToHead) > div {
+#mainHud.brawl #board:not(.headToHead) > div {
   border-radius: 5dvh 1.85dvh 0.85dvh 5dvh;
   background: linear-gradient(108deg, #090920eb 42%, #221440e8);
   padding-bottom: max(3px, 0.88dvh);
 }
-#mainHud.district #board:not(.headToHead) > div.tracked {
+#mainHud.brawl #board:not(.headToHead) > div.tracked {
   border-color: #ffc261;
   box-shadow:
     0 0 1.3dvh #ff982549,
     inset 0 0 1.6dvh #f4811829;
 }
-#mainHud.district #board:not(.headToHead) > div:after {
+#mainHud.brawl #board:not(.headToHead) > div:after {
   width: 51%;
   height: clamp(3px, 0.96dvh, 7px);
   right: 6%;

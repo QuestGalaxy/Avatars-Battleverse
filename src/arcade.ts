@@ -5,7 +5,7 @@ export const stages = [
   "Ice Kingdom",
   "Storm Citadel",
 ];
-export const worlds = ["sky", "forge", "inferno", "crystal", "thunder"];
+export const worlds = ["celestial", "forge", "inferno", "crystal", "thunder"];
 export const route = [0, 1, 3, 2, 4];
 export function bracket(hero: number) {
   const rest = [0, 1, 2, 3, 4].filter((i) => i !== hero);

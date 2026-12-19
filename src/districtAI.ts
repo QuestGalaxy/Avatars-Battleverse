@@ -21,6 +21,13 @@ export function steer(q: Brawl, f: Fighter, i: number, input: number) {
   }
   const ready = f.free && f.punch < 0 && !f.guard && !f.grapple;
   if (ready && f.ground && f.y < 1.5 && q.settings.level > 0) {
+    const fuse = q.cargo.find(
+      (c) => c.fuse > 0 && Math.hypot(c.x - f.x, c.z - f.z, c.y - f.y) < 5,
+    );
+    if (fuse) {
+      if (f.free) f.jump();
+      return towards(f.x - fuse.x || home, f.z - fuse.z);
+    }
     const lane = hazard(stage, q.elapsed);
     if (lane.warning && lane.phase > 9.58 && Math.abs(lane.z - f.z) < 1.9)
       f.jump();
@@ -33,6 +40,13 @@ export function steer(q: Brawl, f: Fighter, i: number, input: number) {
     return [0, 0];
   }
   if (q.king) return towards(q.hill - f.x, -f.z);
+  if (ready && f.stamina < 0.45 && range > 4 && q.settings.level > 0) {
+    const cell = q.cargo.find(
+      (c) =>
+        c.supply && c.reset > 1.5 && Math.hypot(c.x - f.x, c.z - f.z, f.y) < 6,
+    );
+    if (cell) return towards(cell.x - f.x, cell.z - f.z);
+  }
   const drop = q.mayhem?.drop;
   if (
     drop &&

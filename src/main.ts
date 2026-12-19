@@ -1,3 +1,4 @@
+import { elements } from "./elements";
 import { fragmentMesh } from "./fragmentMesh";
 import { battleGear } from "./battleGear";
 import { combatFX } from "./combatFX";
@@ -6,7 +7,7 @@ import { districtFX } from "./districtFX";
 import "./district.css";
 import { prepareStreetKit } from "./streetkit";
 import { Entity } from "playcanvas";
-import { buildRooftop } from "./rooftop";
+import { buildRooftop, classicKit } from "./rooftop";
 import { sockets } from "./scenery";
 import {
   district as getDistrict,
@@ -57,6 +58,7 @@ import "./brawl.css";
 import "./station.css";
 import "@fontsource/barlow-condensed/latin-700.css";
 import "./championship.css";
+import "./celestial.css";
 import {
   setupGuide,
   guideFrame,
@@ -284,6 +286,7 @@ let world = 0,
   run = saves[choice],
   intro = 0;
 let floor = arena;
+let props: ReturnType<typeof classicKit> | undefined;
 let fragments: ReturnType<typeof fragmentMesh> | undefined;
 let roofs: ReturnType<typeof buildRooftop> | undefined;
 let district: ReturnType<typeof buildDistrict> | undefined;
@@ -964,6 +967,9 @@ $("#pickHero").insertAdjacentHTML(
     )
     .join(""),
 );
+form
+  .querySelectorAll<HTMLElement>("#pickHero span")
+  .forEach((e, i) => e.style.setProperty("--tone", colors[i] + "98"));
 $("#pickArena").insertAdjacentHTML(
   "beforeend",
   [...stages, ...districts.map((w, i) => (i === 2 ? w.name + " 3D" : w.name))]
@@ -975,7 +981,7 @@ form
   .forEach((e, i) =>
     e.style.setProperty(
       "--art",
-      `url(/${isDistrict(i) ? getDistrict(i).sky : worlds[i]}.webp)`,
+      `url(/${isDistrict(i) ? getDistrict(i).backdrop : worlds[i]}.webp)`,
     ),
   );
 const selectedOption = (name: string) =>
@@ -1027,7 +1033,11 @@ function previewHero(id: number) {
 function scenery(id: number) {
   if (showroom.matches && match.open)
     $("#sky").style.backgroundImage =
-      "url(/" + (isDistrict(id) ? getDistrict(id).sky : worlds[id]) + ".webp)";
+      "url(/" +
+      (isDistrict(id)
+          ? getDistrict(id).backdrop
+          : worlds[id]) +
+      ".webp)";
 }
 for (const name of ["hero", "arena"]) {
   const update = (id: number) =>
@@ -1144,6 +1154,9 @@ function showRules() {
     "Eight entrants. Win three consecutive duels for the cup.",
     "Survive endless waves for two minutes. Two lives.",
   ][mode];
+  if (!iso && (mode === 3 || $<HTMLInputElement>("#items").checked))
+    $("#ruleText").textContent =
+      "Items active · Guard + Punch to lift. Aim and punch to throw.";
   if (iso) {
     const events = $<HTMLInputElement>("#matchLive").checked;
     const tip =
@@ -1237,6 +1250,7 @@ for (const [id, type] of [
         hero: selectedOption("hero"),
         arena: selectedOption("arena"),
         live: $<HTMLInputElement>("#matchLive").checked,
+        props: $<HTMLInputElement>("#items").checked,
         teams: selectedOption("rules") === 1,
         code: $<HTMLInputElement>("#invite").value.trim().toUpperCase(),
       },
@@ -1298,6 +1312,8 @@ let inks: string[] = [],
   focusX = 0,
   focusY = 3,
   focusH = 9,
+  previousKickX = 0,
+  previousKickY = 0,
   roofPitch = Math.asin(1 / Math.sqrt(3));
 let localEntry: { party: Party; count: number; mode: number } | undefined;
 const guide = $<HTMLDialogElement>("#guide");
@@ -1402,6 +1418,9 @@ form.onsubmit = async (e) => {
       !matchMedia("(prefers-reduced-motion: reduce)").matches
         ? Promise.all(ids.map((id) => sequence.prepare(id))).catch(() => null)
         : null,
+      !isDistrict(s.arena) && (s.props || s.items || s.mode === 3)
+        ? prepareStreetKit()
+        : null,
       (s.items || s.mode === 3) && !relicModel
         ? load("mayhem").then((m) => {
             relicModel = m;
@@ -1486,8 +1505,12 @@ function startBrawl(s: Settings) {
   battleIslands = [];
   district?.destroy();
   district = undefined;
+  props?.destroy();
+  props = undefined;
   fragments?.destroy();
+  previousKickX = previousKickY = 0;
   fragments = fragmentMesh(app, q);
+  if (!q.stage!.plan && q.cargo.length) props = classicKit(q, app);
   roofs?.destroy();
   roofs = undefined;
   if (isDistrict(s.arena)) {
@@ -1510,7 +1533,7 @@ function startBrawl(s: Settings) {
   if (roofs)
     $("#sky").style.backgroundImage =
       "linear-gradient(#0b092853,#14062236),url(/" +
-      getDistrict(s.arena).sky +
+      getDistrict(s.arena).backdrop +
       ".webp)";
   hud.classList.add("duel", "brawl");
   hud.classList.remove("out", "edgeLeft", "edgeRight");
@@ -1550,7 +1573,7 @@ function startBrawl(s: Settings) {
       meters.setAttribute("aria-label", "Shield and power recharge");
       tag.append(meters);
     }
-    if (roofs && s.count > 2) {
+    if (s.count > 2) {
       const portrait = new Image();
       portrait.alt = "";
       portrait.src = "/" + names[f.hero] + "-face.webp";
@@ -1610,7 +1633,11 @@ function startBrawl(s: Settings) {
     replay = new Replay(
       q,
       squad.map((m) => m.model),
-      [...battleIslands, ...(roofs?.boxes ?? []), ...(roofs?.moving ?? [])],
+      [
+        ...battleIslands,
+        ...(roofs?.boxes ?? props?.boxes ?? []),
+        ...(roofs?.moving ?? props?.moving ?? []),
+      ],
     );
   startGuide(choice, !s.humans && !s.party, !!roofs);
   $("#versus").innerHTML =
@@ -1645,6 +1672,8 @@ function clearBrawl() {
   $("#versus").hidden = true;
   $("#recap").textContent = "";
   if (!(duel instanceof Brawl)) return;
+  props?.destroy();
+  props = undefined;
   fragments?.destroy();
   fragments = undefined;
   sequence.closeMovie();
@@ -1773,7 +1802,16 @@ function drawBrawl(q: Brawl, dt: number) {
   const center = q.countdown ? -0.54 * q.width : framing.x;
   const targetY = q.countdown ? (q.stage!.ceiling - 8) * 0.49 : framing.y;
   const blend = 1 - Math.exp(-dt * 7.7);
+  // Remove the previous frame's displacement before smoothing. Otherwise
+  // hit-stop adds the same impulse once per display frame at high refresh.
+  focusX -= previousKickX;
+  focusY -= previousKickY;
+  previousKickX = previousKickY = 0;
   let kick = 0;
+  const finalPair =
+    alive.length === 2 && q.fighters.length > 2 && !reduced && !q.timed;
+  const impact =
+    clamp(lift) * clamp(((strike?.contactForce ?? 0) - 0.42) * 2.1);
   const close = roofs
     ? clamp(
         1 -
@@ -1783,7 +1821,11 @@ function drawBrawl(q: Brawl, dt: number) {
   if (roofs) {
     const base = Math.asin(1 / Math.sqrt(3));
     const chosen =
-      base + 0.08 * clamp(anchor.y / 8) - close * 0.056 - pulse * 0.074;
+      base +
+      0.08 * clamp(anchor.y / 8) -
+      close * 0.085 -
+      pulse * 0.074 -
+      (finalPair ? 0.064 : 0);
     roofPitch =
       reduced || q.countdown
         ? base
@@ -1807,7 +1849,9 @@ function drawBrawl(q: Brawl, dt: number) {
       9.96 +
         Math.min(4, alive.length) * 0.28 -
         pulse * 0.94 -
-        (reduced ? 0 : close * 1.65) -
+        (reduced ? 0 : close * 2.3) -
+        impact * 0.85 -
+        (finalPair ? 0.68 : 0) -
         (alive.length <= 2 ? 0.7 : 0),
       (w * 0.5 + 4.2) / (ratio * 0.64),
       (v * 0.5 + 5) / 0.72,
@@ -1841,11 +1885,18 @@ function drawBrawl(q: Brawl, dt: number) {
       ease;
     focusH +=
       (target - focusH) *
-      (intro ? 1 : 1 - Math.exp(-dt * (target > focusH ? 6 : 2)));
+      (intro
+        ? 1
+        : 1 - Math.exp(-dt * (target > focusH ? 6 : impact ? 10 : 2.85)));
     if (!reduced && prefs.shake && strike) {
-      kick = lift * strike.contactDir * 0.19 * Math.cos(strike.flash * 87);
-      focusX += kick;
-      focusY -= kick * 0.44;
+      const wave = Math.cos(strike.flash * 79) * (0.15 * lift + 0.17 * impact);
+      const dx = strike.ix - strike.x,
+        dz = strike.impactZ - strike.z;
+      const length = Math.max(0.5, Math.hypot(dx, dz));
+      previousKickX = (wave * dx) / length;
+      previousKickY = -wave * (0.38 + (dz / length) * 0.7);
+      focusX += previousKickX;
+      focusY += previousKickY;
     }
     if (!intro)
       for (const f of shared.length ? shared : [anchor]) {
@@ -1882,8 +1933,10 @@ function drawBrawl(q: Brawl, dt: number) {
           (strike.hero === 1 ? 0.154 : 0.115) *
           (compression ? 1 - 1.4 * compression : Math.cos(strike.flash * 102))
         : 0;
-    focusX += kick;
-    focusY -= kick * 0.44;
+    previousKickX = kick;
+    previousKickY = -kick * 0.44;
+    focusX += previousKickX;
+    focusY += previousKickY;
     if (!q.countdown && shared.length > 1) {
       for (const f of shared)
         focusH = Math.max(
@@ -1914,10 +1967,16 @@ function drawBrawl(q: Brawl, dt: number) {
       relicModel.setEulerAngles(0, 36 * Math.sin(q.elapsed * 4), 0);
     }
   }
-  const detail = prefs.quality === 3 ? 2 : quality >= 2 ? 0 : 1;
+  const detail =
+    prefs.quality === 3
+      ? 2
+      : quality >= 2 || (!prefs.quality && quality > 0 && alive.length > 5)
+        ? 0
+        : 1;
+  props?.step(reduced);
   fragments?.step(detail, reduced);
   roofs?.step(detail, reduced ? 0 : pulse + lift * 0.29, reduced, pitch);
-  if (roofs) audio.districtSound(q);
+  if (roofs || props) audio.districtSound(q);
   district?.step(
     reduced ? 0 : q.elapsed,
     reduced ? q.stage!.center : focusX,
@@ -2005,9 +2064,10 @@ function drawBrawl(q: Brawl, dt: number) {
     }
     ctx.restore();
   }
-  if (roofs) worldFX(ctx, q, unit, sx, sy, detail, reduced);
-  if (roofs && !reduced) {
-    districtFX(ctx, q, unit, sx, sy, detail, roofs.angles);
+  if (!reduced) elements(ctx, q, unit, sx, sy, detail);
+  if (roofs || props) worldFX(ctx, q, unit, sx, sy, detail, reduced);
+  if ((roofs || props) && !reduced) {
+    if (roofs) districtFX(ctx, q, unit, sx, sy, detail, roofs.angles);
     ctx.save();
     for (const c of q.cargo) {
       const x = sx(c.x),
@@ -2057,20 +2117,24 @@ function drawBrawl(q: Brawl, dt: number) {
     }
     ctx.restore();
   }
-  if (roofs && !q.countdown && q.player.lives && q.winner === null) {
+  if ((roofs || props) && !q.countdown && q.player.lives && q.winner === null) {
     const carrier = q.cargo.find((c) => c.carrier === q.local);
     const near = q.player.ground && nearby(q, q.player);
-    const { relay, vending } = sockets(q.stage!);
-    const canUse = (o: typeof relay) =>
+    const { relay, vending, pipe, sign } = sockets(q.stage!);
+    const canUse = (o: typeof relay, radius = 2.65) =>
       q.player.ground &&
       q.player.y < 1.5 &&
-      Math.hypot(o.x - q.player.x, o.z - q.player.z) < 2.65;
+      Math.hypot(o.x - q.player.x, o.z - q.player.z) < radius;
     const prompt =
-      !q.scenery.relay && canUse(relay)
-        ? "PUNCH  ·  STUN"
-        : !q.scenery.vending && canUse(vending)
-          ? "PUNCH  ·  ENERGY"
-          : "";
+      !q.scenery.pipe && canUse(pipe, 2.32)
+        ? "PUNCH · STEAM"
+        : !q.scenery.sign && canUse(sign, 2.32)
+          ? "PUNCH · CHARGE"
+          : !q.scenery.relay && canUse(relay)
+            ? "PUNCH  ·  STUN"
+            : !q.scenery.vending && canUse(vending)
+              ? "PUNCH  ·  ENERGY"
+              : "";
     if (carrier || near || prompt) {
       ctx.save();
       ctx.font =
@@ -2324,14 +2388,14 @@ function drawBrawl(q: Brawl, dt: number) {
         : "OUT";
     if (score.textContent !== next) {
       score.textContent = next;
-      if (roofs)
+      if (q.fighters.length > 2)
         tag.style.setProperty(
           "--reserve",
           Math.max(0, 100 - f.percent * 0.55) + "%",
         );
     }
     tag.classList.toggle("gone", !f.lives);
-    if (roofs)
+    if (q.fighters.length > 2)
       tag.classList.toggle(
         "tracked",
         q.player.lives > 0 &&
@@ -2441,7 +2505,7 @@ function drawBrawl(q: Brawl, dt: number) {
     }
     const size = H * (!mine ? 0.028 : 0.031);
     const px = W / 2 + (f.x - focusX) * unit;
-    const lifting = roofs && q.cargo.some((c) => c.carrier === i);
+    const lifting = (roofs || props) && q.cargo.some((c) => c.carrier === i);
     const py =
       H / 2 -
       (project(f.y + (lifting ? 6.65 : 4.83) * f.size, f.z) - focusY) * unit;
@@ -2533,7 +2597,7 @@ function drawBrawl(q: Brawl, dt: number) {
     } else ctx.strokeText(label, x, y);
     ctx.fillText(label, x, y);
   }
-  if (roofs) combatFX(ctx, q, unit, sx, sy, reduced, detail);
+  if (roofs || props) combatFX(ctx, q, unit, sx, sy, reduced, detail);
   focusX -= kick;
   focusY += kick * 0.44;
   if (
@@ -2796,7 +2860,7 @@ function showcase(dt: number) {
   const h = homePage
     ? Math.max(2.72, 5.02 / aspect)
     : Math.max(3.04, 5.42 / aspect);
-  const x = 2 * h * aspect * ((homePage ? 0.553 : 0.261) - 0.5);
+  const x = 2 * h * aspect * ((homePage ? 0.566 : 0.261) - 0.5);
   const pitch = 8 + 0.65 * Math.sin(clock * 0.64);
   cam.camera!.orthoHeight = h;
   cam.setEulerAngles(-pitch, 0, 0);
@@ -2810,7 +2874,7 @@ function showcase(dt: number) {
   idle.t = clock;
   idle.preview = motion && page === "selectHero" && since < 1.12 ? "taunt" : "";
   idle.phase = since / 1.12;
-  idle.punch = homePage ? 0.016 : -1;
+  idle.punch = -1;
   idle.storm = -1;
   idle.dir = idle.face = 1;
   const turn = motion
@@ -2828,7 +2892,7 @@ function showcase(dt: number) {
     partner.animate(sidekick, true, -22 + Math.sin(clock * 1.5) * 5);
     partner.model.setLocalScale(0.79, 0.79, 0.79);
     partner.model.setPosition(
-      x + Math.max(2.67, 2 * h * aspect * 0.229),
+      x + Math.max(2.67, 2 * h * aspect * 0.244),
       0.015,
       -0.68,
     );
@@ -2838,7 +2902,7 @@ function showcase(dt: number) {
   podium.setLocalScale(homePage ? 1.53 : 1, 1, 1);
   for (const [i, e] of shadows.entries()) {
     e.setPosition(
-      i ? x + Math.max(2.67, 2 * h * aspect * 0.229) : x,
+      i ? x + Math.max(2.67, 2 * h * aspect * 0.244) : x,
       0.022,
       i ? -0.66 : 0.04,
     );
@@ -3691,7 +3755,26 @@ app.on("update", (dt: number) => {
       if (school.active && !school.demo && school.rate === 3) {
         lag = step * school.ticks;
         school.ticks = 0;
-      } else lag += Math.min(0.1, dt) * school.speed;
+      } else {
+        let rate = 1;
+        if (
+          duel instanceof Brawl &&
+          !duel.settings.humans &&
+          !duel.settings.party &&
+          !school.active &&
+          !matchMedia("(prefers-reduced-motion: reduce)").matches
+        ) {
+          const attacker = duel.player;
+          if (
+            attacker.contactForce > 0.78 &&
+            attacker.flash >= 0 &&
+            attacker.flash < 0.11 &&
+            !attacker.hitPause
+          )
+            rate = 0.56 + 0.44 * smooth(attacker.flash / 0.11);
+        }
+        lag += Math.min(0.1, dt) * school.speed * rate;
+      }
       const key =
         Number(keys.has("KeyD") || keys.has("ArrowRight")) -
         Number(keys.has("KeyA") || keys.has("ArrowLeft"));
@@ -3756,7 +3839,7 @@ app.on("update", (dt: number) => {
         p95 = samples.sort((a, b) => a - b)[85];
       stats.textContent =
         Math.round(fps) + " FPS · p95 " + p95.toFixed(1) + " ms";
-      slow = fps < 50 ? slow + 1 : 0;
+      slow = fps < 50 || p95 > 29 ? slow + 1 : 0;
       fast = fps > 58 && p95 < 20 ? fast + 1 : 0;
       if (!prefs.quality && fast >= 8 && quality > 0) {
         quality--;

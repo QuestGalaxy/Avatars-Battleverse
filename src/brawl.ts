@@ -29,6 +29,7 @@ export type Settings = {
   live: boolean;
   size?: number;
   items?: boolean;
+  props?: boolean;
   round?: number;
   party?: import("./party.ts").Party;
   humans?: number;
@@ -208,7 +209,7 @@ export class Brawl extends Duel {
         : this.stage!.surfaces;
       return brain;
     });
-    if (isDistrict(s.arena)) {
+    if (isDistrict(s.arena) || s.props || s.items || s.mode === 3) {
       this.cargo = spawnCargo(this);
       for (const f of this.fighters)
         f.cargoAction = (grab) => interact(this, f, grab);
@@ -422,7 +423,7 @@ export class Brawl extends Duel {
 
     const all = this.fighters,
       alive = this.visibleFighters;
-    if (this.stage!.plan) stepScenery(this, d, alive);
+    if (this.cargo.length) stepScenery(this, d, alive);
     this.stage!.step(d, alive);
     if (this.cargo.length) stepCargo(this, d);
     this.mayhem?.step(this, d);

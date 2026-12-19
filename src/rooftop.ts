@@ -1,3 +1,4 @@
+import { styles } from "./duel";
 import { district } from "./worlds";
 import { sockets } from "./scenery";
 import { throwables } from "./cargo";
@@ -27,7 +28,27 @@ uniform mat4 matrix_viewProjection; varying vec4 ink; varying vec3 world; varyin
     // Let fighters pass in front of one-way ledges on both ascent and descent.
     if(ink.a>1.5 && ink.a<3.5)gl_Position.z+=.002*gl_Position.w;}`,
     fragmentGLSL: `uniform float rainTime;uniform vec2 projection; uniform vec3 localFighter;uniform vec3 accent;uniform vec3 roofFoot;uniform vec3 kioskFoot; uniform float biome;uniform float damage;uniform float bridgeZ; uniform float radius;uniform float centerX;uniform float detail;uniform vec3 powerTint;
+    uniform vec4 blastSource;
+    uniform vec4 echoA;
+    uniform vec4 echoB;
+    uniform vec3 colorA;
+    uniform vec3 colorB;
+    uniform vec4 fracturePoint;
+    uniform float weatherStrength;
     float hash(vec2 p){vec3 q=fract(p.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);} varying vec4 ink; varying vec3 world; varying vec3 local;
+  // A distorted reflection of the two focal fighters. Local coordinates
+  // are evaluated on the actual receiver, so the image stops at its edges.
+  vec3 mirrorFighter(vec3 col,vec4 feet,vec3 aura,float drift){
+    vec3 d=world-feet.xyz;
+    if(abs(d.x)>2.5 || d.z<-.6 || d.z>6. || abs(d.y)>.38 || feet.w<=0.)return col;
+    vec2 uv=vec2(d.x+drift,d.z*(-projection.y)/projection.x)/feet.w;
+    float head=1.-smoothstep(.72,1.42,length((uv-vec2(0.,2.54))*vec2(.87,1.)));
+    float chest=1.-smoothstep(.41,.91,length(uv-vec2(0.,.95)));
+    float edge=4.*head*(1.-head);
+    float shadow=1.-smoothstep(.08,1.34,length(d.xz*vec2(.75,1.45)));
+    return mix(col,vec3(.033,.025,.09),.44*max(chest,head)+.36*shadow)
+      +aura*(.118*edge+.16*chest+.08*shadow);
+  }
   void main(){
     vec3 c=ink.rgb;
     // Cut away foreground walls directly between the camera and the local fighter.
@@ -173,10 +194,35 @@ uniform mat4 matrix_viewProjection; varying vec4 ink; varying vec3 world; varyin
       c+=led*(.38+sweep*.56)*exp(-rail*1.67);
       c+=(led+.3)*(1.-smoothstep(.03,.12,lane))*(.64+sweep*.58);
     }
-    if(detail>.5 && abs(local.y)<.001){
-      vec3 offset=world-localFighter;
-      float ghost=exp(-abs(offset.x+.035*sin(world.z*51.))*2.5-abs(offset.z-1.4)*.68);
-      c+=vec3(.09,.41,.53)*ghost*exp(-abs(offset.y+1.8));
+    if(detail>.5 && abs(local.y)<.001 && world.y>=-.01){
+      float streak=sin(world.z*44.+rainTime*2.3)*.076+(hash(floor(world.xz*19.))-.5)*.15;
+      c=mirrorFighter(c,echoA,colorA,streak);
+      c=mirrorFighter(c,echoB,colorB,streak);
+      if(biome<5.5){
+        float smear=abs(world.x-centerX+streak);
+        float shine=exp(-abs(smear-radius*.425)*1.38)+.47*exp(-smear);
+        c+=mix(vec3(.0,.47,1.),vec3(1.,.03,.31),step(centerX,world.x))*shine*(.21+.15*weatherStrength+streak);
+      }
+    }
+    if(blastSource.w>0.){
+      vec3 separation=world-blastSource.xyz;
+      c+=vec3(1.,.245,.032)*blastSource.w/(1.+dot(separation,separation)*.22);
+    }
+    if(fracturePoint.w>0. && ink.a<4.){
+      vec3 p=world-fracturePoint.xyz;
+      float r=length(p);
+      if(r<2.24){
+        float a=atan(p.y+p.z*.45,p.x+p.z*.61);
+        float split=abs(sin(5.*a+.48*sin(r*11.+a*2.)+.17*sin(r*24.)));
+        float scar=(1.-smoothstep(.02,.19,split))*(1.-smoothstep(.24,2.24,r))*fracturePoint.w;
+        c=mix(c,vec3(.028,.012,.069),scar);
+        c+=vec3(1.,.41,.052)*scar*smoothstep(.68,1.,fracturePoint.w);
+      }
+    }
+    if(detail>.5 && world.z<localFighter.z-2.){
+      float veil=clamp((localFighter.z-world.z-2.)*.018,0.,.37);
+      float layer=.52+.21*sin(world.x*.53+rainTime*.46+world.z*.3)+.18*cos(world.y*.96+rainTime*.25);
+      c=mix(c,accent*.48+vec3(.093,.046,.187),veil*layer*(.5+weatherStrength));
     }
     c+=powerTint*exp(-length(world-localFighter)*.31);
     gl_FragColor=vec4(c,1.);
@@ -464,6 +510,7 @@ uniform mat4 matrix_viewProjection; varying vec4 ink; varying vec3 world; varyin
   deck(-1).setLocalPosition(stage.center, 0, 0);
   const lifts = plan.slice(0, 6).map((_, i) => deck(i));
   const extensions = plan.filter((l) => l.extension);
+  const extra: pc.Entity[] = [];
   for (const { x, y, z, w, depth } of extensions) {
     const node = kit("Ledge", (put) => {
       put(
@@ -487,6 +534,7 @@ uniform mat4 matrix_viewProjection; varying vec4 ink; varying vec3 world; varyin
       if (stage.id === 10) put("vines", 0, 0, depth, 0, 0.68);
       if (stage.id === 9) put("shards", 0, 0, -depth * 0.82, 0, 0.36);
     });
+    extra.push(node);
     node.setLocalPosition(x, y, z);
   }
   body("Ledge", (box) => {
@@ -494,6 +542,23 @@ uniform mat4 matrix_viewProjection; varying vec4 ink; varying vec3 world; varyin
       if (extension) continue;
       box(x, y - 0.2, z, 2 * w, 0.4, depth * 2, dark);
       box(x, y - 0.045, z + depth, 2 * w, 0.07, 0.045, steel);
+      // Recessed step lights and copper handrails are batched with each tread.
+      box(
+        x,
+        y - 0.112,
+        z + depth + 0.012,
+        w * 1.46,
+        0.045,
+        0.034,
+        theme.accent,
+        true,
+      );
+      for (const side of [-1, 1]) {
+        const edge = x + side * (w - 0.064);
+        box(edge, y + 0.34, z, 0.065, 0.68, 0.065, steel);
+        box(edge, y + 0.68, z, 0.113, 0.115, depth * 2.04, gold, true);
+        box(edge, y + 0.49, z, 0.075, 0.054, depth * 2.04, theme.alt, true);
+      }
       for (const s of [-1, 1])
         box(
           x + s * (w - 0.09),
@@ -531,25 +596,18 @@ uniform mat4 matrix_viewProjection; varying vec4 ink; varying vec3 world; varyin
       }
     });
   const props = sockets(stage);
-  const container = kit("Ledge", (put) => put("container", 0, 0, 0));
+  const container = kit("Ledge", (put) => {
+    put("container", 0, 0, 0);
+    put("louver", -0.91, -1.92, 1.17, 0, [0.61, 0.57, 0.48], theme.accent);
+    put("louver", 0.91, -1.92, 1.17, 0, [0.61, 0.57, 0.48], theme.alt);
+  });
   container.setLocalPosition(plan[6].x, plan[6].y, plan[6].z);
-  const elevator = kit("Ledge", (put) =>
-    put(
-      "deck",
-      0,
-      0,
-      0,
-      0,
-      [plan[7].w / 3, 0.14, plan[7].depth / 3],
-      theme.accent,
-    ),
-  );
-  const machine = kit("Ledge", (put) =>
-    put("vending", props.vending.x, 0, props.vending.z, -0.38, 0.81),
-  );
-  const switchbox = kit("Ledge", (put) =>
-    put("relay", props.relay.x, 0, props.relay.z, 0.42),
-  );
+  const elevator = kit("Ledge", (put) => {
+    const l = plan[7];
+    put("taxi", 0, -1.15, 0, 0, [1.43, 0.96, 1.72], theme.alt);
+    put("deck", 0, 0, 0, 0, [l.w / 3, 0.082, l.depth / 3], theme.accent);
+  });
+  const objects = interactiveKit(q, kit, theme);
   const fan = kit("Base", (put) => put("fan", 0, 0, 0));
   fan.setLocalPosition(props.fan.x, 0, props.fan.z);
   const traffic =
@@ -625,29 +683,72 @@ uniform mat4 matrix_viewProjection; varying vec4 ink; varying vec3 world; varyin
             put("palm", x + side * k * 2, -6, -12 + k * 3, side * 0.48, 2.3);
       }
     });
+  const blast = new Float32Array(4),
+    mark = new Float32Array(4);
+  const echoes = [new Float32Array(4), new Float32Array(4)];
+  const palettes = styles.map((s) => new pc.Color().fromString(s.color));
+  const glows = [new Float32Array(3), new Float32Array(3)];
+  material.setParameter("echoA", echoes[0]);
+  material.setParameter("echoB", echoes[1]);
+  material.setParameter("colorA", glows[0]);
+  material.setParameter("colorB", glows[1]);
+  material.setParameter("fracturePoint", mark);
+  const source = device.scope.resolve("blastSource");
+  let markedAt = -10;
+  const cameraProjection = new Float32Array(2);
   const local = new Float32Array(3);
   material.setParameter("localFighter", local);
   material.setParameter("radius", half);
   material.setParameter("centerX", stage.center);
   const tint = new Float32Array(3);
   material.setParameter("powerTint", tint);
-  const boxes = q.cargo.map((c) =>
-    kit("Cargo", (put) =>
-      put(c.kind, 0, -0.69, 0, 0, throwables[c.kind].scale),
-    ),
-  );
   return {
     angles: new Float32Array(q.fighters.length),
     lifts,
-    boxes,
-    moving: [machine, switchbox, elevator, fan, ...traffic],
+    boxes: objects.boxes,
+    moving: [...objects.moving, elevator, fan, ...extra, ...traffic],
     step(
       level: number,
       flash: number,
       reduced = false,
       pitch = Math.asin(1 / Math.sqrt(3)),
     ) {
-      material.setParameter("projection", [Math.cos(pitch), -Math.sin(pitch)]);
+      cameraProjection[0] = Math.cos(pitch);
+      cameraProjection[1] = -Math.sin(pitch);
+      material.setParameter("projection", cameraProjection);
+      const scene = q.scenery;
+      blast[0] = scene.blastX;
+      blast[1] = scene.blastY + 0.94;
+      blast[2] = scene.blastZ;
+      blast[3] = reduced ? 0 : 1.32 * (scene.burst / 0.54) ** 2;
+      source.setValue(blast);
+      for (let i = 0; i < 2; i++) {
+        const f = i ? q.player.rival : q.player,
+          pos = echoes[i],
+          color = palettes[f.hero],
+          rgb = glows[i];
+        pos[0] = f.x;
+        pos[1] = f.y;
+        pos[2] = f.z;
+        pos[3] = f.lives && f.ground ? f.size : 0;
+        rgb[0] = color.r;
+        rgb[1] = color.g;
+        rgb[2] = color.b;
+      }
+      const wall = q.fighters.find(
+        (f) => f.performance === "wallHit" && f.beat > 0.26,
+      );
+      if (wall && q.elapsed - markedAt > 0.26) {
+        markedAt = q.elapsed;
+        mark[0] = wall.x;
+        mark[1] = wall.y + 0.77;
+        mark[2] = wall.z;
+      }
+      mark[3] = reduced ? 0 : Math.max(0, 1 - (q.elapsed - markedAt) / 2.25);
+      material.setParameter(
+        "weatherStrength",
+        reduced ? 0 : 0.55 + 0.42 * Math.sin(q.elapsed * 0.29 + stage.id),
+      );
       const t = reduced ? 0 : q.elapsed;
       material.setParameter("rainTime", t);
       traffic.forEach((n, i) => {
@@ -659,8 +760,8 @@ uniform mat4 matrix_viewProjection; varying vec4 ink; varying vec3 world; varyin
           -half * 0.74 - i * 1.5,
         );
       });
-      machine.enabled = q.scenery.vending < 9.74;
-      switchbox.enabled = q.scenery.relay < 0.01;
+      extra.forEach((node, i) => (node.enabled = !extensions[i].hidden));
+      objects.step();
       elevator.setLocalPosition(plan[7].x, plan[7].y, plan[7].z);
       fan.setLocalEulerAngles(0, t * 240, 0);
       material.setParameter("damage", q.scenery.cracks);
@@ -672,6 +773,61 @@ uniform mat4 matrix_viewProjection; varying vec4 ink; varying vec3 world; varyin
       local[0] = q.player.x;
       local[1] = q.player.y + 1.8;
       local[2] = q.player.z;
+    },
+    destroy() {
+      blast.fill(0);
+      source.setValue(blast);
+      nodes.forEach((n) => n.destroy());
+      material.destroy();
+    },
+  };
+}
+
+// The simulation owns every socket and cooldown in both camera projections.
+function interactiveKit(
+  q: Brawl,
+  kit: (
+    name: string,
+    draw: (place: ReturnType<typeof batchKit>) => void,
+  ) => pc.Entity,
+  theme: { accent: number; alt: number },
+) {
+  const props = sockets(q.stage!);
+  const billboard = kit("Ledge", (put) =>
+    put("sign", props.sign.x, 0, props.sign.z, 0.28, 0.89, theme.alt),
+  );
+  const valve = kit("Ledge", (put) => {
+    put(
+      "conduit",
+      props.pipe.x,
+      0,
+      props.pipe.z,
+      -0.46,
+      [1.35, 0.62, 1.21],
+      theme.accent,
+    );
+    put("vent", props.pipe.x, 0, props.pipe.z, 0, 0.67, theme.alt);
+  });
+  const machine = kit("Ledge", (put) =>
+    put("vending", props.vending.x, 0, props.vending.z, -0.38, 0.81),
+  );
+  const switchbox = kit("Ledge", (put) =>
+    put("relay", props.relay.x, 0, props.relay.z, 0.42),
+  );
+  const boxes = q.cargo.map((c) =>
+    kit("Cargo", (put) =>
+      put(c.kind, 0, -0.69, 0, 0, throwables[c.kind].scale),
+    ),
+  );
+
+  return {
+    boxes,
+    moving: [machine, switchbox, billboard, valve],
+    step() {
+      billboard.enabled = !q.scenery.sign;
+      valve.enabled = !q.scenery.pipe;
+      machine.enabled = q.scenery.vending < 9.74;
+      switchbox.enabled = q.scenery.relay < 0.01;
       boxes.forEach((node, i) => {
         const c = q.cargo[i];
         node.enabled = !c.reset;
@@ -679,9 +835,70 @@ uniform mat4 matrix_viewProjection; varying vec4 ink; varying vec3 world; varyin
         node.setLocalEulerAngles(0, 18, c.angle);
       });
     },
+  };
+}
+export function classicKit(q: Brawl, app: pc.Application) {
+  const device = app.graphicsDevice;
+  const mat = new pc.ShaderMaterial({
+    uniqueName: "ClassicKit",
+    attributes: {
+      vertex_position: pc.SEMANTIC_POSITION,
+      vertex_color: pc.SEMANTIC_COLOR,
+    },
+    vertexGLSL: `attribute vec3 vertex_position;attribute vec4 vertex_color;
+ uniform mat4 matrix_model;uniform mat4 matrix_viewProjection;
+ varying vec4 pigment;varying vec3 world;
+ void main(){pigment=vertex_color;world=(matrix_model*vec4(vertex_position,1.)).xyz;
+ gl_Position=matrix_viewProjection*vec4(world,1.);}`,
+    fragmentGLSL: `varying vec4 pigment;varying vec3 world;uniform vec4 blastSource;
+ void main(){vec3 d=world-blastSource.xyz;
+ vec3 lit=pigment.rgb*(1.04+.38*pigment.a)+vec3(.042,.048,.095);
+ gl_FragColor=vec4(lit+vec3(1.,.31,.06)*blastSource.w/(1.+dot(d,d)*.2),1.);}`,
+  });
+  mat.cull = pc.CULLFACE_NONE;
+  const props = interactiveKit(
+    q,
+    (name, draw) => {
+      const g = {
+        positions: [] as number[],
+        colors: [] as number[],
+        indices: [] as number[],
+      };
+      draw(batchKit(g, 0));
+      const mesh = new pc.Mesh(device);
+      mesh.setPositions(g.positions);
+      mesh.setColors(g.colors);
+      mesh.setIndices(g.indices);
+      mesh.update();
+      const node = new pc.Entity(name);
+      node.addComponent("render", {
+        meshInstances: [new pc.MeshInstance(mesh, mat, node)],
+        castShadows: false,
+      });
+      app.root.addChild(node);
+      if (name === "Ledge") node.setLocalPosition(0, 0, -1.36);
+      return node;
+    },
+    { accent: 0x45faff, alt: 0xff5b98 },
+  );
+  const blast = new Float32Array(4),
+    source = device.scope.resolve("blastSource");
+  return {
+    ...props,
+    step(reduced: boolean) {
+      props.step();
+      const s = q.scenery;
+      blast[0] = s.blastX;
+      blast[1] = s.blastY + 0.94;
+      blast[2] = s.blastZ;
+      blast[3] = reduced ? 0 : 1.32 * (s.burst / 0.54) ** 2;
+      source.setValue(blast);
+    },
     destroy() {
-      nodes.forEach((n) => n.destroy());
-      material.destroy();
+      blast.fill(0);
+      source.setValue(blast);
+      for (const node of [...props.boxes, ...props.moving]) node.destroy();
+      mat.destroy();
     },
   };
 }

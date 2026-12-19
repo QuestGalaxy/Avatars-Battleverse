@@ -218,7 +218,7 @@ export function movie(a: Actor, b: Actor, quality: number) {
   b.model.setPosition(tx, ty, 0);
   if (hit) b.model.setEulerAngles(0, -s * 31, -s * hit * (id === 3 ? 11 : 32));
   effects(hero, 0, 0, h, quality, true);
-  sky.style.filter = "brightness(.38) saturate(1.5)";
+  sky.style.filter = "brightness(.82) saturate(1.15)";
   sky.style.transform = "scale(" + (1.18 - wide * 0.14) + ")";
   const u = front.canvas.height / (2 * cam.camera!.orthoHeight),
     w = h * aspect,
@@ -235,7 +235,7 @@ export function movie(a: Actor, b: Actor, quality: number) {
     c.translate(-ox, -oy);
     c.globalCompositeOperation = "source-over";
   }
-  back.fillStyle = black[id] + "ad";
+  back.fillStyle = black[id] + "51";
   back.fillRect(cx - 2 * w, cy - 2 * h, 4 * w, 4 * h);
   back.globalCompositeOperation = "lighter";
   front.globalCompositeOperation = "lighter";
@@ -331,6 +331,32 @@ export function movie(a: Actor, b: Actor, quality: number) {
   m.enabled = true;
   m.setEulerAngles(0, 0, 0);
   if (id === 0) {
+    // Electric filaments form the heart behind Volt, then collapse into the strike.
+    const corona = (0.68 + 0.32 * gather) * (1 - 0.84 * fire);
+    back.globalAlpha = fade * (1 - fire);
+    for (let layer = 0; layer < (quality >= 2 ? 1 : 3); layer++) {
+      const points: number[][] = [];
+      const steps = quality >= 2 ? 56 : 108;
+      for (let j = 0; j <= steps; j++) {
+        const a = (j * PI * 2) / steps;
+        const offset =
+          0.082 * sin(a * 27 + t * 39 + layer * 12) +
+          0.039 * cos(a * 51 - t * 31);
+        const radius = corona * (1 + offset + layer * 0.046);
+        points.push([
+          x + radius * 2.71 * sin(a) ** 3,
+          y +
+            2.57 +
+            radius *
+              (1.96 * cos(a) -
+                0.78 * cos(a * 2) -
+                0.31 * cos(3 * a) -
+                0.15 * cos(4 * a)),
+        ]);
+      }
+      ribbon(back, points, 0.055 + layer * 0.012, tint);
+    }
+    back.globalAlpha = 1;
     scale =
       (1.55 + gather * 1.14) * pulse * (1 + 0.36 * fire) * (1 - rush * 0.76);
     mx = x + (ex - x) * fire;

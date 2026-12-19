@@ -196,7 +196,12 @@ export class Network {
           this.tick = msg.tick;
           Object.assign(q, msg.data);
           if (q.stage?.plan)
-            q.stage.updateDistrict(q.elapsed, q.scenery.broken > 0);
+            q.stage.updateDistrict(
+              q.elapsed,
+              q.scenery.broken > 0,
+              [],
+              q.scenery,
+            );
           for (const [i, f] of q.fighters.entries()) {
             const { target, ...state } = msg.frames[i];
             if (state.percent > f.percent) f.sound("hit");

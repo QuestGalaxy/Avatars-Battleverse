@@ -48,7 +48,8 @@ export function createArena(players, persist) {
       restore();
       r.axes = axes;
       q.stage.time = time;
-      if (q.stage.plan) q.stage.updateDistrict(q.elapsed, q.scenery.broken > 0);
+      if (q.stage.plan)
+        q.stage.updateDistrict(q.elapsed, q.scenery.broken > 0, [], q.scenery);
     });
     for (const { i, x, y, action } of r.inputs.get(r.tick) || []) {
       const f = q.fighters[i];
@@ -127,7 +128,7 @@ export function createArena(players, persist) {
         time: q.time,
         elapsed: q.elapsed,
         countdown: q.countdown,
-        scenery: q.stage.plan ? q.scenery : undefined,
+        scenery: q.cargo.length ? q.scenery : undefined,
         cargo: q.cargo.length ? q.cargo : undefined,
         kos: q.kos,
         serial: q.serial,
@@ -290,6 +291,7 @@ export function createArena(players, persist) {
               mode: !ranked && m.teams && count % 2 === 0 && count >= 4 ? 1 : 0,
               size: ranked ? 1 : clamp(m.size ?? 2, 0, 3) | 0,
               level: 1,
+              props: !ranked && m.props === true,
               live: !ranked && isDistrict(m.arena) && m.live === true,
               humans: count,
             },

@@ -1,0 +1,392 @@
+/* Bright sky scenes, dark glass controls and enamel action buttons. */
+body[data-page="home"] #sky,
+body[data-page="selectHero"] #sky,
+body[data-page="splash"] #sky {
+  background:
+    linear-gradient(100deg, #07185466, transparent 49%),
+    url(/celestial.webp) center/cover;
+}
+body[data-page="selectHero"] #sky {
+  background:
+    radial-gradient(ellipse at 75% 44%, #12104694, transparent 53%),
+    url(/celestial.webp) center/cover;
+}
+body #sky.versus {
+  background-image:
+    linear-gradient(
+      116deg,
+      #10369244,
+      transparent 49.6%,
+      #fff9cd 50%,
+      transparent 50.4%,
+      #af216555
+    ),
+    url(/celestial.webp) !important;
+  background-size: cover;
+}
+:root {
+  --foil: linear-gradient(#fffaa4 0%, #ffe64c 15%, #ffc12b 52%, #ff9c0b 95%);
+  --champagne: #ffe279;
+  --slab: linear-gradient(165deg, #314c91ef, #12215aed 46%, #090f32ed);
+}
+#lobby #menu .brand {
+  filter: drop-shadow(0 0.75dvh 0.65dvh #091031a8);
+  width: 100%;
+  max-height: 24dvh;
+}
+#lobby #menu :is(#brawl, #story),
+#lobby #menu .links button,
+#lobby #readyRow #learn,
+#lobby #skin,
+#lobby .profile,
+#lobby #openGuide,
+#lobby .options button,
+#lobby #selectHero :is(#back, #prev, #next) {
+  border-radius: 8dvh;
+  clip-path: none;
+  border: 0.28dvh solid #c8edff88;
+  background: var(--slab);
+  box-shadow:
+    inset 0 0.42dvh 0.48dvh #b9ecff38,
+    inset 0 -0.5dvh 0.5dvh #06072661,
+    0 0.66dvh 1dvh #070e3a63;
+  color: white;
+  text-shadow: 0 0.25dvh 0.5dvh #030825;
+}
+#lobby #menu :is(#arcade, #brawl, #story) {
+  padding-inline: 4dvh;
+  font-style: italic;
+}
+#lobby #menu :is(#arcade, #brawl, #story) small {
+  font-style: normal;
+}
+#lobby #profile img {
+  border-radius: 50%;
+  border: 1px solid #83efff;
+}
+#lobby #menu #arcade,
+#lobby #readyRow #ready,
+#tour #advance,
+body #match #launch,
+#outcome #again,
+#pauseMenu #resume,
+#lobby #splash #enter {
+  border-radius: 10dvh;
+  clip-path: none;
+  border: 0.38dvh solid #ffec98;
+  background:
+    linear-gradient(115deg, transparent 14%, #fff8 20%, transparent 28%),
+    var(--foil);
+  color: #191433;
+  text-shadow: 0 0.22dvh #fff59b;
+  box-shadow:
+    inset 0 0.5dvh 0.4dvh #fff9b9,
+    inset 0 -0.58dvh 0.4dvh #ff8300,
+    0 0.75dvh #a44609,
+    0 1.3dvh 1.6dvh #04072385;
+  font-style: italic;
+}
+#lobby #menu #arcade:active,
+#lobby #readyRow #ready:active,
+body #match #launch:active {
+  translate: 0 0.6dvh;
+  filter: brightness(1.12);
+}
+#selectHero h1,
+.choice .heroTitle,
+#intro #pair b,
+#outcome h2,
+#match header h2,
+#tour h2 {
+  font-style: italic;
+  text-shadow:
+    0 0.5dvh #162963,
+    0 1dvh 1.5dvh #060838aa;
+}
+#lobby #selectHero .heroTitle {
+  font-family: Montserrat, Arial, sans-serif;
+  font-weight: 1000;
+  font-size: min(14dvh, 8vw);
+  letter-spacing: -0.045em;
+  transform: skewX(-6deg);
+}
+#selectHero #className,
+#selectHero #pickMode {
+  color: #fff;
+  text-shadow:
+    0 0.3dvh 0.55dvh #061039,
+    0 0 1dvh #0c183d;
+}
+#lobby .choice .powers {
+  gap: 3.2dvh;
+}
+#lobby .choice .powers button {
+  border-radius: 50%;
+  border: 0.42dvh solid #ffe198;
+  color: white;
+  background: radial-gradient(circle at 40% 37%, #278ced, #172593 55%, #090d37);
+  box-shadow:
+    0 0.75dvh #120f42aa,
+    0 0 2dvh #3ecfff9c,
+    inset 0 0.36dvh 0.9dvh #aeffff;
+}
+#lobby .choice .powers svg {
+  filter: drop-shadow(0 0 0.72dvh var(--aura));
+}
+#lobby #roster button,
+body #match #pickHero span {
+  background: radial-gradient(
+    circle at 50% 26%,
+    var(--tone, #5daaff),
+    #192965 70%,
+    #070d2e
+  );
+  border-radius: 2.5dvh;
+  border: 0.34dvh solid #bddfff9c;
+  box-shadow:
+    0 0.7dvh 0.9dvh #080b3e88,
+    inset 0 0.28dvh 0.3dvh #c1ebff78;
+}
+#lobby #roster button img {
+  filter: none;
+}
+#lobby #roster button[aria-pressed="true"],
+body #match #pickHero input:checked + span {
+  border: 0.48dvh solid #ffed80;
+  box-shadow:
+    0 0 2dvh #ffaa25,
+    inset 0 0 1.4dvh #ffe87b;
+}
+#lobby #roster button small {
+  background: #071339ce;
+}
+body
+  :is(
+    dialog#match,
+    dialog#pauseMenu,
+    dialog#station,
+    dialog#guide,
+    dialog#career,
+    dialog#arenaInfo,
+    dialog#scout,
+    #outcome > div
+  ) {
+  border-radius: 3.4dvh;
+  border: 1px solid #91c9ffae;
+  background:
+    radial-gradient(ellipse at 12% -15%, #2458a497, transparent 60%),
+    radial-gradient(ellipse at 98% 0%, #7818b253, transparent 47%),
+    linear-gradient(145deg, #091941f7, #090a26fb);
+  box-shadow:
+    inset 0 0.3dvh 0.4dvh #86faff60,
+    0 1.6dvh 5dvh #03081faf,
+    0 0 3dvh #52ccff30;
+}
+body #match #matchForm :is(button:not(#launch), fieldset span, select),
+body #pauseMenu button:not(#resume),
+#outcome :is(#leave, #highlightReplay) {
+  border-radius: 1.6dvh;
+  border: 1px solid #99b9ff69;
+  background-color: #162961;
+  box-shadow:
+    inset 0 1px #b5ecff32,
+    0 0.3dvh #080d29;
+}
+body #match #matchForm fieldset input:checked + span {
+  border-color: #ffec78;
+  box-shadow:
+    inset 0 0 1.1dvh #ffcd4350,
+    inset 0 -0.54dvh #ffce4a,
+    0 0 1.2dvh #ffbc3338;
+  background-color: #3d3973;
+  color: #fff1a7;
+}
+body #match #matchForm #pickArena span {
+  background-image:
+    linear-gradient(transparent 15%, #080b2b45 40%, #050929f5 92%), var(--art);
+  background-position: center;
+  background-size: cover;
+  text-shadow:
+    0 1px 3px #030624,
+    0 1px 3px #030624;
+}
+body #match #ruleText {
+  color: #d4eeff;
+}
+#mainHud.duel .panel,
+#mainHud.duel #pause,
+body #mainHud #pause,
+#mainHud #arcRound {
+  border-radius: 7dvh;
+  border: 1px solid #b2deffb0;
+  background: linear-gradient(165deg, #122963ee, #080a2de6);
+  box-shadow:
+    inset 0 0.32dvh 0.45dvh #e6fcff40,
+    0 0.6dvh 1.5dvh #08092e63;
+}
+#mainHud.duel .panel {
+  width: min(30%, 55dvh);
+  border-color: var(--color);
+}
+#mainHud.duel .panel img {
+  border-radius: 50%;
+  border: 0.42dvh solid var(--color);
+  box-shadow: 0 0 1.3dvh var(--color);
+}
+#mainHud #arcRound {
+  top: 110%;
+  font-size: 2.46dvh;
+}
+#mainHud.brawl #board:not(.headToHead) > div {
+  border-radius: 6dvh 1.8dvh 1.8dvh 6dvh;
+  background: linear-gradient(117deg, #080721ef, #160b32d9);
+  border-color: #a692ff66;
+}
+#mainHud.brawl #board:not(.headToHead) > div:after {
+  bottom: 0.42dvh;
+  right: 7%;
+  height: 1.24dvh;
+}
+#mainHud.brawl #board:not(.headToHead) img {
+  box-shadow: 0 0 1.22dvh var(--ink);
+}
+#mainHud.brawl #board:not(.headToHead) > div.mine {
+  border-color: var(--ink);
+}
+#mainHud.brawl #board:not(.headToHead) > div.tracked {
+  border-color: #ffdf73;
+}
+#mainHud.district #pause {
+  border-color: #4ef4ff;
+  box-shadow:
+    0 0.4dvh 1.4dvh #9300f777,
+    inset 0 0 1.3dvh #0493d148;
+}
+#mainHud .action {
+  box-shadow:
+    0 0.65dvh 0.8dvh #0b113877,
+    inset 0 0.64dvh 1dvh #ffffff8a,
+    inset 0 -0.63dvh 1.2dvh #17185052;
+}
+#mainHud:not(.district) #strike {
+  background: var(--foil);
+  color: #201437;
+  border-color: #fff2b0;
+}
+#mainHud:not(.district) #jump {
+  background: radial-gradient(at 35% 20%, #48e7ff, #1871ef 68%, #182995);
+}
+#mainHud:not(.district) #special {
+  background: radial-gradient(at 35% 20%, #c66fff, #6b25ed 68%, #351083);
+}
+#skipMovie strong {
+  font-style: italic;
+  text-shadow:
+    0 0.5dvh #0c1441,
+    0 0 2dvh var(--accent);
+}
+@media (max-aspect-ratio: 3/2) {
+  #mainHud.duel .panel {
+    width: 35%;
+  }
+}
+#lobby #home .options :is(#mute, #settings) {
+  border-radius: 50%;
+  border: 0.25dvh solid #c8edff9c;
+  background: var(--slab);
+  box-shadow:
+    inset 0 0.4dvh 0.6dvh #b4efff47,
+    0 0.6dvh 0.9dvh #080f396b;
+}
+#lobby #menu .brand {
+  width: 94%;
+  margin-inline: 0 auto;
+}
+body #match #matchForm fieldset span {
+  background-image: linear-gradient(150deg, #87a3f82e, #14256114);
+}
+body #match #matchForm #pickHero input:checked + span,
+body #match #matchForm #pickArena input:checked + span {
+  border-color: #ffe874;
+  box-shadow:
+    inset 0 -0.62dvh #ffcb32,
+    0 0 1.75dvh #ffce4236;
+}
+body #match #matchForm fieldset input:focus-visible + span {
+  outline: 0.45dvh solid white;
+  outline-offset: -0.5dvh;
+}
+body #match #matchForm #pickHero span {
+  background-image: radial-gradient(
+    ellipse at 35% 25%,
+    var(--tone, #91b8ff),
+    transparent 79%
+  );
+}
+body #skipMovie {
+  background: linear-gradient(#040b2f91, transparent 14% 81%, #09091b73);
+}
+body #skipMovie strong {
+  border-radius: 2dvh;
+  background: linear-gradient(
+    109deg,
+    #ffe250 7%,
+    #193472 7.3%,
+    #0b1638f2 53%,
+    #073e90bd
+  );
+  border-bottom: 0.5dvh solid #ffe382;
+  padding-left: 1.2em;
+  bottom: 5%;
+  left: max(3%, env(safe-area-inset-left));
+}
+body #skipMovie strong::before {
+  content: "ϟ";
+  color: #ffeb65;
+  margin-right: 0.36em;
+  font-size: 1.1em;
+}
+#mainHud.brawl #board:not(.headToHead) > div {
+  padding-bottom: max(5px, 1.64dvh);
+}
+#mainHud.brawl #board:not(.headToHead) > div:after {
+  bottom: 0.31dvh;
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-page="splash"] #sky {
+    animation: none;
+  }
+}
+body #pauseMenu.withMoves button:not(#resume),
+body #arenaInfo #playModes button,
+body #arenaInfo #levels button,
+body #match header button,
+body #match #multiplayer button,
+body #tour button:not(#advance) {
+  border: 1px solid #acdfff82;
+  border-radius: 4dvh;
+  background: var(--slab);
+  color: #fafbff;
+  box-shadow:
+    inset 0 0.36dvh 0.5dvh #99dbff32,
+    0 0.32dvh 0.5dvh #050a235c;
+}
+body #arenaInfo #playModes #stagePlay,
+body #arenaInfo #levels button[aria-pressed="true"] {
+  background: var(--foil);
+  color: #110d36;
+  border-color: #ffe68c;
+}
+body #arenaInfo #playModes button {
+  font-style: italic;
+}
+body #outcome > div {
+  padding-block: 1.75dvh;
+}
+body #outcome #leave,
+body #outcome #highlightReplay {
+  border-radius: 7dvh;
+}
+body #match #matchForm input[type="checkbox"] {
+  accent-color: #ffce36;
+}

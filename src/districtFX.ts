@@ -28,7 +28,9 @@ export function districtFX(
       "#bcff4787",
     ][id - 5];
     ctx.beginPath();
-    for (let j = 0; j < (detail === 2 ? 172 : 73); j++) {
+    const weather = 0.61 + 0.38 * Math.sin(q.elapsed * 0.29 + id);
+    const drops = Math.round((detail === 2 ? 182 : 86) * weather);
+    for (let j = 0; j < drops; j++) {
       const t = q.elapsed * (0.71 + (j % 7) * 0.073);
       const y = ((j * 0.618 + t) % 1) * h,
         x = ((j * 0.73113 + 10 - t * 0.037) % 1) * w;

@@ -200,7 +200,30 @@ export class Fractures {
           theme,
           b.w * 0.6,
         );
-      const { relay, vending } = sockets(stage);
+    } else
+      stage.lifts.forEach((l, i) => {
+        if (event("lift" + i, l.fall))
+          this.emit(kind, l.x, l.y, l.z, count, theme, l.w);
+      });
+    if (q.cargo.length) {
+      const s = q.scenery;
+      const { relay, vending, sign, pipe } = sockets(stage);
+      if (event("sign", s.sign))
+        this.emit(
+          "glass",
+          sign.x,
+          1,
+          sign.z,
+          count,
+          stage.plan ? district(stage.id).alt : 0x45faff,
+        );
+      if (event("pipe", s.pipe))
+        this.emit("alloy", pipe.x, 0.74, pipe.z, count, 0xff9955);
+      if (stage.id === 9)
+        for (const l of stage.plan!.slice(-2)) {
+          if (event(l.x < stage.center ? "iceLeft" : "iceRight", +l.hidden))
+            this.emit("ice", l.x, l.y, l.z, count, 0xbcffff, l.w);
+        }
       if (event("relay", s.relay))
         this.emit("glass", relay.x, 0.74, relay.z, count, theme);
       if (event("vending", s.vending))
@@ -222,11 +245,7 @@ export class Fractures {
         v.x = c.vx;
         v.z = c.vz;
       });
-    } else
-      stage.lifts.forEach((l, i) => {
-        if (event("lift" + i, l.fall))
-          this.emit(kind, l.x, l.y, l.z, count, theme, l.w);
-      });
+    }
     const list = this.pieces;
     if (!list.length) return;
     const max = count * 4;

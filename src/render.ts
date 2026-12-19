@@ -11,6 +11,7 @@ uniform mat4 matrix_viewProjection;
 #include "skinVS"
 #endif
 varying float depthZ;
+varying vec3 arenaPos;
 varying vec3 N;
 varying vec3 P;
 void main(){
@@ -22,13 +23,14 @@ N=mat3(m)*vertex_normal;
 P=vertex_position;
 vec4 world=m*vec4(P,1.);
  if(sway>0.) world.x+=sway*(.068*sin(world.x*1.37+breeze*2.8+world.y)+.028*sin(breeze*4.+world.y*3.));
- depthZ=world.z;
+ arenaPos=world.xyz;depthZ=world.z;
  gl_Position=matrix_viewProjection*world;
  // Push elevated scenery behind the fighters in depth only.
  if(stageDepth>.5 && world.z > -3. && world.y>1.) gl_Position.z+=.009*gl_Position.w;
 }`;
 const fragmentGLSL = `
 varying float depthZ;
+varying vec3 arenaPos;
 varying vec3 N;
 varying vec3 P;
 uniform mat4 matrix_view;
@@ -37,7 +39,7 @@ uniform vec4 surface;uniform float localRim;uniform float districtLight;
 uniform float island;uniform float flow;uniform float breeze;
 uniform float power;uniform float ultra;
 uniform vec3 skyLight;
-uniform vec3 stageFlash;
+uniform vec3 stageFlash;uniform vec4 blastSource;
 float hash(vec3 v){
  v=fract(v*.1031);v+=dot(v,v.yzx+33.33);return fract((v.x+v.y)*v.z);
 }
@@ -50,6 +52,9 @@ void main(){
  if(districtLight>.5)n=mat3(matrix_view)*n;
  #endif
  float grain=(hash(floor(P*158.))-.5)*(1.-districtLight*.72);
+ #ifdef SKIN
+ grain*=.65-.38*smoothstep(.005,.025,length(fwidth(P)));
+ #endif
  float metal=surface.x, silk=surface.y, lens=surface.z, glow=surface.w;
  vec3 key=normalize(vec3(.72,.89,.58));
  float l=dot(n,key);
@@ -178,6 +183,11 @@ c=mix(c,tint*1.14,glow);
     float kicker=pow(max(0.,dot(n,normalize(vec3(-.72,.61,-.27)))),3.);
     c=c*.87+neon*contour*.54+vec3(.08,.23,.43)*kicker+vec3(.17,.028,.094)*max(-n.y,0.);
     c+=vec3(.21,.84,1.)*localRim*contour*.27;
+ }
+ if(blastSource.w>0.){
+   vec3 reach=blastSource.xyz-arenaPos;
+   float falloff=blastSource.w/(1.+dot(reach,reach)*.135);
+   c+=vec3(1.,.345,.055)*falloff*(.21+max(0.,dot(normalize(N),normalize(reach))));
  }
  #else
  if(island>.5)c+=stageFlash*(.07+.19*max(n.y,0.));
@@ -465,3 +475,4 @@ export function flashLight(id: number, k: number) {
   app.graphicsDevice.scope.resolve("stageFlash").setValue(stageGlow);
 }
 flashLight(0, 0);
+app.graphicsDevice.scope.resolve("blastSource").setValue(new Float32Array(4));

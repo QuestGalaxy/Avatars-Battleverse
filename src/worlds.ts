@@ -3,6 +3,7 @@ export const districts = [
   {
     name: "Neon District",
     sky: "night-city",
+    backdrop: "neon-rain",
     hint: "Break the power relay to stun nearby rivals.",
     accent: 0x41faff,
     alt: 0xff429f,
@@ -11,6 +12,7 @@ export const districts = [
   {
     name: "Pirate Harbor",
     sky: "harbor",
+    backdrop: "harbor-sunset",
     hint: "Watch for the cannon volley across the pier.",
     accent: 0xffae42,
     alt: 0x43efff,
@@ -19,6 +21,7 @@ export const districts = [
   {
     name: "Sky Temple",
     sky: "temple",
+    backdrop: "temple-dawn",
     hint: "Ride the updraft. Air control lasts longer here.",
     accent: 0xffdc80,
     alt: 0xff708f,
@@ -27,6 +30,7 @@ export const districts = [
   {
     name: "Lava Factory",
     sky: "smelter",
+    backdrop: "smelter-fire",
     hint: "Jump clear of the glowing furnace lanes.",
     accent: 0xff5726,
     alt: 0xffcc33,
@@ -35,6 +39,7 @@ export const districts = [
   {
     name: "Frozen Outpost",
     sky: "glacier",
+    backdrop: "glacier-lights",
     hint: "Brake early on the ice. Watch the bridge cracks.",
     accent: 0x7fffff,
     alt: 0xa597ff,
@@ -43,6 +48,7 @@ export const districts = [
   {
     name: "Jungle Ruins",
     sky: "ruins",
+    backdrop: "ruins-mist",
     hint: "Keep moving when the root traps glow.",
     accent: 0x93ff53,
     alt: 0xffbc42,
