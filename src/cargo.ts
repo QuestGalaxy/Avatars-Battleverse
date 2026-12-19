@@ -3,8 +3,18 @@ import type { Brawl } from "./brawl.ts";
 import type { Fighter } from "./duel.ts";
 
 export const rooftop = 5;
-export function cargoAt(x: number, y: number, z = 0) {
+export const throwables = {
+  freight: { speed: 24, damage: 16, radius: 1.36, scale: 1 },
+  barrel: { speed: 28, damage: 12, radius: 1.23, scale: 1.28 },
+};
+export function cargoAt(
+  x: number,
+  y: number,
+  z = 0,
+  kind: keyof typeof throwables = "freight",
+) {
   return {
+    kind,
     homeZ: z,
     z,
     vz: 0,
@@ -24,12 +34,14 @@ export type Cargo = ReturnType<typeof cargoAt>;
 export function spawnCargo(q: Brawl) {
   const stage = q.stage!;
   const boxes = [-1, 1].map((sign) =>
-    cargoAt(stage.center + sign * Math.min(10.5, q.width * 5.7), 0),
+    cargoAt(stage.center + sign * Math.min(12.46, q.width * 7.2), 0),
   );
   for (const l of stage.lifts
     .filter((l) => l.homeY === 3.6 && Math.abs(l.x - stage.center) > 4)
     .slice(0, 2))
-    boxes.push(cargoAt(l.x, l.y, l.z));
+    boxes.push(cargoAt(l.x + Math.sign(l.x - stage.center) * 1.83, l.y, l.z));
+  for (const l of stage.lifts.filter((l) => l.homeY === 1.8))
+    boxes.push(cargoAt(l.x, l.y, l.z, "barrel"));
   return boxes;
 }
 export function nearby(q: Brawl, f: Fighter) {
@@ -58,10 +70,10 @@ export function interact(q: Brawl, f: Fighter, grab: boolean) {
       owner: id,
       x: f.x + aim * 0.92,
       y: f.y + 1.3,
-      vx: aim * 24,
+      vx: aim * throwables[held.kind].speed,
       z: f.z + depth * 0.92,
-      vz: depth * 24,
-      vy: 5.7,
+      vz: depth * throwables[held.kind].speed,
+      vy: 8.1,
     });
     f.perform(f.vertical > 0.6 ? "tossUp" : "toss", 0.32);
     f.lock = 0.24;
@@ -86,10 +98,11 @@ function shatter(c: Cargo) {
 export function stepCargo(q: Brawl, dt: number) {
   const stage = q.stage!;
   for (const c of q.cargo) {
+    const item = throwables[c.kind];
     if (c.reset) {
       c.reset = Math.max(0, c.reset - dt);
       if (!c.reset) {
-        Object.assign(c, cargoAt(c.homeX, c.homeY, c.homeZ));
+        Object.assign(c, cargoAt(c.homeX, c.homeY, c.homeZ, c.kind));
         const lift = stage.lifts.find(
           (l) => l.homeX === c.homeX && l.homeY === c.homeY,
         );
@@ -127,7 +140,19 @@ export function stepCargo(q: Brawl, dt: number) {
     if (c.owner >= 0) {
       c.z += c.vz * dt;
       c.x += c.vx * dt;
-      c.angle -= c.vx * dt * 21;
+      c.angle -= (c.vx || c.vz) * dt * 21;
+      if (
+        stage.plan
+          ?.slice(0, 4)
+          .some(
+            (l) =>
+              c.y < l.y - 0.08 &&
+              Math.abs(c.x - l.x) + Math.abs(c.z - l.z) < l.w,
+          )
+      ) {
+        shatter(c);
+        continue;
+      }
     }
     c.vy -= 30 * dt;
     c.y += c.vy * dt;
@@ -139,7 +164,7 @@ export function stepCargo(q: Brawl, dt: number) {
           b.safe ||
           b.roll ||
           b.storm >= 0 ||
-          Math.hypot(c.x - b.x, c.z - b.z) > 1.36 * b.size ||
+          Math.hypot(c.x - b.x, c.z - b.z) > item.radius * b.size ||
           c.y > b.y + 3.2 * b.size ||
           c.y + 1.4 < b.y
         )
@@ -150,9 +175,9 @@ export function stepCargo(q: Brawl, dt: number) {
           b.stamina = Math.max(0, b.stamina - 0.15);
         } else {
           b.cancel();
-          b.percent += 16;
-          b.vz = ((c.vz / 24) * (12 + b.percent * 0.073)) / b.mass;
-          b.vx = ((c.vx / 24) * (12 + b.percent * 0.073)) / b.mass;
+          b.percent += item.damage;
+          b.vz = ((c.vz / item.speed) * (12 + b.percent * 0.073)) / b.mass;
+          b.vx = ((c.vx / item.speed) * (12 + b.percent * 0.073)) / b.mass;
           b.vy = 9 / Math.sqrt(b.mass);
           b.ground = false;
           b.hurt = 0.38;
@@ -161,9 +186,9 @@ export function stepCargo(q: Brawl, dt: number) {
           b.sound("heavy");
           a.earn(12);
           a.hits++;
-          q.dealt[c.owner] += 16;
+          q.dealt[c.owner] += item.damage;
           q.lastHit.set(b, { by: c.owner, at: q.elapsed });
-          q.announce("CRATE HIT!", 0.55);
+          q.announce(c.kind === "barrel" ? "BARREL HIT!" : "CRATE HIT!", 0.55);
         }
         shatter(c);
         break;

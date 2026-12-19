@@ -50,6 +50,17 @@ export function section(
   return lines.sort((a, b) => b[2] - a[2]);
 }
 
+// A launch rebounds once. Walking into a facade simply stops that axis.
+export function wallContact(f: Fighter, axis: "vx" | "vz") {
+  if (f.launched && Math.abs(f[axis]) > 8 && f.performance !== "wallHit") {
+    f[axis] *= -0.52;
+    f.vy = Math.max(4.6, f.vy);
+    f.ground = false;
+    f.perform("wallHit", 0.34);
+    f.sound("wall");
+  } else f[axis] = 0;
+}
+
 export function travel(
   f: Fighter,
   axis: number,
@@ -76,7 +87,7 @@ export function travel(
         Math.abs(next - l.z) < Math.abs(f.z - l.z),
     );
   if (!blocked) f.z = next;
-  else f.vz = 0;
+  else wallContact(f, "vz");
   f.walk += (Math.hypot(f.vx, f.vz) - Math.abs(f.vx)) * d * 1.97;
   f.terrain = section(center, r, decks, f.z);
   if (f.ground) {

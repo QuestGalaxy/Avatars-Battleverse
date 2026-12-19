@@ -1005,3 +1005,101 @@ test("Side stairs meet both elevated roofs without jumping", () => {
     assert.ok(f.ground && Math.abs(f.y - roof.y) < 0.01);
   }
 });
+test("Barrels can be lifted, thrown and respawn at the same socket", () => {
+  const q = rooftops(2),
+    a = q.player,
+    b = q.cpu,
+    c = q.cargo.find((c) => c.kind === "barrel");
+  a.x = c.x;
+  a.y = c.y;
+  a.z = c.z;
+  a.ground = true;
+  b.x = a.x + 4;
+  b.y = a.y;
+  b.z = a.z;
+  a.grab();
+  assert.equal(c.carrier, 0);
+  a.lock = 0;
+  a.stick = 1;
+  a.press();
+  for (let i = 0; i < 60; i++) stepCargo(q, 1 / 60);
+  assert.equal(b.percent, 12);
+  assert.ok(c.reset > 0);
+  for (let i = 0; i < 425; i++) stepCargo(q, 1 / 60);
+  assert.equal(c.kind, "barrel");
+  assert.equal(c.reset, 0);
+  assert.deepEqual([c.x, c.y, c.z], [c.homeX, c.homeY, c.homeZ]);
+});
+test("District facade rebounds a launched fighter but blocks ordinary walking", () => {
+  const q = rooftops(2),
+    f = q.player,
+    l = q.stage.plan[0];
+  f.x = l.x;
+  f.z = l.z + l.w + 0.025;
+  f.y = 0.7;
+  f.ground = false;
+  f.launched = true;
+  f.lock = 0.5;
+  f.vz = -18;
+  q.tick(0);
+  assert.ok(f.vz > 0);
+  assert.equal(f.performance, "wallHit");
+  f.vz = -10;
+  f.launched = false;
+  f.z = l.z + l.w + 0.025;
+  q.tick(0);
+  assert.equal(f.vz, 0);
+});
+test("Street kit contains indexed, complete geometry for the district and every throwable", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const { throwables } = await import("./src/cargo.ts");
+  const index = JSON.parse(
+    await readFile(new URL("./src/streetkit.json", import.meta.url)),
+  );
+  const bytes = await readFile(
+    new URL("./public/streetkit.bin", import.meta.url),
+  );
+  for (const name of [
+    "deck",
+    "ramen",
+    "rail",
+    "arcade",
+    "sign",
+    "vent",
+    "vending",
+    "louver",
+    "conduit",
+    "truss",
+    "arcadeRose",
+    ...Object.keys(throwables),
+  ])
+    assert.ok(index[name]);
+  let cursor = 0;
+  for (const [offset, n, m] of Object.values(index)) {
+    assert.equal(offset, cursor);
+    assert.ok(n > 0 && m > 0 && m % 3 === 0);
+    cursor += n * 10;
+    for (let i = 0; i < m; i++, cursor += 2)
+      assert.ok(bytes.readUInt16LE(cursor) < n);
+  }
+  assert.equal(cursor, bytes.length);
+});
+test("A high facade stops a thrown box before it reaches a fighter behind it", () => {
+  const q = rooftops(2),
+    c = q.cargo[0],
+    roof = q.stage.plan[0];
+  Object.assign(c, {
+    owner: 0,
+    x: roof.x,
+    z: roof.z + roof.w + 1,
+    y: 1.1,
+    vz: -24,
+    vy: 5,
+  });
+  const b = q.cpu;
+  b.x = roof.x;
+  b.z = roof.z;
+  for (let i = 0; i < 45; i++) stepCargo(q, 1 / 60);
+  assert.ok(c.reset > 0);
+  assert.equal(b.percent, 0);
+});

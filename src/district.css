@@ -1,0 +1,92 @@
+#mainHud.district #board:not(.headToHead) {
+  inset: max(1.6dvh, env(safe-area-inset-top))
+    max(2vw, env(safe-area-inset-right), env(safe-area-inset-left)) auto;
+  gap: 0.62vw;
+}
+#mainHud.district #board:not(.headToHead) > div {
+  --portrait: min(7.8dvh, 4.55vw);
+  display: grid;
+  position: relative;
+  min-width: 0;
+  align-items: center;
+  grid-template-columns: var(--portrait) 1fr;
+  grid-template-rows: 1fr 1fr;
+  padding: 0.45dvh 0.4vw 0.65dvh 0.35vw;
+  max-width: 12vw;
+  border: 1px solid #b3c3ff36;
+  border-radius: 5dvh 1.5dvh 2.6dvh 5dvh;
+  outline: none;
+  background: linear-gradient(116deg, #10092bd9, #110f26ef);
+  box-shadow: 0 0.6dvh 1.5dvh #0608199c;
+  font-size: clamp(9px, min(1.55vw, 3.3dvh), 21px);
+  letter-spacing: 0;
+}
+#mainHud.district #board:not(.headToHead) > div.mine {
+  border-color: var(--ink);
+  box-shadow: 0 0 1.45dvh #52baff61;
+}
+#mainHud.district #board:not(.headToHead) img {
+  grid-row: 1/3;
+  width: var(--portrait);
+  height: var(--portrait);
+  border-radius: 50%;
+  border: 1.5px solid var(--ink);
+  background: radial-gradient(var(--ink), #100a21 68%);
+}
+#mainHud.district #board:not(.headToHead) small {
+  font-size: clamp(8px, min(1.42vw, 2.67dvh), 19px);
+}
+#mainHud.district #board:not(.headToHead) > div:after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  right: 10%;
+  width: 50%;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    var(--ink) var(--reserve),
+    #ffffff26 var(--reserve)
+  );
+  border-radius: 2px;
+}
+#mainHud.district #board.dense:not(.headToHead) > div {
+  --portrait: min(6dvh, 3.1vw);
+  padding-inline: 0.14vw;
+  font-size: clamp(8px, 1.46vw, 18px);
+}
+#mainHud.district .action,
+#mainHud.district #pad {
+  opacity: 0.74;
+}
+#mainHud.district .action:active,
+#mainHud.district #pad:active {
+  opacity: 1;
+}
+#mainHud.district #strike {
+  background: radial-gradient(
+    circle at 46% 35%,
+    #ffe9a8,
+    #ffbd57c9 63%,
+    #ff882454
+  );
+  border: 2px solid #ffe7ab;
+}
+#mainHud.district #guard {
+  background: linear-gradient(140deg, #36e4cda3, #0c495caa);
+  border-color: #5fffea;
+}
+#mainHud.district #jump {
+  background: linear-gradient(140deg, #26cbffa8, #292c7ea6);
+  border-color: #adf1ff;
+}
+#mainHud.district #special {
+  background: linear-gradient(140deg, #db61fcca, #63129ead);
+  border-color: #f9beff;
+}
+#mainHud.district.waiting #signal {
+  top: 77%;
+  font-size: clamp(10px, 2.85dvh, 19px);
+  background: #0e0d2ac9;
+  border: 1px solid #80eaff61;
+}

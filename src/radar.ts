@@ -59,6 +59,11 @@ export function radar(
     );
   const px = (x: number) => center + (x + 0.54 * q.width) * s;
   c.save();
+  if (q.stage!.plan) {
+    c.translate(center, base);
+    c.scale(0.69, 0.73);
+    c.translate(-center, -base);
+  }
   c.fillStyle = "#061132ba";
   c.strokeStyle = "#99cfff80";
   c.lineWidth = h * 0.002;

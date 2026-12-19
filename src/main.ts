@@ -1,3 +1,6 @@
+import { districtFX } from "./districtFX";
+import "./district.css";
+import { prepareStreetKit } from "./streetkit";
 import { Entity } from "playcanvas";
 import { buildRooftop } from "./rooftop";
 import { rooftop, nearby } from "./cargo";
@@ -1103,7 +1106,7 @@ function showRules() {
   ][mode];
   if (selectedOption("arena") === rooftop)
     $("#ruleText").textContent =
-      "Neon District · Guard + Punch by a crate to lift it. Aim and punch again to throw.";
+      "Neon District · Guard + Punch to lift a crate or barrel. Aim and punch again to throw.";
 }
 const sizeIndex = () => $<HTMLSelectElement>("#arenaSize").selectedIndex;
 $("#previewMap").onclick = () =>
@@ -1343,7 +1346,9 @@ form.onsubmit = async (e) => {
           return extra.get(key)!;
         }),
       ),
-      s.arena === rooftop ? new Entity("Neon District") : getFloor(s.arena),
+      s.arena === rooftop
+        ? prepareStreetKit().then(() => new Entity("Neon District"))
+        : getFloor(s.arena),
       s.count === 2 &&
       !s.humans &&
       !matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -1454,7 +1459,7 @@ function startBrawl(s: Settings) {
   $("#sky").style.backgroundImage = "url(/" + worlds[active] + ".webp)";
   if (roofs)
     $("#sky").style.backgroundImage =
-      "radial-gradient(ellipse at 50% 66%,#bf4196,#451960 42%,#151536 79%)";
+      "linear-gradient(#0b092875,#14062245),url(/night-city.webp)";
   hud.classList.add("duel", "brawl");
   hud.classList.remove("out", "edgeLeft", "edgeRight");
   hud.hidden = false;
@@ -1474,6 +1479,8 @@ function startBrawl(s: Settings) {
   board.hidden = false;
   board.classList.toggle("odd", !!(s.count % 2));
   board.classList.toggle("headToHead", s.count === 2);
+  hud.classList.toggle("district", !!roofs);
+  board.classList.toggle("dense", s.count >= 6);
   board.innerHTML = q.fighters
     .map(
       (f, i) =>
@@ -1491,12 +1498,19 @@ function startBrawl(s: Settings) {
       meters.setAttribute("aria-label", "Shield and power recharge");
       tag.append(meters);
     }
+    if (roofs && s.count > 2) {
+      const portrait = new Image();
+      portrait.alt = "";
+      portrait.src = "/" + names[f.hero] + "-face.webp";
+      board.querySelectorAll("div")[i].prepend(portrait);
+    }
     const model = squad[i].model;
     highlight(
       model,
       (i === q.local || i < (s.party?.seats.length ?? 0)) && s.count > 2
         ? 1
         : 0,
+      !!roofs,
     );
     model.enabled = true;
     model.setLocalScale(1, 1, 1);
@@ -1604,6 +1618,7 @@ function clearBrawl() {
   });
   floor.setLocalScale(1, 1, 1);
   hud.classList.remove("brawl", "out", "waiting");
+  hud.classList.remove("district");
   board.hidden = signal.hidden = true;
   squad = [];
 }
@@ -1662,12 +1677,12 @@ function drawBrawl(q: Brawl, dt: number) {
   const power =
     anchor.storm > 0 && anchor.storm < 1.1
       ? anchor
-      : alive.length <= 2
+      : roofs || alive.length <= 2
         ? alive.find((f) => f.storm > 0 && f.storm < 1.1)
         : undefined;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const pulse =
-    power && !reduced && alive.length <= 2
+    power && !reduced && (roofs || alive.length <= 2)
       ? Math.sin((Math.PI * power.storm) / 1.1)
       : 0;
   const lift =
@@ -1695,7 +1710,7 @@ function drawBrawl(q: Brawl, dt: number) {
   const blend = 1 - Math.exp(-dt * 7.7);
   let kick = 0;
   const pitch = roofs
-    ? Math.asin(1 / Math.sqrt(3))
+    ? Math.asin(1 / Math.sqrt(3)) + reveal * 0.105
     : 0.105 + pulse * 0.065 + reveal * 0.115 + rise * 0.032;
   const project = (y: number, z = 0) =>
     roofs ? y * Math.cos(pitch) - z * Math.sin(pitch) : y;
@@ -1709,22 +1724,32 @@ function drawBrawl(q: Brawl, dt: number) {
     const w = Math.max(...xs) - Math.min(...xs),
       v = Math.max(...ys) - Math.min(...ys);
     const fit = Math.max(
-      10.4 + q.fighters.length * 0.48,
+      10.55 + q.fighters.length * 0.48 - pulse * 0.68,
       (w * 0.5 + 5) / (ratio * 0.79),
       (v * 0.5 + 5) / 0.72,
     );
     const target = intro
-      ? Math.max(8.2 * q.width, (10.8 * q.width) / ratio)
+      ? Math.max((8.44 + reveal * 1.6) * q.width, (10.8 * q.width) / ratio)
       : fit;
     const ease = intro ? 1 : 1 - Math.exp(-dt * 3.8);
     focusX +=
-      ((intro ? q.stage!.center : cx * 0.48 + q.stage!.center * 0.52) -
+      ((intro
+        ? q.stage!.center - 2.2 * reveal
+        : cx * 0.34 + q.stage!.center * 0.66 + anchor.vx * 0.048) -
         focusX) *
       ease;
-    focusY += ((intro ? 1.65 : cy * 0.8 + 1.65) - focusY) * ease;
+    focusY +=
+      ((intro ? 5.45 + reveal * 1.2 : cy * 0.8 + 1.38 - anchor.vz * 0.04) -
+        focusY) *
+      ease;
     focusH +=
       (target - focusH) *
       (intro ? 1 : 1 - Math.exp(-dt * (target > focusH ? 6 : 2)));
+    if (!reduced && prefs.shake && strike) {
+      kick = lift * strike.contactDir * 0.19 * Math.cos(strike.flash * 87);
+      focusX += kick;
+      focusY -= kick * 0.44;
+    }
     if (!intro)
       for (const f of shared.length ? shared : [anchor]) {
         const bound = Math.max(0, focusH * ratio * 0.6 - 2);
@@ -1784,7 +1809,8 @@ function drawBrawl(q: Brawl, dt: number) {
       relicModel.setEulerAngles(0, 36 * Math.sin(q.elapsed * 4), 0);
     }
   }
-  roofs?.step();
+  const detail = prefs.quality === 3 ? 2 : quality >= 2 ? 0 : 1;
+  roofs?.step(detail, reduced ? 0 : pulse + lift * 0.29);
   district?.step(
     reduced ? 0 : q.elapsed,
     reduced ? q.stage!.center : focusX,
@@ -1830,13 +1856,27 @@ function drawBrawl(q: Brawl, dt: number) {
       ctx.fillStyle = g;
       ctx.fillRect(a - size, b - size, 2 * size, 2 * size);
     };
-    q.stage!.plan!.slice(0, 4).forEach((l, i) => {
-      const color = ["#00dfff", "#ff119d", "#ff5425", "#ffab14"][i];
-      for (const s of [-1, 1]) {
-        bloom(l.x + s * l.w, l.y, l.z, color, 2.5);
-        bloom(l.x, l.y, l.z + s * l.w, color, 3);
+    if (detail > 0)
+      q.stage!.plan!.slice(0, 4).forEach((l, i) => {
+        const color = ["#00dfff", "#ff119d", "#ff5425", "#ffab14"][i];
+        for (const s of [-1, 1]) {
+          bloom(l.x + s * l.w, l.y, l.z, color, detail === 2 ? 3.5 : 2.6);
+          bloom(l.x, l.y, l.z + s * l.w, color, 3);
+        }
+      });
+    if (detail === 2)
+      for (const l of q.stage!.plan!.slice(0, 2)) {
+        for (const sign of [-1, 1])
+          bloom(l.x + l.w * 0.5 * sign, 1.4, l.z + l.w * 0.5, "#ff469e", 2.3);
       }
-    });
+    if (!reduced && power)
+      bloom(
+        power.x,
+        power.y + 1.65,
+        power.z,
+        styles[power.hero].color,
+        4 + 5 * pulse,
+      );
     const bar = q.stage!.plan![5];
     bloom(bar.x, 9.5, bar.z - bar.depth + 2, "#ff7625", 4);
     for (const f of alive) {
@@ -1859,6 +1899,7 @@ function drawBrawl(q: Brawl, dt: number) {
     ctx.restore();
   }
   if (roofs && !reduced) {
+    districtFX(ctx, q, unit, sx, sy, detail);
     ctx.save();
     for (const c of q.cargo) {
       const x = sx(c.x),
@@ -1883,18 +1924,24 @@ function drawBrawl(q: Brawl, dt: number) {
           );
           ctx.stroke();
         }
-      } else if (c.reset > 6.64) {
-        const t = (7 - c.reset) / 0.36;
-        ctx.globalAlpha = 1 - t;
-        for (let j = 0; j < 14; j++) {
+      } else if (c.reset > 6.22) {
+        const t = 7 - c.reset;
+        ctx.globalAlpha = clamp((0.78 - t) * 4);
+        for (let j = 0; j < (detail ? 17 : 7); j++) {
+          const a = j * 2.4,
+            r = (2.4 + (j % 5)) * t,
+            dx = Math.cos(a) * r,
+            dz = Math.sin(a) * r;
+          const altitude = 0.68 + (3 + (j % 4)) * t - 16 * t * t;
+          const bounce =
+            altitude < 0
+              ? Math.max(0, -altitude * 0.26 - altitude * altitude * 0.048)
+              : altitude;
           ctx.save();
-          ctx.translate(
-            x + Math.cos(2.4 * j) * unit * 3 * t,
-            y + unit * (Math.sin(2.4 * j) * t * 2 + 3 * t * t - 1.6 * t),
-          );
-          ctx.rotate(j + t * 9);
-          ctx.fillStyle = ["#ffb644", "#70edff", "#bb6934"][j % 3];
-          ctx.fillRect(-unit * 0.15, -unit * 0.05, unit * 0.3, unit * 0.1);
+          ctx.translate(sx(c.x + dx), sy(c.y + bounce, c.z + dz));
+          ctx.rotate(j + t * (5 + (j % 6)));
+          ctx.fillStyle = ["#f6ac45", "#4cfbfc", "#ad532a", "#552135"][j % 4];
+          ctx.fillRect(-unit * 0.18, -unit * 0.062, unit * 0.36, unit * 0.124);
           ctx.restore();
         }
         ctx.globalAlpha = 1;
@@ -2149,7 +2196,14 @@ function drawBrawl(q: Brawl, dt: number) {
           "% " +
           (q.timed ? "· " + q.kos[i] : "♥" + f.lives)
         : "OUT";
-    if (score.textContent !== next) score.textContent = next;
+    if (score.textContent !== next) {
+      score.textContent = next;
+      if (roofs)
+        tag.style.setProperty(
+          "--reserve",
+          Math.max(0, 100 - f.percent * 0.55) + "%",
+        );
+    }
     tag.classList.toggle("gone", !f.lives);
     if (q.fighters.length === 2) {
       const danger =
@@ -2174,11 +2228,13 @@ function drawBrawl(q: Brawl, dt: number) {
       const attacking = f.punch >= 0 || f.grapple || f.storm >= 0;
       const dz = attacking ? f.rival.z - f.z : f.vz;
       const dx = attacking ? f.rival.x - f.x : f.vx;
-      m.model.rotate(
-        0,
-        (-Math.atan2(dz * f.dir, Math.max(0.5, Math.abs(dx))) * 180) / Math.PI,
-        0,
-      );
+      const yaw =
+        (-Math.atan2(dz * f.dir, Math.max(0.5, Math.abs(dx))) * 180) / Math.PI;
+      const angles = roofs.angles;
+      angles[i] +=
+        (yaw - angles[i]) *
+        (reduced ? 1 : 1 - Math.exp(-dt * (attacking ? 29 : 15)));
+      m.model.rotate(0, angles[i], 0);
     }
     if (q.mayhem) {
       let gear = equipped.get(i);
@@ -2362,7 +2418,7 @@ function drawBrawl(q: Brawl, dt: number) {
   guard.style.setProperty("--guard", q.player.stamina * 100 + "%");
   hud.classList.toggle("out", !shared.length && !q.player.lives);
   hud.classList.toggle("waiting", q.countdown > 0);
-  $("#versus").hidden = q.countdown < 0.84;
+  $("#versus").hidden = q.countdown < (roofs ? 1.24 : 0.84);
   const msg = q.countdown
     ? rules[q.settings.mode] + " · " + Math.ceil(q.countdown)
     : q.stage!.eventTime > 0 && q.stage!.eventTime < 2

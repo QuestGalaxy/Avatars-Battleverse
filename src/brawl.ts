@@ -1,4 +1,4 @@
-import { travel, section } from "./neon.ts";
+import { travel, section, wallContact } from "./neon.ts";
 import {
   rooftop,
   spawnCargo,
@@ -624,7 +624,7 @@ export class Brawl extends Duel {
             Math.abs(oldX - l.x) >= edge
           ) {
             f.x = l.x + Math.sign(oldX - l.x) * edge;
-            f.vx = 0;
+            wallContact(f, "vx");
           }
         }
       if (!hanging && f.hang) {

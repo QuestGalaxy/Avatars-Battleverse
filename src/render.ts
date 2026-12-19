@@ -35,7 +35,7 @@ varying vec3 P;
 uniform mat4 matrix_view;
 #endif
 uniform vec3 tint;
-uniform vec4 surface;uniform float localRim;
+uniform vec4 surface;uniform float localRim;uniform float districtLight;
 uniform float island;uniform float flow;uniform float breeze;
 uniform float power;uniform float ultra;
 uniform vec3 skyLight;
@@ -49,7 +49,7 @@ void main(){
  #ifdef ROOFTOP
  n=mat3(matrix_view)*n;
  #endif
- float grain=hash(floor(P*158.))-.5;
+ float grain=(hash(floor(P*158.))-.5)*(1.-districtLight*.72);
  float metal=surface.x, silk=surface.y, lens=surface.z, glow=surface.w;
  vec3 key=normalize(vec3(.72,.89,.58));
  float l=dot(n,key);
@@ -172,6 +172,11 @@ c=mix(c,tint*1.14,glow);
  if(metal>.4)c+=vec3(.29,.14,.065)*pow(max(0.,1.-abs(R.y+.36)),17.);
  c=mix(c,vec3(.02,.07,.21),localRim*.53*(1.-smoothstep(.26,.53,abs(n.z))));
  c=mix(c,vec3(.21,1.19,1.32),localRim*(1.-smoothstep(.13,.33,abs(n.z))));
+ if(districtLight>.5){
+    vec3 neon=mix(vec3(.04,.73,1.),vec3(1.,.075,.41),smoothstep(-.56,.56,n.x));
+    float contour=pow(1.-clamp(dot(n,vec3(0.,.577,.816)),0.,1.),3.);
+    c=c*.82+neon*contour*.43+vec3(.1,.02,.14)*max(-n.y,0.);
+ }
  #else
  if(island>.5)c+=stageFlash*(.07+.19*max(n.y,0.));
  #endif
@@ -366,7 +371,7 @@ export async function load(name: string, echo = false, overhead = false) {
         if (!dyes.has(model)) dyes.set(model, []);
         dyes.get(model)!.push(set);
       }
-      mat.setParameter("localRim", 0);
+      mat.setParameter("localRim", 0);mat.setParameter("districtLight",0);
       mat.setParameter(
         "surface",
         new Float32Array([
@@ -423,9 +428,9 @@ export function shadow() {
 }
 
 const dyes = new WeakMap<pc.Entity, ((v: number) => void)[]>();
-export function highlight(model: pc.Entity, amount: number) {
+export function highlight(model: pc.Entity, amount: number,district=false) {
   for (const render of model.findComponents("render") as pc.RenderComponent[])
-    for (const mi of render.meshInstances) mi.setParameter("localRim", amount);
+    for (const mi of render.meshInstances){mi.setParameter("localRim", amount);mi.setParameter("districtLight",+district);}
 }
 export function costume(model: pc.Entity, v: number) {
   dyes.get(model)?.forEach((set) => set(v));

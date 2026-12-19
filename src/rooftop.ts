@@ -1,3 +1,5 @@
+import { throwables } from "./cargo";
+import { batchKit } from "./streetkit";
 import * as pc from "playcanvas";
 import type { Brawl } from "./brawl";
 
@@ -21,7 +23,8 @@ uniform mat4 matrix_viewProjection; varying vec4 ink; varying vec3 world; varyin
   void main(){local=vertex_position;ink=vertex_color;vec4 p=matrix_model*vec4(vertex_position,1.);world=p.xyz;gl_Position=matrix_viewProjection*p;
     // Let fighters pass in front of one-way ledges on both ascent and descent.
     if(ink.a>1.5 && ink.a<3.5)gl_Position.z+=.002*gl_Position.w;}`,
-    fragmentGLSL: `uniform vec3 localFighter; varying vec4 ink; varying vec3 world; varying vec3 local;
+    fragmentGLSL: `uniform vec3 localFighter; uniform float radius,centerX,detail;uniform vec3 powerTint;
+    float hash(vec2 p){vec3 q=fract(p.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);} varying vec4 ink; varying vec3 world; varying vec3 local;
   void main(){
     vec3 c=ink.rgb;
     // Cut away foreground walls directly between the camera and the local fighter.
@@ -36,20 +39,58 @@ uniform mat4 matrix_viewProjection; varying vec4 ink; varying vec3 world; varyin
       c+=vec3(.033,.023,.067)*(.5+.5*sin(world.x*2.8+world.y*.41));
     }
     if(ink.a>=4.){
-      float fog=smoothstep(14.,53.,-world.z);
-      c=mix(c*vec3(.69,.49,.9),vec3(.19,.048,.36),fog*.65);
-      c+=vec3(.26,.012,.39)*exp(-abs(world.y+11.)*.12);
-      c=mix(c,vec3(.105,.026,.22),smoothstep(11.,31.,-world.y)*.84);
-    }else if(mod(ink.a,2.)<.5 && abs(local.y)<.006){
-      vec2 cell=abs(fract(local.xz*.75)-.5);
-      float grid=smoothstep(.455,.5,max(cell.x,cell.y));
-      float ripple=.72+.28*sin(87.*world.z+sin(world.x*43.));
-      float streak=pow(.5+.5*sin(world.x*1.51+sin(world.z*39.)*.16),8.);
-      vec3 neon=mix(vec3(.02,.57,1.),vec3(1.,.035,.53),smoothstep(-3.,1.,world.x));
-      c=c*.66+(.18+.48*streak)*ripple*neon*exp(-abs(world.z)*.088);
-      c+=vec3(1.,.38,.025)*pow(.5+.5*cos(world.x*1.13),14.)*.41*ripple;
-      c*=1.-.54*grid;
+      float fog=.35+.4*smoothstep(12.,42.,-world.z);
+      c=mix(c*vec3(.59,.37,.94),vec3(.155,.022,.33),fog*.59);
+      c+=vec3(.17,.014,.35)*exp(-abs(world.y+12.)*.19);
+      c=mix(c,vec3(.082,.019,.19),smoothstep(11.,29.,-world.y)*.92);
+      if(ink.a>4.5)c*=1.32;
+    }else if(mod(ink.a,2.)<.5 && abs(local.y)<.001 && world.y>=-.001){
+      vec2 coord=local.xz*.87;
+      vec2 cell=abs(fract(coord)-.5);
+      float edge=max(cell.x,cell.y);
+      float id=hash(floor(coord));
+      float gutter=smoothstep(.431,.497,edge);
+      float bevel=smoothstep(.407,.46,edge)*(1.-gutter);
+      float pin=(1.-smoothstep(.017,.054,length(cell-.347)));
+      float grit=hash(floor(world.xz*11.));
+      float wave=sin(world.z*29.+sin(world.x*16.));
+      float puddle=smoothstep(-.35,.55,sin(world.x*1.7+sin(world.z*1.41))+sin(world.z*1.6)+grit*.14);
+      float x=world.x+wave*.061+(grit-.5)*.103;
+      float dx=x-centerX;
+      vec3 blue=vec3(.015,.64,1.),rose=vec3(1.,.014,.46),amber=vec3(1.,.36,.025);
+      vec3 lamp=mix(blue,rose,smoothstep(-1.,2.,dx));
+      float band=abs(abs(dx)-radius*.44);
+      float led=exp(-abs(band-1.98)*2.4)+exp(-abs(band-.33)*3.3);
+      vec3 reflections=lamp*(led+.26*exp(-band*.32))+amber*(exp(-abs(dx)*1.1)+exp(-abs(band-3.2)*3.));
+      float back=exp(-abs(world.z+radius*.13)*.095);
+      c=vec3(.09,.074,.175)+vec3(.027,.033,.077)*id;
+      c+=lamp*.09+reflections*(.36+.66*puddle)*(.75+.17*grit+.105*wave)*back;
+      if(detail>0.5){
+        c+=vec3(.23,.16,.32)*bevel*(.3+.7*grit);
+        c=mix(c,vec3(.047,.03,.11),pin*.82);
+        c+=vec3(.03,.027,.045)*pow(grit,6.);
+      }
+      c*=1.-gutter*.63;
+      if(world.y<.01){
+        vec2 off=vec2(abs(dx),world.z);
+        float roof=dot(abs(off-vec2(.44,-.31)*radius),vec2(1.))-radius*.28;
+        float block=dot(abs(off-vec2(.49,.245)*radius),vec2(1.))-radius*.165;
+        c*=.43+.57*smoothstep(-.17,.92,min(roof,block));
+        c+=lamp*.43*exp(-abs(roof)*1.9)+amber*.35*exp(-abs(block)*2.4);
+      }
+      float lip=radius-abs(dx)-abs(world.z);
+      if(world.y<.01)c+=vec3(.48,.11,.88)*exp(-abs(lip)*2.9);
+    }else if(ink.a<3.5){
+      vec3 wash=mix(vec3(.03,.52,.96),vec3(1.,.01,.49),step(centerX,world.x));
+      if(mod(ink.a,2.)<.5)c=c*vec3(.93,.88,1.18)+wash*.105+vec3(.08,.028,.09);
+      else c*=1.24;
     }
+    if(detail>1.5 && abs(local.y)<.001){
+      vec3 offset=world-localFighter;
+      float ghost=exp(-abs(offset.x+.035*sin(world.z*51.))*2.5-abs(offset.z-1.4)*.68);
+      c+=vec3(.09,.41,.53)*ghost*exp(-abs(offset.y+1.8));
+    }
+    c+=powerTint*exp(-length(world-localFighter)*.31);
     gl_FragColor=vec4(c,1.);
   }`,
   });
@@ -108,6 +149,26 @@ uniform mat4 matrix_viewProjection; varying vec4 ink; varying vec3 world; varyin
         }
       }
     });
+    return meshNode(name, p, color, indices);
+  }
+  function kit(
+    name: string,
+    draw: (place: ReturnType<typeof batchKit>) => void,
+  ) {
+    const g = {
+      positions: [] as number[],
+      colors: [] as number[],
+      indices: [] as number[],
+    };
+    draw(batchKit(g, name === "Ledge" ? 2 : 0));
+    return meshNode(name, g.positions, g.colors, g.indices);
+  }
+  function meshNode(
+    name: string,
+    p: number[],
+    color: number[],
+    indices: number[],
+  ) {
     const mesh = new pc.Mesh(device);
     mesh.setPositions(p);
     mesh.setColors(color);
@@ -123,79 +184,12 @@ uniform mat4 matrix_viewProjection; varying vec4 ink; varying vec3 world; varyin
     return node;
   }
   const half = 9.21 * stage.width;
-  for (const layer of [0, 1, 2]) {
-    const skyline = body("Skyline", (box) => {
-      for (let i = -15; i <= 15; i++) {
-        const n = i + 42 * layer,
-          x = i * 5.6,
-          top = 3 + layer * 6 + 6 * Math.sin(n * 53.5) + 3 * Math.cos(n * 7.3),
-          ink = n % 2 ? 0x684399 : 0x255886;
-        box(x, top - 21, 0, 5.35, 42, 3, dark);
-        box(x - 0.6, top + 0.42, 0, 2.5, 0.84, 2, steel);
-        box(x - 0.65, top + 1.6, 0, 0.09, 2.8, 0.1, steel);
-        box(x - 0.65, top + 3, 0, 0.18, 0.18, 0.1, pink, true);
-        box(x + 2.1, top - 5, 1.55, 0.12, 9, 0.1, ink, true);
-        if (i % 3 === 0) {
-          box(x + 1, top - 3, 1.82, 1.16, 5, 0.34, dark);
-          box(
-            x + 0.4,
-            top - 3,
-            2.04,
-            0.068,
-            5,
-            0.13,
-            n % 2 ? pink : cyan,
-            true,
-          );
-          for (let k = 0; k < 4; k++) {
-            box(
-              x + 1,
-              top - 1.26 - k * 1.12,
-              2.04,
-              0.63,
-              0.14,
-              0.09,
-              pink,
-              true,
-              0.35,
-            );
-            box(
-              x + 1,
-              top - 1.57 - k * 1.12,
-              2.04,
-              0.14,
-              0.69,
-              0.09,
-              gold,
-              true,
-              -0.43,
-            );
-          }
-        }
-        for (let j = 0; j < 13; j++) {
-          box(
-            x - 1.55,
-            top - 1 - j * 1.47,
-            1.58,
-            0.56,
-            0.19,
-            0.12,
-            j % 5 ? ink : 0xae538f,
-            true,
-          );
-          if ((n + j) % 3)
-            box(x + 0.23, top - 1 - j * 1.47, 1.58, 1.06, 0.2, 0.12, ink, true);
-        }
-      }
-    });
-    skyline.setLocalPosition(layer * 1.9, -8, -half - 5 - layer * 8);
-  }
   // Stagger lower towers around the deck to give the skyline depth below the rail.
   body("Skyline", (box) => {
     for (let i = -19; i <= 19; i++) {
-      const x = stage.center + i * 1.92;
+      const x = stage.center + i * 2.12;
       const z = -half + Math.min(half, Math.abs(i) * 1.92) - 1.6;
-      const y = -7 + Math.sin(i * 57) * 3.8;
+      const y = -13 + Math.sin(i * 5.43) * 4.6;
       const color = [0xf030a4, 0x53aeff, 0x8245ff][Math.abs(i) % 3];
       box(x, y - 11, z, 1.72, 22, 1.76, dark);
       box(x, y - 0.18, z, 1.77, 0.23, 1.84, color, true);
@@ -229,127 +223,96 @@ uniform mat4 matrix_viewProjection; varying vec4 ink; varying vec3 world; varyin
     }
   });
   const plan = stage.plan!;
+  const lights = [cyan, pink, 0xff5b23, gold, cyan, gold];
   function deck(i: number) {
-    const base = i < 0;
-    const l = base ? { w: half, depth: 0, y: 0 } : plan[i];
+    const l = i < 0 ? { w: half, depth: 0, y: 0 } : plan[i];
     const a = l.depth ? l.w : l.w * Math.SQRT1_2,
       b = l.depth || a;
-    const light = [cyan, pink, 0xff6234, gold, cyan, gold][i] ?? gold;
-    const node = body(base ? "Base" : "Ledge", (box) => {
-      const h = base ? 2.1 : i === 4 ? 0.81 : l.y;
-      box(0, -h * 0.5, 0, a * 2, h, b * 2, dark);
-      box(0, -0.075, 0, a * 2, 0.15, b * 2, 0x262246);
-      // Recessed vents, hazard striping and luminous trim on all four walls.
-      for (const flip of [false, true])
+    const light = lights[i] ?? 0x9a70ff;
+    const h = i < 0 ? 2.1 : i === 4 ? 0.86 : l.y;
+    const node = kit(i < 0 ? "Base" : "Ledge", (place) => {
+      place("deck", 0, 0, 0, 0, [a / 3, h / 3, b / 3], light);
+      const rail = (x: number, z: number, yaw: number, length: number) => {
+        const n = Math.max(1, Math.round(length / 3));
+        for (let j = 0; j < n; j++) {
+          const t = ((j + 0.5) / n - 0.5) * length;
+          place("rail", x + t * Math.cos(yaw), 0, z - t * Math.sin(yaw), yaw, [
+            length / (n * 2.95),
+            0.77,
+            1,
+          ]);
+        }
+      };
+      if (i < 0) {
         for (const s of [-1, 1]) {
-          const w = flip ? b : a,
-            d = flip ? a : b;
-          function panel(
-            x: number,
-            y: number,
-            z: number,
-            u: number,
-            v: number,
-            t: number,
-            color: number,
-            lit = false,
-          ) {
-            const edge = s * (d + z);
-            if (flip) box(edge, y, x, t, v, u, color, lit);
-            else box(x, y, edge, u, v, t, color, lit);
-          }
-          panel(0, -0.31, 0, 2 * w, 0.4, 0.22, steel);
-          panel(0, -0.12, 0.11, 2 * w, 0.13, 0.11, light, true);
-          panel(0, -0.018, -0.06, 2 * w, 0.05, 0.095, light, true);
-          panel(0, -h + 0.15, 0.09, w * 2, 0.14, 0.16, steel);
-          const n = Math.ceil(w / 1.45);
-          for (let k = 0; k < n; k++) {
-            const x = w * (((k + 0.5) * 2) / n - 1);
-            panel(x, -0.39, 0.13, 0.53, 0.065, 0.08, light, true);
-            if (i === 4) continue;
-            panel(
-              x,
-              -h * 0.54,
-              0.06,
-              (2 * w) / n - 0.2,
-              h - 0.76,
-              0.12,
-              0x292444,
-            );
-            panel(x - 0.93, -h * 0.52, 0.19, 0.18, h - 0.42, 0.27, steel);
-            panel(
-              x - 0.93,
-              -h * 0.55,
-              0.34,
-              0.072,
-              h * 0.46,
-              0.07,
-              k % 2 ? gold : light,
-              true,
-            );
-            for (let j = 0; j < (h > 3 ? 5 : 2); j++)
-              panel(
-                x + 0.22,
-                -0.82 - j * 0.28,
-                0.13,
-                1.17,
-                0.12,
-                0.08,
-                (j + k) % 3 === 0 ? light : dark,
-                (k + j) % 3 === 0,
-              );
-            if (h > 3) {
-              panel(x + 0.16, -2.84, 0.17, 1.55, 0.72, 0.25, dark);
-              panel(x + 0.16, -2.84, 0.32, 1.34, 0.5, 0.07, steel);
-              panel(x + 0.16, -2.84, 0.37, 0.87, 0.12, 0.05, gold, true);
-            }
-          }
+          rail(a - 0.2, s * b * 0.76, Math.PI / 2, b * 0.41);
+          rail(s * a * 0.76, -b + 0.2, 0, a * 0.41);
+          place("truss", a * 0.5 * s, -1, b, 0, [a * 0.163, 1, 1]);
+          place("truss", -a, -1, b * 0.5 * s, -Math.PI / 2, [b * 0.163, 1, 1]);
         }
-      if (i <= 1 && i >= 0) {
-        // Vent banks and safety lighting along the far roof edge.
-        for (const k of [-1, 0, 1]) {
-          const x = k * 1.08;
-          box(x, 0.41, -b + 0.67, 1.03, 0.82, 1.12, steel);
-          for (let j = 0; j < 4; j++)
-            box(x, 0.17 + j * 0.16, -b + 0.1 + 1.16, 0.78, 0.08, 0.06, dark);
-          box(x, 0.84, -b + 0.64, 0.7, 0.04, 0.74, dark);
-          box(x, 0.87, -b + 0.64, 0.14, 0.04, 0.74, light, true);
-        }
-      }
-      if (i === 4) {
+      } else if (i < 2) {
         for (const s of [-1, 1]) {
-          box(s * (a - 0.5), -3, 0, 1, 6, b * 2, steel);
-          box(s * (a - 0.5), -3, b, 0.2, 5.92, 0.14, pink, true);
-          box(s * (a - 0.5), 0.55, 0, 0.15, 1.1, 2 * b, dark);
-          box(s * (a - 0.5), 1.12, 0, 0.17, 0.08, 2 * b, gold, true);
+          place("vent", s * 0.97, 0, -b + 0.79);
+          place("conduit", a * 0.84 * s, -h, b, 0, [1, h / 2.8, 1]);
+          place("conduit", -a, -h, b * 0.84 * s, -Math.PI / 2, [1, h / 2.8, 1]);
         }
-      }
-      if (i === 5) {
-        const z = -b + 0.36;
-        box(0, 1.55, z, 6.6, 3.1, 2.5, dark);
-        box(0, 1.55, z + 1.3, 5.8, 1.55, 0.1, 0xfc6927, true);
-        box(0, 0.96, z + 1.57, 6.2, 0.16, 0.68, gold, true);
-        for (let k = -2; k <= 2; k++) {
-          box(k * 1.2, 1.76, z + 1.41, 0.13, 1.49, 0.12, dark);
-          box(k * 1.2, 0.44, z + 2.1, 0.55, 0.18, 0.55, 0xf23e3a);
-          box(k * 1.2, 0.2, z + 2.1, 0.12, 0.4, 0.12, steel);
-        }
-        box(0, 3.07, z, 7.3, 0.44, 3.25, steel);
-        box(0, 2.84, z + 1.65, 7.28, 0.09, 0.08, pink, true);
-        box(0, 3.69, z + 0.8, 3.6, 1.96, 0.32, dark);
-        for (let j = 0; j < 4; j++)
-          box(
+        for (let j = -1; j <= 1; j++) {
+          place(
+            j === 0 ? "arcadeRose" : "arcade",
+            j * 1.42,
+            -h,
+            b + 0.29,
             0,
-            3.16 + j * 0.13,
-            z + 1,
-            0.8 + 0.31 * j,
-            0.085,
-            0.09,
-            gold,
-            true,
+            1,
+            light,
           );
-        for (const s of [-1, 0, 1])
-          box(0.39 * s, 4.04, z + 1, 0.075, 0.57, 0.1, 0xff6627, true, -0.35);
+          place(
+            j === 0 ? "sign" : "louver",
+            -a,
+            -h,
+            b * 0.48 * j,
+            -Math.PI / 2,
+            [0.82, 1.08, 0.8],
+            light,
+          );
+        }
+        rail(a - 0.14, 0, Math.PI / 2, b * 1.65);
+        place("sign", a - 0.36, 0, -b + 0.45, -Math.PI / 4, 0.67, light);
+      } else if (i < 4) {
+        rail(0, -b + 0.13, 0, a * 1.66);
+        for (const s of [-1, 1]) {
+          place(
+            "louver",
+            s * a * 0.48,
+            -h,
+            b,
+            0,
+            [a * 0.51, 0.54, 0.63],
+            light,
+          );
+          place(
+            "conduit",
+            -a,
+            -h,
+            s * b * 0.53,
+            -Math.PI / 2,
+            [0.9, 0.6, 1],
+            light,
+          );
+        }
+      } else if (i === 4) {
+        for (const s of [-1, 1]) {
+          place("truss", s * a * 0.5, -0.71, b, 0, [a / 6, 0.92, 1]);
+          place("sign", s * (a - 0.58), -4, b, 0, 1, light);
+          place("conduit", s * (a - 0.58), -6, b - 0.5, 0, [1.5, 1.97, 1]);
+          rail(s * (a - 0.17), 0, Math.PI / 2, b * 1.98);
+        }
+      } else {
+        place("ramen", 0, 0, -b + 0.43, 0, Math.min(1, a / 3.8));
+        place("vending", a - 0.51, 0, -b + 1.95, -0.38, 0.78);
+        place("vent", -a + 0.47, 0, -b + 1.84, 0, 0.7);
+        for (const s of [-1, 1])
+          rail(s * (a - 0.14), b * 0.51, Math.PI / 2, b * 0.84);
       }
     });
     if (!l.depth) node.setLocalEulerAngles(0, 45, 0);
@@ -399,33 +362,32 @@ uniform mat4 matrix_viewProjection; varying vec4 ink; varying vec3 world; varyin
     });
   const local = new Float32Array(3);
   material.setParameter("localFighter", local);
-  const boxes = q.cargo.map(() =>
-    body("Cargo", (box) => {
-      box(0, 0, 0, 1.38, 1.38, 1.38, 0xa34822);
-      for (let k = -2; k <= 2; k++)
-        box(k * 0.24, 0, 0.7, 0.217, 1.18, 0.04, k % 2 ? 0xc5682d : 0xdf8340);
-      for (const s of [-1, 1]) {
-        box(0, s * 0.65, 0, 1.5, 0.2, 1.49, steel);
-        box(s * 0.65, 0, 0, 0.19, 1.45, 1.49, steel);
-        box(0, 0, 0.76, 1.55, 0.14, 0.07, 0xffbb58, false, s * 0.785);
-        for (const t of [-1, 1])
-          box(s * 0.63, t * 0.63, 0.77, 0.16, 0.16, 0.1, gold, true);
-      }
-      box(0, 0, 0.83, 0.44, 0.44, 0.08, dark, false, 0.785);
-      box(0, 0, 0.89, 0.24, 0.24, 0.05, cyan, true, 0.785);
-    }),
+  material.setParameter("radius", half);
+  material.setParameter("centerX", stage.center);
+  const tint = new Float32Array(3);
+  material.setParameter("powerTint", tint);
+  const boxes = q.cargo.map((c) =>
+    kit("Cargo", (put) =>
+      put(c.kind, 0, -0.69, 0, 0, throwables[c.kind].scale),
+    ),
   );
   return {
+    angles: new Float32Array(q.fighters.length),
     lifts,
     boxes,
-    step() {
+    step(level: number, flash: number) {
+      material.setParameter("detail", level);
+      tint[0] = flash * 0.46;
+      tint[1] = flash * 0.63;
+      tint[2] = flash;
+
       local[0] = q.player.x;
       local[1] = q.player.y + 1.8;
       local[2] = q.player.z;
       boxes.forEach((node, i) => {
         const c = q.cargo[i];
         node.enabled = !c.reset;
-        node.setLocalPosition(c.x, c.y + 0.74, c.z);
+        node.setLocalPosition(c.x, c.y + 0.69, c.z);
         node.setLocalEulerAngles(0, 18, c.angle);
       });
     },
