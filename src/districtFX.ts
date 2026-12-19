@@ -1,3 +1,4 @@
+import { clip, sample } from "./motion";
 import { signature } from "./worldFX";
 import type { Brawl } from "./brawl";
 import { styles } from "./duel";
@@ -10,6 +11,7 @@ export function districtFX(
   sx: (x: number) => number,
   sy: (y: number, z: number) => number,
   detail: number,
+  angles: Float32Array,
 ) {
   const { width: w, height: h } = ctx.canvas;
   ctx.save();
@@ -74,30 +76,69 @@ export function districtFX(
       ctx.stroke();
       ctx.restore();
     }
-    if (f.punch >= 0 && f.punch < 0.29) {
-      const t = f.punch / 0.29;
-      ctx.save();
-      ctx.translate(0, -1.65);
-      const dx = f.rival.x - f.x,
-        dz = f.rival.z - f.z;
-      const depth = (sy(f.y, f.z + dz) - sy(f.y, f.z)) / unit;
-      if (Math.abs(dz) > 0.38)
-        ctx.rotate(Math.atan2(depth * f.dir, Math.max(0.45, Math.abs(dx))));
-      ctx.scale(f.dir, 1);
-      ctx.translate(0.47, 0);
-      ctx.rotate((t - 0.5) * 1.18 * (f.combo % 2 ? 1 : -1));
-      ctx.globalAlpha = Math.sin(t * Math.PI) * 0.87;
-      if (detail) {
-        ctx.shadowBlur = unit * 0.54;
-        ctx.shadowColor = color;
+    if (f.punch >= 0) {
+      // Trace the same baked tip as collision detection. Project each sample
+      // through the character yaw so sweeps stay low and rising blows climb.
+      const [start, duration, rows] = clip(f);
+      const frame = f.punch * 60,
+        end = start + duration;
+      if (frame < end + 4 && frame > 0) {
+        const angle = (angles[q.fighters.indexOf(f)] * Math.PI) / 180;
+        const dx = Math.cos(angle) * f.dir * f.size,
+          dz = -Math.sin(angle) * f.dir * f.size;
+        const n = rows[0].length;
+        const tip = (time: number) => {
+          const value = sample(f, time);
+          const reach = value(n - 2);
+          return [
+            reach * dx,
+            (sy(f.y + value(n - 1) * f.size, f.z + reach * dz) - sy(f.y, f.z)) /
+              unit,
+          ];
+        };
+        const head = Math.min(end, frame),
+          tail = Math.max(0, frame - 6);
+        const [x, y] = tip(head);
+        const [mx, my] = tip((head + tail) * 0.5);
+        const [tx, ty] = tip(tail);
+        const alpha = Math.min(
+          1,
+          frame / Math.max(1, start),
+          (end + 4 - frame) / 4,
+        );
+        const power = (f.smash ? 0.4 : 0) + 1;
+        ctx.save();
+        ctx.lineCap = "round";
+        if (detail) {
+          ctx.shadowBlur = unit * 0.32;
+          ctx.shadowColor = color;
+        }
+        for (const i of detail ? [0, 1, 2] : [0, 2]) {
+          ctx.globalAlpha = alpha * [0.26, 0.68, 0.92][i];
+          ctx.lineWidth = power * [0.52, 0.24, 0.074][i];
+          ctx.strokeStyle = i === 2 ? "#fff9dc" : color;
+          ctx.beginPath();
+          ctx.moveTo(tx, ty);
+          ctx.quadraticCurveTo(
+            2 * mx - 0.5 * (tx + x),
+            2 * my - 0.5 * (ty + y),
+            x,
+            y,
+          );
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+        }
+        if (frame >= start && frame <= end) {
+          ctx.translate(x, y);
+          ctx.rotate(Math.atan2(y - my, x - mx));
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 0.068;
+          ctx.beginPath();
+          ctx.ellipse(-0.15, 0, 0.49 * power, 0.64 * power, 0, -1.52, 1.52);
+          ctx.stroke();
+        }
+        ctx.restore();
       }
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      ctx.moveTo(0.4, -1.37);
-      ctx.quadraticCurveTo(4, -0.48, 1.35, 1.31);
-      ctx.quadraticCurveTo(3.34, -0.41, 0.4, -1.37);
-      ctx.fill();
-      ctx.restore();
     }
     if (f.storm > 0 && f.storm < 1.1) {
       const t = f.storm / 1.1;

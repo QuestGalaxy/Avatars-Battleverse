@@ -1425,3 +1425,125 @@ test("Recovery at either depth edge returns toward the plaza without lateral dri
     assert.ok(Math.abs(f.x - q.stage.center) < 0.01);
   }
 });
+
+import { Fractures, integrate, surface } from "./src/fracture.ts";
+import { strikePose } from "./src/strikePose.ts";
+import { attacks } from "./src/motion.ts";
+
+test("All five rigs accent their own contact frames without changing hit detection", () => {
+  for (let hero = 0; hero < 5; hero++) {
+    const f = worldMatch(5).player;
+    f.hero = hero;
+    for (const action of attacks) {
+      f.action = action;
+      const [start, length, rows] = bank[hero][action];
+      f.punch = (start + length * 0.5) / 60;
+      const before = tip(f),
+        pose = strikePose(f);
+      assert.ok(
+        before && pose.snap > 0.8 && pose.load < 0.001 && pose.recoil < 0.001,
+        action,
+      );
+      assert.deepEqual(tip(f), before);
+      f.punch = (rows.length - 1) / 60;
+      assert.ok(strikePose(f).snap < 0.001);
+    }
+  }
+});
+for (const [i, w] of districts.entries()) {
+  test(
+    w.name + " fragments respect decks, hidden bridges and solid walls",
+    () => {
+      const q = worldMatch(firstDistrict + i),
+        stage = q.stage;
+      const [l, , , , bridge] = stage.plan;
+      assert.equal(surface(stage, l.x, 10, l.z), l.y);
+      const z = bridge.z + bridge.depth * 0.7,
+        x = bridge.x + bridge.w * 0.65;
+      assert.equal(surface(stage, x, 7, z), 6);
+      stage.plan[4].hidden = true;
+      assert.ok(surface(stage, x, 7, z) < 6);
+      assert.equal(
+        surface(stage, stage.center + stage.width * 10, 7, 0),
+        -Infinity,
+      );
+      const fx = new Fractures();
+      fx.step(q, 1, false);
+      q.scenery.broken = 5;
+      q.elapsed += 1 / 60;
+      fx.step(q, 1, false);
+      assert.equal(fx.pieces.length, 32);
+      const p = fx.pieces[0];
+      Object.assign(p, {
+        x: l.x + l.w - 0.16,
+        z: l.z + 0.21,
+        y: 1,
+        vx: -10,
+        vz: -3,
+        vy: 0,
+      });
+      integrate(p, stage, 1 / 90);
+      assert.ok(p.vx + p.vz > 0);
+    },
+  );
+}
+test("Break events fire once, remain bounded, expire and honor reduced motion", () => {
+  const q = worldMatch(5),
+    fx = new Fractures();
+  const advance = (reduced = false) => {
+    q.elapsed += 1 / 60;
+    fx.step(q, 0, reduced);
+  };
+  advance();
+  q.cargo[0].reset = 7;
+  advance();
+  advance();
+  assert.equal(fx.pieces.length, 8);
+  q.scenery.vending = 10;
+  q.scenery.relay = 8;
+  q.scenery.broken = 5;
+  advance();
+  assert.equal(fx.pieces.length, 32);
+  for (let i = 0; i < 150; i++) advance();
+  assert.equal(fx.pieces.length, 0);
+  q.cargo[0].reset = 0;
+  advance();
+  q.cargo[0].reset = 7;
+  advance(true);
+  advance();
+  assert.equal(fx.pieces.length, 0);
+});
+test("Ice retains more horizontal energy and rebounds higher than timber", () => {
+  const q = worldMatch(5),
+    stage = q.stage;
+  const fx = new Fractures();
+  for (const kind of ["ice", "timber"]) fx.emit(kind, 0, 0, 0, 1, 0);
+  for (const p of fx.pieces) {
+    Object.assign(p, {
+      x: stage.center,
+      y: 0.11,
+      z: 0,
+      roll: 0,
+      h: 0.1,
+      vx: 3,
+      vy: -10,
+      vz: 0,
+      spin: 0,
+    });
+    integrate(p, stage, 1 / 90);
+    assert.equal(p.y, 0.1);
+  }
+  const [ice, wood] = fx.pieces;
+  assert.ok(ice.vy > wood.vy && ice.vx > wood.vx);
+});
+test("Classic factory and ice platform falls also emit fragments", () => {
+  for (const id of [1, 3]) {
+    const q = worldMatch(id),
+      fx = new Fractures();
+    fx.step(q, 0, false);
+    q.elapsed += 1 / 60;
+    q.stage.lifts[1].fall = 3.4;
+    fx.step(q, 0, false);
+    assert.equal(fx.pieces[0].kind, id === 3 ? "ice" : "alloy");
+  }
+});

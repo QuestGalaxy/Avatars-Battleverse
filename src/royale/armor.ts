@@ -72,7 +72,7 @@ const crests: Station[][][] = [
     ],
   ],
 ];
-export function equip(
+export function helmet(
   model: pc.Entity,
   hero: number,
   device: pc.GraphicsDevice,
@@ -108,6 +108,20 @@ export function equip(
               shade = [0.35, 1.25, 0.56, 0.12, 0.04, 0.27, 0.93, 0.09][i];
             face(prev[i], prev[j], ring[i], shade);
             face(ring[i], prev[j], ring[j], shade);
+            // Inset luminous spline on each vane, following the tapered profile.
+            if (i === 1 || i === 5) {
+              const edge = (a: Point, b: Point, t: number): Point => [
+                a[0] + (b[0] - a[0]) * t + side * 0.009,
+                a[1] + (b[1] - a[1]) * t + 0.007,
+                a[2] + (b[2] - a[2]) * t + 0.012,
+              ];
+              const a = edge(prev[i], prev[j], 0.18),
+                b = edge(prev[i], prev[j], 0.45);
+              const c = edge(ring[i], ring[j], 0.18),
+                d = edge(ring[i], ring[j], 0.45);
+              face(a, b, c, 1.8);
+              face(c, b, d, 1.8);
+            }
           }
         prev = ring;
       }
@@ -128,6 +142,7 @@ export function equip(
     fragmentGLSL: `varying vec3 pigment;uniform float localRim;
    void main(){gl_FragColor=vec4(pigment*(.84+localRim),1.);}`,
   });
+  mat.setParameter("localRim", 0);
   mat.cull = pc.CULLFACE_NONE;
   const crest = new pc.Entity("Crest");
   crest.addComponent("render", {
@@ -136,6 +151,14 @@ export function equip(
   });
   const head = model.findByName("Head")!;
   head.addChild(crest);
+  return head;
+}
+export function equip(
+  model: pc.Entity,
+  hero: number,
+  device: pc.GraphicsDevice,
+) {
+  const head = helmet(model, hero, device);
   const hands = ["HandL", "HandR"].map((k) => model.findByName(k)!);
   // Apply accents after the authored skeleton resets its local transforms.
   return (a: Actor, reduce: boolean) => {

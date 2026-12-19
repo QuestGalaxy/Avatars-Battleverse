@@ -1,3 +1,5 @@
+import { fragmentMesh } from "./fragmentMesh";
+import { battleGear } from "./battleGear";
 import { combatFX } from "./combatFX";
 import { worldFX } from "./worldFX";
 import { districtFX } from "./districtFX";
@@ -245,16 +247,24 @@ let choice = selected,
 const lobby = $("#lobby"),
   info = $<HTMLDialogElement>("#arenaInfo");
 const models = new Map<number, Promise<ReturnType<typeof fighter>>>();
-function fighter(model: typeof hero) {
+function fighter(model: typeof hero, id: number) {
   model.enabled = false;
-  return { model, animate: rig(model) };
+  const pose = rig(model),
+    gear = battleGear(model, id, app.graphicsDevice);
+  return {
+    model,
+    animate(g: Parameters<typeof pose>[0], inspect = false, angle = 0) {
+      pose(g, inspect, angle);
+      gear(g, inspect);
+    },
+  };
 }
 function getHero(i: number) {
   if (!models.has(i))
     models.set(
       i,
       load(names[i])
-        .then(fighter)
+        .then((m) => fighter(m, i))
         .catch((e) => {
           models.delete(i);
           throw e;
@@ -262,7 +272,7 @@ function getHero(i: number) {
     );
   return models.get(i)!;
 }
-models.set(0, Promise.resolve(fighter(hero)));
+models.set(0, Promise.resolve(fighter(hero, 0)));
 let current = await getHero(0),
   partner = current;
 const idle = new Sim(),
@@ -274,6 +284,7 @@ let world = 0,
   run = saves[choice],
   intro = 0;
 let floor = arena;
+let fragments: ReturnType<typeof fragmentMesh> | undefined;
 let roofs: ReturnType<typeof buildRooftop> | undefined;
 let district: ReturnType<typeof buildDistrict> | undefined;
 let battleIslands: (typeof hero)[] = [];
@@ -1374,7 +1385,7 @@ form.onsubmit = async (e) => {
             extra.set(
               key,
               load(names[id])
-                .then(fighter)
+                .then((m) => fighter(m, id))
                 .catch((err) => {
                   extra.delete(key);
                   throw err;
@@ -1475,6 +1486,8 @@ function startBrawl(s: Settings) {
   battleIslands = [];
   district?.destroy();
   district = undefined;
+  fragments?.destroy();
+  fragments = fragmentMesh(app, q);
   roofs?.destroy();
   roofs = undefined;
   if (isDistrict(s.arena)) {
@@ -1632,6 +1645,8 @@ function clearBrawl() {
   $("#versus").hidden = true;
   $("#recap").textContent = "";
   if (!(duel instanceof Brawl)) return;
+  fragments?.destroy();
+  fragments = undefined;
   sequence.closeMovie();
   dropGear();
   network.cancel();
@@ -1678,6 +1693,7 @@ function drawBrawl(q: Brawl, dt: number) {
       replay.capture(0);
     }
     if (replay.show(dt)) {
+      if (fragments) fragments.node.enabled = false;
       hud.hidden = true;
       for (const e of shade) e.enabled = false;
       if (relicModel) relicModel.enabled = false;
@@ -1899,6 +1915,7 @@ function drawBrawl(q: Brawl, dt: number) {
     }
   }
   const detail = prefs.quality === 3 ? 2 : quality >= 2 ? 0 : 1;
+  fragments?.step(detail, reduced);
   roofs?.step(detail, reduced ? 0 : pulse + lift * 0.29, reduced, pitch);
   if (roofs) audio.districtSound(q);
   district?.step(
@@ -1990,7 +2007,7 @@ function drawBrawl(q: Brawl, dt: number) {
   }
   if (roofs) worldFX(ctx, q, unit, sx, sy, detail, reduced);
   if (roofs && !reduced) {
-    districtFX(ctx, q, unit, sx, sy, detail);
+    districtFX(ctx, q, unit, sx, sy, detail, roofs.angles);
     ctx.save();
     for (const c of q.cargo) {
       const x = sx(c.x),

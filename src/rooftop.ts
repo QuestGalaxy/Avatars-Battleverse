@@ -26,7 +26,7 @@ uniform mat4 matrix_viewProjection; varying vec4 ink; varying vec3 world; varyin
   void main(){local=vertex_position;ink=vertex_color;vec4 p=matrix_model*vec4(vertex_position,1.);world=p.xyz;gl_Position=matrix_viewProjection*p;
     // Let fighters pass in front of one-way ledges on both ascent and descent.
     if(ink.a>1.5 && ink.a<3.5)gl_Position.z+=.002*gl_Position.w;}`,
-    fragmentGLSL: `uniform float rainTime;uniform vec2 projection; uniform vec3 localFighter,accent,roofFoot,kioskFoot; uniform float biome,damage,bridgeZ; uniform float radius,centerX,detail;uniform vec3 powerTint;
+    fragmentGLSL: `uniform float rainTime;uniform vec2 projection; uniform vec3 localFighter;uniform vec3 accent;uniform vec3 roofFoot;uniform vec3 kioskFoot; uniform float biome;uniform float damage;uniform float bridgeZ; uniform float radius;uniform float centerX;uniform float detail;uniform vec3 powerTint;
     float hash(vec2 p){vec3 q=fract(p.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);} varying vec4 ink; varying vec3 world; varying vec3 local;
   void main(){
     vec3 c=ink.rgb;
